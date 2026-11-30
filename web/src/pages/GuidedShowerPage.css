@@ -209,16 +209,43 @@
   margin-top: 12px;
 }
 .guided-intent .guided-option { display: grid; padding: 0; overflow: hidden; }
-.guided-intent img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+.guided-intent img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 36%; }
 .guided-intent span { padding: 10px; }
 .guided-answer-grid .guided-option { justify-content: flex-start; gap: 8px; padding: 7px; text-align: left; }
-.guided-answer-grid img { width: 46px; height: 46px; object-fit: cover; }
+.guided-answer-grid img { flex-shrink: 0; width: 48px; height: 48px; object-fit: cover; object-position: 50% 30%; }
 .guided-survey-actions { margin-top: 8px; }
 .guided-survey-actions > * { flex: 1 1 0; }
 .guided-survey-alternatives { display: flex; flex-wrap: wrap; gap: 0 16px; }
 
 .guided-benefit-options { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0; }
+.guided-recommendation {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  grid-template-areas: 'copy photo' 'next photo';
+  column-gap: clamp(18px, 4vw, 54px);
+  align-items: center;
+}
+.guided-recommendation-copy { grid-area: copy; align-self: end; }
+.guided-recommendation-copy h1 { max-width: 17ch; text-wrap: initial; }
+.guided-recommendation-copy p { max-width: 38ch; color: var(--mist); }
+.guided-recommendation-copy strong { color: var(--bone); }
+.guided-recommendation-photo {
+  grid-area: photo;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: 50% 8%;
+  border: 1px solid var(--guided-edge);
+}
+.guided-recommendation-next { grid-area: next; align-self: start; }
 .guided-recommendation-heading { margin-top: 24px; }
+.guided-routine-previews { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.guided-routine-previews figure { border: 1px solid var(--guided-edge); background: var(--char); }
+.guided-routine-previews img { display: block; width: 100%; height: auto; }
+.guided-routine-previews figcaption { padding: 10px 12px; }
+.guided-routine-previews figcaption p { margin: 4px 0 0; color: var(--mist); }
 .guided-benefit > figure { align-self: start; border: 1px solid var(--guided-edge); }
 .guided-benefit img { max-height: 410px; object-fit: cover; }
 .guided-product-links { display: grid; gap: 7px; list-style: none; margin: 9px 0; }
@@ -292,8 +319,20 @@
   .guided-why dl > div { display: grid; grid-template-columns: 4.5em minmax(0, 1fr); gap: 8px; }
   .guided-why dt { margin-bottom: 0; }
   .guided-benefit img { max-height: min(31svh, 280px); }
+  .guided-recommendation {
+    grid-template-columns: minmax(0, 1fr) clamp(108px, 34vw, 176px);
+    grid-template-areas: 'copy photo' 'next next';
+    gap: 8px 12px;
+  }
+  .guided-recommendation-copy { align-self: center; }
+  .guided-recommendation-copy h1 { font-size: clamp(27px, 8vw, 42px); }
+  .guided-recommendation-copy p { margin-bottom: 0; font-size: 16px; }
+  .guided-recommendation-photo { aspect-ratio: 2 / 3; }
   .guided-answer-grid .guided-option { font-size: 16px; }
-  .guided-answer-grid img { width: 34px; height: 34px; }
+  .guided-answer-grid img { width: 42px; height: 42px; }
+  .guided-routine-previews { gap: 8px; }
+  .guided-routine-previews figcaption { padding: 8px; }
+  .guided-routine-previews figcaption p { font-size: 16px; }
 }
 
 @media (max-width: 540px) {

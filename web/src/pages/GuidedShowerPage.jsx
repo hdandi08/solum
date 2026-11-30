@@ -7,7 +7,7 @@ import WelcomeOffer from '../components/metaPromo/WelcomeOffer.jsx';
 import GuidedWelcomeStep from '../components/metaPromo/GuidedWelcomeStep.jsx';
 import { useMetaPromo } from '../components/metaPromo/metaPromoContext.js';
 import ProductPhotoSwitcher from '../components/ProductPhotoSwitcher.jsx';
-import { AGE_RANGES, ARGAN_QUOTE, BARRIER_ALTERNATIVES, BENEFITS, INTENT_LABELS, INTENT_QUESTION, KIT_SUMMARIES, SURVEY } from '../data/guidedShower.js';
+import { AGE_RANGES, ARGAN_QUOTE, BARRIER_ALTERNATIVES, BENEFITS, INTENT_LABELS, INTENT_QUESTION, KIT_SUMMARIES, ROUTINE_PREVIEWS, SHOWER_OUTCOME_PORTRAIT, SURVEY } from '../data/guidedShower.js';
 import { KITS } from '../data/kits.js';
 import { PRESS } from '../data/press.js';
 import { PRODUCTS } from '../data/products.js';
@@ -433,7 +433,17 @@ export default function GuidedShowerPage() {
           {screen === 'routine' && (
             <>
               <h1 ref={headingRef} tabIndex={-1}>The shower routine</h1>
-              <p>A 10-minute daily shower and a deeper weekly reset, with numbered steps to follow.</p>
+              <div className="guided-routine-previews">
+                {ROUTINE_PREVIEWS.map(({ title, image, alt, copy }) => (
+                  <figure key={title}>
+                    <img src={image} alt={alt} width="900" height="500" />
+                    <figcaption>
+                      <h2>{title}</h2>
+                      <p>{copy}</p>
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
               <FilmDisclosure type="ritual" />
             </>
           )}
@@ -453,10 +463,10 @@ export default function GuidedShowerPage() {
               <h1 ref={headingRef} tabIndex={-1}>{INTENT_QUESTION}</h1>
               <div className="guided-intent">
                 <button className="guided-option" type="button" onClick={() => chooseIntent('self')}>
-                  <img src="/products/kit/daily-original-collage@900.webp" alt="" /><span>{INTENT_LABELS.self}</span>
+                  <img src="/products/kit/model-back@600.webp" alt="" width="600" height="899" /><span>{INTENT_LABELS.self}</span>
                 </button>
                 <button className="guided-option" type="button" onClick={() => chooseIntent('gift')}>
-                  <img src="/products/kit/holding-box@600.webp" alt="" /><span>{INTENT_LABELS.gift}</span>
+                  <img src="/products/kit/holding-box@600.webp" alt="" width="600" height="750" /><span>{INTENT_LABELS.gift}</span>
                 </button>
               </div>
             </>
@@ -483,12 +493,19 @@ export default function GuidedShowerPage() {
           )}
           {screen === 'benefits' && (
             <>
-              <h1 ref={headingRef} tabIndex={-1}>We recommend RITUAL</h1>
-              <p>Our award-winning kit gives you the full daily routine and weekly reset, finished with argan oil.</p>
-              <WelcomeOffer prominent />
-              <div className="guided-actions">
-                <button className="guided-primary" type="button" onClick={() => viewKit(ritual)}>View recommended RITUAL kit</button>
-                <button className="guided-secondary" type="button" onClick={() => go('kits')}>Compare kits</button>
+              <div className="guided-recommendation">
+                <div className="guided-recommendation-copy">
+                  <h1 ref={headingRef} tabIndex={-1}>Step out clean and confident.</h1>
+                  <p><strong>We recommend RITUAL.</strong> Our award-winning kit guides your daily shower and adds a weekly reset with argan oil.</p>
+                </div>
+                <img className="guided-recommendation-photo" src={SHOWER_OUTCOME_PORTRAIT} alt="Man in a black T-shirt holding SOLUM Body Wash" width="1200" height="1799" />
+                <div className="guided-recommendation-next">
+                  <WelcomeOffer prominent />
+                  <div className="guided-actions">
+                    <button className="guided-primary" type="button" onClick={() => viewKit(ritual)}>View RITUAL kit</button>
+                    <button className="guided-secondary" type="button" onClick={() => go('kits')}>Compare kits</button>
+                  </div>
+                </div>
               </div>
               <h2 className="guided-recommendation-heading">How SOLUM helps</h2>
               <div className="guided-benefit-options" role="group" aria-label="Shower benefits">

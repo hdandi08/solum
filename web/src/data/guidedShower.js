@@ -1,8 +1,14 @@
 const daily = '/products/kit/daily-original-collage@900.webp';
+const weekly = '/products/kit/weekly-original-collage@900.webp';
 const wash = '/products/01/still@600.webp';
 const back = '/products/03/use-1.webp';
 const lotion = '/products/07/still@600.webp';
-const clay = '/products/05/still@600.webp';
+export const SHOWER_OUTCOME_PORTRAIT = '/products/01/use-1.webp';
+
+export const ROUTINE_PREVIEWS = [
+  { title: 'Daily · 10 minutes', image: daily, alt: 'The five products and tools used in the daily shower', copy: 'Scalp massage, all-over cleansing and fast-absorbing lotion.' },
+  { title: 'Weekly reset', image: weekly, alt: 'Moroccan clay, argan oil, mixing bowl and exfoliating mitt', copy: 'Moroccan clay and a deeper exfoliation. RITUAL finishes with argan oil.' },
+];
 
 export const INTENT_QUESTION = 'Who are you shopping for?';
 export const INTENT_LABELS = { self: 'For myself', gift: 'As a gift' };
@@ -33,7 +39,7 @@ export const SURVEY = {
       { id: 'time', label: 'I’m short on time for a full shower routine', gift: 'They’re short on time for a full shower routine', image: daily, benefit: 'guide' },
       { id: 'choice_overload', label: 'Too many products. I don’t know where to start.', gift: 'Too many products. They don’t know where to start.', image: wash, benefit: 'guide' },
       { id: 'reach', label: 'I miss spots like my back or scalp', gift: 'They miss spots like their back or scalp', image: back, benefit: 'reach' },
-      { id: 'comfort', label: 'I haven’t found a wash that suits my skin', gift: 'They haven’t found a wash that suits their skin', image: lotion, benefit: 'wash' },
+      { id: 'comfort', label: 'I haven’t found a wash that suits my skin', gift: 'They haven’t found a wash that suits their skin', image: wash, benefit: 'wash' },
       { id: 'no_routine_guidance', label: 'I’ve never been shown a simple, effective shower routine', gift: 'They’ve never been shown a simple, effective shower routine', image: daily, benefit: 'guide' },
       { id: 'products_for_men', label: 'The products I see rarely feel made for men', gift: 'They rarely see products that feel made for men', image: '/products/kit/still@600.webp', benefit: 'guide' },
     ],
@@ -44,11 +50,11 @@ export const SURVEY = {
     giftQuestion: 'What would make this a good gift for them?',
     choices: [
       { id: 'clean', label: 'Feel clean for longer', image: wash, benefit: 'wash' },
-      { id: 'confident', label: 'Feel confident getting dressed and heading out', image: '/products/04/still@600.webp', benefit: 'guide' },
+      { id: 'confident', label: 'Feel confident getting dressed and heading out', image: SHOWER_OUTCOME_PORTRAIT, benefit: 'guide' },
       { id: 'comfortable', label: 'Skin that feels soft and comfortable', image: lotion, benefit: 'finish' },
       { id: 'routine', label: 'A simple routine that works', image: daily, benefit: 'guide' },
-      { id: 'busy_day', label: 'A routine that fits into my busy day', gift: 'A routine that fits into their busy day', image: daily, benefit: 'guide' },
-      { id: 'at_home_spa', label: 'A spa-style shower at home that fits my budget', gift: 'A spa-style gift that fits my budget', image: clay, benefit: 'weekly' },
+      { id: 'busy_day', label: 'A routine that fits into my busy day', gift: 'A routine that fits into their busy day', image: '/products/04/use-2.webp', benefit: 'guide' },
+      { id: 'at_home_spa', label: 'A spa-style shower at home that fits my budget', gift: 'A spa-style gift that fits my budget', image: '/products/05/use-1.webp', benefit: 'weekly' },
     ],
   },
 };
@@ -94,8 +100,8 @@ export const BENEFITS = {
     label: 'Weekly reset',
     title: 'A spa-style reset at home',
     copy: 'Both kits include Moroccan clay and an exfoliating mitt for a slower weekly shower. RITUAL adds organic argan oil, rich in fatty acids, and a mixing bowl.',
-    image: clay,
-    alt: 'SOLUM Moroccan rhassoul clay mask',
+    image: weekly,
+    alt: 'The products and tools used in the weekly shower reset',
     products: ['05', '02'],
   },
 };
