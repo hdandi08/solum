@@ -44,6 +44,7 @@ async function mockWelcome(page: Page, delivery = 'sent', failFirstVisit = false
 }
 
 const invitation = (page: Page) => page.getByRole('dialog', { name: 'Your SOLUM welcome.' });
+const guideOffer = (page: Page) => page.getByRole('region', { name: 'Your SOLUM welcome' });
 
 test('specific kit view qualifies, claiming from the guide records a lead and carries the saving to checkout', async ({ page }) => {
   const claims = await mockWelcome(page);
@@ -51,11 +52,13 @@ test('specific kit view qualifies, claiming from the guide records a lead and ca
   await page.getByRole('button', { name: 'Compare kits' }).click();
   await page.getByRole('button', { name: 'View RITUAL kit' }).click();
   await page.getByRole('link', { name: /^Shop RITUAL/ }).click();
-  const dialog = invitation(page);
-  await dialog.getByLabel('Email address').fill(email);
-  await dialog.getByRole('button', { name: 'Claim my welcome offer' }).click();
-  await expect(dialog).toContainText('We’ve emailed a copy of your code.');
-  await dialog.getByRole('button', { name: 'Continue to checkout' }).click();
+  const offer = guideOffer(page);
+  await expect(invitation(page)).toHaveCount(0);
+  await expect(page).toHaveURL(/\/$/);
+  await offer.getByLabel('Email address').fill(email);
+  await offer.getByRole('button', { name: 'Claim my welcome offer' }).click();
+  await expect(offer).toContainText('We’ve emailed a copy of your code.');
+  await offer.getByRole('link', { name: 'Continue to checkout' }).click();
   await expect(page.getByTestId('meta-promo-applied')).toContainText('Order total £76.50');
   await expect(page.getByTestId('email')).toHaveValue(email);
   expect(claims).toHaveLength(1);
@@ -114,13 +117,14 @@ test('gift shoppers go directly to RITUAL first and can claim from the kit list'
   await expect(page.locator('.guided-kits article').nth(1)).toContainText('GROUND');
   await expect(invitation(page)).toHaveCount(0);
   await ritual.getByRole('link', { name: /^Shop RITUAL/ }).click();
-  const dialog = invitation(page);
-  await dialog.getByLabel('Email address').fill(email);
-  await dialog.getByRole('button', { name: 'Claim my welcome offer' }).click();
-  await expect(dialog).toContainText('10% applied.');
+  const offer = guideOffer(page);
+  await expect(invitation(page)).toHaveCount(0);
+  await offer.getByLabel('Email address').fill(email);
+  await offer.getByRole('button', { name: 'Claim my welcome offer' }).click();
+  await expect(offer).toContainText('10% applied.');
   expect(claims).toHaveLength(1);
   expect(claims[0]).toMatchObject({ email, kit: 'ritual' });
-  await dialog.getByRole('button', { name: 'Continue to checkout' }).click();
+  await offer.getByRole('link', { name: 'Continue to checkout' }).click();
   await expect(page.getByTestId('meta-promo-applied')).toContainText('Order total £76.50');
 });
 
@@ -134,16 +138,17 @@ test('Choose your kit and the full-site kit anchor both expose the welcome offer
   await expect(page.getByRole('heading', { name: 'Compare the shower kits' })).toBeVisible();
   await expect(page.getByText('Save 10% on your first order when you choose a kit.')).toBeVisible();
   await page.locator('.guided-kits').getByRole('link', { name: /^Shop RITUAL/ }).click();
-  await expect(invitation(page)).toBeVisible();
-  await invitation(page).getByRole('button', { name: 'Close invitation' }).click();
+  await expect(guideOffer(page)).toBeVisible();
+  await page.getByRole('button', { name: /Back/ }).click();
+  await expect(page.getByRole('heading', { name: 'Compare the shower kits' })).toBeVisible();
 
   await page.goto('/#kits');
   const kitList = page.locator('#kits');
   await expect(kitList.locator('.kit-card').first()).toContainText('RITUAL');
   await kitList.getByRole('button', { name: /^Buy RITUAL/ }).click();
   await expect(page).toHaveURL(/\/\?welcome_kit=ritual$/);
-  await expect(invitation(page)).toBeVisible();
-  await invitation(page).getByRole('button', { name: 'Continue without the offer' }).click();
+  await expect(guideOffer(page)).toBeVisible();
+  await guideOffer(page).getByRole('link', { name: 'Continue without the offer' }).click();
   await expect(page).toHaveURL(/\/buy\?kit=ritual$/);
 });
 
@@ -160,5 +165,5 @@ test('self shoppers get the RITUAL recommendation after the four steps', async (
   await expect(page.getByText('Save 10% on your first order when you choose a kit.')).toBeVisible();
   await page.getByRole('button', { name: 'View recommended RITUAL kit' }).click();
   await page.getByRole('link', { name: /^Shop RITUAL/ }).click();
-  await expect(invitation(page)).toBeVisible();
+  await expect(guideOffer(page)).toBeVisible();
 });

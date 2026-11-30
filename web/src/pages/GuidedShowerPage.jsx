@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import AwardProof from '../components/AwardProof.jsx';
 import Nav from '../components/Nav.jsx';
 import WelcomeOffer from '../components/metaPromo/WelcomeOffer.jsx';
+import GuidedWelcomeStep from '../components/metaPromo/GuidedWelcomeStep.jsx';
 import { useMetaPromo } from '../components/metaPromo/metaPromoContext.js';
 import ProductPhotoSwitcher from '../components/ProductPhotoSwitcher.jsx';
 import { TruckIcon } from '../components/TrustBar.jsx';
@@ -14,7 +15,7 @@ import { RITUALS } from '../data/ritualVideo.js';
 import { capture, fbViewContent, ttqViewContent } from '../lib/analytics.js';
 import { buyClick } from '../lib/addToCartTracker.js';
 import { BUY_FROM_SITE } from '../lib/buyLanding.js';
-import { devWelcomeKitDestination, guidedDestination } from '../lib/guidedLanding.js';
+import { guidedDestination, guidedWelcomeKitDestination } from '../lib/guidedLanding.js';
 import { kitOrder } from '../lib/kitOrder.js';
 import { jumpTop } from '../lib/scroll.js';
 import { createShowerGuideTracker } from '../lib/showerGuideTracking.js';
@@ -238,14 +239,15 @@ function KitDetails({ kit, gift, headingRef, href, onShop }) {
 }
 
 export default function GuidedShowerPage() {
-  const { promo, welcome, welcomeAvailable, reopen } = useMetaPromo();
+  const { promo, welcome, welcomeAvailable } = useMetaPromo();
+  const previewWelcome = import.meta.env.DEV && !welcome;
   const { search } = useLocation();
   const navigate = useNavigate();
   const href = (pathname, options) => guidedDestination(pathname, search, options);
-  const [incomingKit] = useState(() => welcome
+  const [incomingKit] = useState(() => (welcome || previewWelcome)
     ? availableKits.find((item) => item.id === new URLSearchParams(search).get('welcome_kit'))
     : null);
-  const [screens, setScreens] = useState(() => incomingKit ? ['intro', 'kit'] : ['intro']);
+  const [screens, setScreens] = useState(() => incomingKit ? ['intro', 'kits', 'welcome'] : ['intro']);
   const [intent, setIntent] = useState(() => incomingKit && new URLSearchParams(search).get('gift') === '1' ? 'gift' : null);
   const [answers, setAnswers] = useState({ problems: [], outcomes: [] });
   const [activeBenefit, setActiveBenefit] = useState(null);
@@ -253,7 +255,7 @@ export default function GuidedShowerPage() {
   const [kit, setKit] = useState(incomingKit);
   const [tracking] = useState(() => createShowerGuideTracker(capture));
   const headingRef = useRef(null);
-  const incomingOfferOpened = useRef(false);
+  const trackedIncomingKit = useRef(false);
   const screen = screens.at(-1);
   const gift = intent === 'gift';
   const nav = [
@@ -342,31 +344,21 @@ export default function GuidedShowerPage() {
       shopKit(event, destination, item);
       return;
     }
-    if (import.meta.env.DEV && !welcome) {
+    if (!promo?.valid && (welcomeAvailable || previewWelcome)) {
       event.preventDefault();
-      window.location.assign(devWelcomeKitDestination(search, item.id, gift));
-      return;
-    }
-    if (!promo?.valid && welcomeAvailable && reopen({
-      kit: item.id,
-      onContinue: (nextEvent) => shopKit(nextEvent, destination, item),
-    })) {
-      event.preventDefault();
-      if (screen !== 'kit') viewKit(item);
+      setKit(item);
+      trackKitViewed(item);
+      go('welcome');
       return;
     }
     shopKit(event, destination, item);
   }
 
   useEffect(() => {
-    if (!incomingKit || incomingOfferOpened.current || !welcomeAvailable) return;
-    incomingOfferOpened.current = true;
+    if (!incomingKit || trackedIncomingKit.current) return;
+    trackedIncomingKit.current = true;
     trackKitViewed(incomingKit);
-    if (!promo?.valid) reopen({
-      kit: incomingKit.id,
-      onContinue: (event) => shopKit(event, href('/buy', { kit: incomingKit.id }), incomingKit),
-    });
-  }, [href, incomingKit, promo?.valid, reopen, shopKit, trackKitViewed, welcomeAvailable]);
+  }, [incomingKit, trackKitViewed]);
 
   const matchedBenefits = [
     ...SURVEY.problems.choices.filter(({ id }) => answers.problems.includes(id)).map(({ benefit }) => benefit),
@@ -532,6 +524,16 @@ export default function GuidedShowerPage() {
             </>
           )}
           {screen === 'kit' && <KitDetails kit={kit} gift={gift} headingRef={headingRef} href={href} onShop={selectKit} />}
+          {screen === 'welcome' && (
+            <GuidedWelcomeStep
+              kit={kit}
+              price={kitPrice(kit, promo)}
+              headingRef={headingRef}
+              checkoutHref={href('/buy', { kit: kit.id })}
+              onCheckout={(event) => shopKit(event, href('/buy', { kit: kit.id }))}
+              previewHref={previewWelcome ? new URL(guidedWelcomeKitDestination(search, kit.id, gift), 'https://dev.d3pa095gzazg3c.amplifyapp.com').href : undefined}
+            />
+          )}
         </div>
         <PressStrip />
       </main>

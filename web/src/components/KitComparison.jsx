@@ -6,7 +6,7 @@ import { PRODUCTS } from '../data/products.js';
 import { capture } from '../lib/analytics.js';
 import { trackAddToCart } from '../lib/addToCartTracker.js';
 import { markOfferReached } from '../lib/qualifiedVisitTracker.js';
-import { devWelcomeKitDestination } from '../lib/guidedLanding.js';
+import { guidedWelcomeKitDestination } from '../lib/guidedLanding.js';
 import WelcomeOffer from './metaPromo/WelcomeOffer.jsx';
 import { useMetaPromo } from './metaPromo/metaPromoContext.js';
 
@@ -300,9 +300,7 @@ export default function KitComparison({
                         onClick={() => {
                           capture('kit_cta_clicked', { kit: kit.id, kit_name: kit.name });
                           if ((welcomeAvailable && !promo?.valid) || (import.meta.env.DEV && !welcome)) {
-                            const destination = new URL(devWelcomeKitDestination(search, kit.id, pathname === '/gift'));
-                            if (welcome) navigate(destination.pathname + destination.search);
-                            else window.location.assign(destination.href);
+                            navigate(guidedWelcomeKitDestination(search, kit.id, pathname === '/gift'));
                             return;
                           }
                           trackAddToCart(kit.id);

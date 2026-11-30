@@ -3,6 +3,7 @@ import {useLocation} from 'react-router-dom';
 import {assertReservationEditable} from '../../lib/reservation.js';
 import {captureAwinAttribution} from '../../lib/awinAttribution.js';
 import {resolveAwcAttribution} from '../../lib/awinCookieBridge.js';
+import {guidedLandingEnabled} from '../../lib/guidedLanding.js';
 import {capture, fbLead} from '../../lib/analytics.js';
 import {META_PROMO_STORAGE_KEY, WELCOME_PROMO_STORAGE_KEY, metaPromoEnabled, welcomePromoEnabled, promoIsEligible, shouldAutoShowPromo, META_PROMO_CONSENT} from '../../lib/metaPromo.js';
 import './metaPromo.css';
@@ -22,11 +23,15 @@ export default function MetaPromoProvider({children}){
  const guard=useRef(null);
  const routeSuppressed=['/checkout','/success','/confirm','/account'].includes(location.pathname);
  const forbiddenRoute=useRef(routeSuppressed);forbiddenRoute.current=routeSuppressed;
+ const modalSuppressed=routeSuppressed||guidedLandingEnabled({
+  pathname:location.pathname,hash:location.hash,hostname:globalThis.window?.location?.hostname,
+ });
+ const modalForbidden=useRef(modalSuppressed);modalForbidden.current=modalSuppressed;
  const [open,setOpen]=useState(false);
  const [busy,setBusy]=useState(false);
+ const claimInFlight=useRef(false);
  const [email,setEmail]=useState('');
  const [kit,setKit]=useState();
- const [continueToCheckout,setContinueToCheckout]=useState(null);
  const [useCode,setUseCode]=useState(false);
  const [code,setCode]=useState('');
  const [consent,setConsent]=useState(false);
@@ -70,7 +75,7 @@ export default function MetaPromoProvider({children}){
   const scroll=()=>{const height=document.documentElement.scrollHeight-window.innerHeight;if(Math.abs(window.scrollY-startY)>=100 || (height>0 && window.scrollY/height>=.2))browsed.current=true;};
   const timer=setInterval(()=>{
    const current=performance.now();if(document.visibilityState==='visible')visibleMs.current+=Math.min(current-last,1000);last=current;setNow(Date.now());
-   if(!welcome && !autoShown.current && !guard.current?.suppressed && !pendingCheckout() && !forbiddenRoute.current && !document.querySelector('[aria-modal="true"],dialog[open]') && shouldAutoShowPromo(stateRef.current,{visibleMs:visibleMs.current,browsed:browsed.current})){
+   if(!welcome && !autoShown.current && !guard.current?.suppressed && !pendingCheckout() && !modalForbidden.current && !document.querySelector('[aria-modal="true"],dialog[open]') && shouldAutoShowPromo(stateRef.current,{visibleMs:visibleMs.current,browsed:browsed.current})){
     autoShown.current=true;commit({...stateRef.current,shown:true});setOpen(true);
    }
   },500);
@@ -83,7 +88,7 @@ export default function MetaPromoProvider({children}){
  const eligible=enabled&&promoIsEligible(state,now);
  const welcomeAvailable=welcome&&!state.blocked&&!state.redeemed;
  const promo=enabled&&state.claimed?{...state.claimed,visitor_token:state.visitor_token,ends_at:state.ends_at,valid:eligible}:null;
- useEffect(()=>{if(open&&!busy&&(suppressed||routeSuppressed||pendingWithoutGuard||(!welcome&&!eligible)))setOpen(false);},[open,busy,suppressed,routeSuppressed,pendingWithoutGuard,eligible]);
+ useEffect(()=>{if(open&&!busy&&(suppressed||modalSuppressed||pendingWithoutGuard||(!welcome&&!eligible)))setOpen(false);},[open,busy,suppressed,modalSuppressed,pendingWithoutGuard,eligible]);
  function close(){setOpen(false);setError('');commit({...stateRef.current,dismissedUntil:Math.min(Date.now()+7*86400000,Date.parse(stateRef.current.ends_at))});}
  useEffect(()=>{
   if(!open)return;
@@ -94,7 +99,7 @@ export default function MetaPromoProvider({children}){
   initialFocus?.focus({preventScroll:true});
   const key=e=>{
    if(e.key==='Escape'&&!busy){e.preventDefault();close();}
-   if(e.key==='Tab'){
+   if(e.key==='Tab'&&dialog.current){
     const controls=[...dialog.current.querySelectorAll('button:not(:disabled),input:not(:disabled),a[href]')];
     const first=controls[0],last=controls.at(-1);
     if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}
@@ -104,8 +109,9 @@ export default function MetaPromoProvider({children}){
   document.addEventListener('keydown',key);
   return()=>{document.body.style.overflow=overflow;document.removeEventListener('keydown',key);if(previous?.isConnected)previous.focus({preventScroll:true});};
  },[open,busy]); // eslint-disable-line react-hooks/exhaustive-deps
- async function claim(e){
-  e.preventDefault();if(busy)return;setBusy(true);setError('');
+ async function submitClaim({email,kit,code,consent=false}){
+  if(!enabled||claimInFlight.current)throw Error('Please wait before trying again.');
+  claimInFlight.current=true;
   try{
    if(guard.current?.suppressed)throw Error('Finish your current checkout step before applying your invitation.');
    await visits.current;
@@ -115,11 +121,12 @@ export default function MetaPromoProvider({children}){
    if(!guard.current){assertReservationEditable('buy',null);assertReservationEditable('express',null);}
    await guard.current?.beforeApply?.();
    const version=revision.current;
+   const normalizedEmail=email.trim().toLowerCase();
    const data=await request('claim',{
-    email:email.trim().toLowerCase(),marketing_consent:!useCode&&consent,
-    ...(welcome && {kit,...(useCode && {code})}),
+    email:normalizedEmail,marketing_consent:code===undefined&&consent,
+    ...(welcome && {kit,code}),
    });
-   if(data.discount_percent!==10||!data.code||data.email!==email.trim().toLowerCase()||!(Date.parse(data.ends_at)>Date.now()))throw Error('We could not verify your invitation. Please try again.');
+   if(data.discount_percent!==10||!data.code||data.email!==normalizedEmail||!(Date.parse(data.ends_at)>Date.now()))throw Error('We could not verify your invitation. Please try again.');
    const next={
     ...stateRef.current,eligible:version===revision.current&&!stateRef.current.blocked,
     visitor_token:data.visitor_token??stateRef.current.visitor_token,
@@ -132,30 +139,31 @@ export default function MetaPromoProvider({children}){
     capture('welcome_offer_claimed',{offer:'first_order_welcome',$insert_id:data.lead_event_id});
     fbLead(data.lead_event_id);
    }
+  }finally{claimInFlight.current=false;}
+ }
+ async function claim(e){
+  e.preventDefault();if(busy)return;setBusy(true);setError('');
+  try{
+   await submitClaim({email,kit,code:useCode?code:undefined,consent});
   }catch(cause){setError(cause.message);}finally{setBusy(false);}
  }
  async function remove(){
-  if(busy)return;setBusy(true);setError('');
+  if(busy||claimInFlight.current)return;setBusy(true);setError('');
   try{await guard.current?.beforeApply?.();commit({...stateRef.current,claimed:undefined,optedOut:true,dismissedUntil:Date.parse(stateRef.current.ends_at)});}catch(cause){setError(cause.message);}finally{setBusy(false);}
  }
  function reopen(options={}){
-  if(!(welcome?welcomeAvailable:eligible)||guard.current?.suppressed||(!guard.current&&pendingCheckout())||forbiddenRoute.current||document.querySelector('[aria-modal="true"],dialog[open]'))return false;
+  if(!(welcome?welcomeAvailable:eligible)||guard.current?.suppressed||(!guard.current&&pendingCheckout())||modalForbidden.current||document.querySelector('[aria-modal="true"],dialog[open]'))return false;
   if(welcome){
    setKit(options.kit);setUseCode(options.useCode===true);setCode('');
    setEmail(options.email ?? promo?.email ?? '');setConsent(false);
-   setContinueToCheckout(()=>options.onContinue??null);
   }
   setError('');setOpen(true);
   return true;
  }
- function continueShopping(event){
-  close();
-  continueToCheckout?.(event);
- }
- const value={promo,eligible,welcome,welcomeAvailable,setCheckoutGuard,reopen,remove,error};
+ const value={promo,eligible,welcome,welcomeAvailable,submitClaim,setCheckoutGuard,reopen,remove,error};
  return <Context.Provider value={enabled?value:EMPTY}>{children}
-  {!welcome&&enabled&&eligible&&!suppressed&&!routeSuppressed&&!pendingWithoutGuard&&!open&&!state.claimed&&Boolean(state.dismissedUntil)&&<button type="button" className="meta-promo-reopen" onClick={value.reopen}>Your 10% invitation</button>}
-  {open&&(welcome||eligible)&&(!suppressed||busy)&&!routeSuppressed&&!pendingWithoutGuard&&<div className="meta-promo-overlay" onClick={e=>{if(e.target===e.currentTarget&&!busy)close();}}>
+  {!welcome&&enabled&&eligible&&!suppressed&&!modalSuppressed&&!pendingWithoutGuard&&!open&&!state.claimed&&Boolean(state.dismissedUntil)&&<button type="button" className="meta-promo-reopen" onClick={value.reopen}>Your 10% invitation</button>}
+  {open&&(welcome||eligible)&&(!suppressed||busy)&&!modalSuppressed&&!pendingWithoutGuard&&<div className="meta-promo-overlay" onClick={e=>{if(e.target===e.currentTarget&&!busy)close();}}>
    <section ref={dialog} className={welcome?'meta-promo-dialog ph-no-capture':'meta-promo-dialog'} role="dialog" aria-modal="true" aria-labelledby="meta-promo-title">
     <div className="meta-promo-close-wrap"><button type="button" className="meta-promo-close" aria-label="Close invitation" disabled={busy} onClick={close}>×</button></div>
     <div className="meta-promo-photo"><img src="/products/kit/holding-box@600.webp" alt="Opening the SOLUM ritual kit"/><span>SOLUM<br/><small>Your body. Done right.</small></span></div>
@@ -165,7 +173,7 @@ export default function MetaPromoProvider({children}){
      {state.claimed&&eligible?<><h2>10% applied.</h2><p>Your personal code</p><PromoCode code={state.claimed.code}/><p>Use {state.claimed.email} at checkout.</p>
       {welcome&&state.claimed.email_delivery==='sent'&&<p role="status">We’ve emailed a copy of your code.</p>}
       {welcome&&state.claimed.email_delivery==='failed'&&<p role="status">Your offer is ready. Copy the code above to keep it handy.</p>}
-      <button type="button" className="meta-promo-submit" onClick={continueShopping}>{welcome&&(continueToCheckout||location.pathname==='/buy')?'Continue to checkout':'Continue shopping'}</button></>:<>
+      <button type="button" className="meta-promo-submit" onClick={close}>{welcome&&location.pathname==='/buy'?'Continue to checkout':'Continue shopping'}</button></>:<>
       <h2><span>10% off</span> {welcome?'your first order.':'your entire order.'}</h2>
       <p className="meta-promo-intro">{welcome?(useCode?'Enter the email address you used to claim your code.':'Enter your email to claim your personal code.') : <>A daily ritual. A weekly reset.<br/>Yours for a little less.</>}</p>
       <form onSubmit={claim}>
@@ -176,7 +184,6 @@ export default function MetaPromoProvider({children}){
        {error&&<p role="alert" className="meta-promo-error">{error}</p>}
        <button className="meta-promo-submit" disabled={busy}>{busy?'Checking your invitation…':useCode?'Apply my code':welcome?'Claim my welcome offer':'Unlock my 10%'}</button>
       </form>
-      {continueToCheckout&&<button className="meta-promo-skip" type="button" onClick={continueShopping} disabled={busy}>Continue without the offer</button>}
       <p className="meta-promo-fine">One personal offer per email. Free UK delivery included. <a href="/privacy">Privacy</a></p>
      </>}
     </div>

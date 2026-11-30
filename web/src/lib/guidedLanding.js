@@ -17,11 +17,11 @@ export function guidedEnvironment(hostname) {
   return 'other';
 }
 
-export function devWelcomeKitDestination(search, kit, gift = false) {
+export function guidedWelcomeKitDestination(search, kit, gift = false) {
   const url = new URL(guidedDestination('/', search), `https://${DEV_HOST}`);
   url.searchParams.set('welcome_kit', kit);
   if (gift) url.searchParams.set('gift', '1');
-  return url.href;
+  return url.pathname + url.search;
 }
 
 export function guidedDestination(pathname, search, { hash = '', kit } = {}) {
