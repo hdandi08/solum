@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import GuidedShowerPage from './GuidedShowerPage.jsx';
 import FullSite from './FullSite.jsx';
+import { MetaPromoContext } from '../components/metaPromo/metaPromoContext.js';
 
 vi.mock('../lib/analytics.js', () => ({ capture: () => {} }));
 await vi.hoisted(async () => { globalThis.React = (await import('react')).default; });
@@ -74,4 +75,14 @@ it('uses the guided hero on the full storefront with a link to its kit cards', (
   expect(hero).toContain('src="/products/kit/still.webp"');
   expect(hero).toContain('<a class="guided-primary" href="#kits">Shop the kits</a>');
   expect(html).toContain('id="kits"');
+});
+
+it('shows the regular and discounted prices as soon as an offer is applied', () => {
+  const active = { sharedOffer: { code: 'WELCOME10' }, promo: { code: 'WELCOME10', discount_percent: 10, valid: true } };
+  const render = (page) => renderToStaticMarkup(<MemoryRouter><MetaPromoContext.Provider value={active}>{page}</MetaPromoContext.Provider></MemoryRouter>);
+  const hero = render(<GuidedShowerPage />).match(/<p class="guided-purchase-perks">.*?<\/p>/s)?.[0];
+  expect(hero).toMatch(/RITUAL.*<s>.*£85.*<\/s>.*£76\.50/);
+  const kits = render(<FullSite />).match(/<section class="kits-section".*?<\/section>/s)?.[0];
+  expect(kits).toMatch(/<s>.*£85.*<\/s>.*£76\.50/);
+  expect(kits).toMatch(/<s>.*£65.*<\/s>.*£58\.50/);
 });

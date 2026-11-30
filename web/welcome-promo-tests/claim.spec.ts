@@ -28,7 +28,11 @@ async function mockWelcome(page: Page, delivery = 'sent', failFirstVisit = false
         failFirstVisit = false;
         return route.fulfill({ status: 503, json: { error: 'Please try again.' } });
       }
-      return route.fulfill({ json: { ...visit, ...(claimed && { claimed: promo }) } });
+      return route.fulfill({ json: {
+        ...visit,
+        ...(claimed && { claimed: promo }),
+        ...(body.offer === 'WELCOME10' && { shared_offer: { code: 'WELCOME10', discount_percent: 10, ends_at } }),
+      } });
     }
     claims.push(body);
     if (body.email !== email || (body.code && body.code.toUpperCase() !== code)) {
@@ -46,12 +50,32 @@ async function mockWelcome(page: Page, delivery = 'sent', failFirstVisit = false
 const invitation = (page: Page) => page.getByRole('dialog', { name: 'Your SOLUM welcome.' });
 const guideOffer = (page: Page) => page.getByRole('region', { name: 'Your SOLUM welcome' });
 
+test('a shared offer shows both prices beside short purchase labels', async ({ page }) => {
+  const claims = await mockWelcome(page);
+  await page.goto('/?offer=WELCOME10');
+  const hero = page.locator('.guided-purchase-perks');
+  await expect(hero.locator('s')).toContainText('£85');
+  await expect(hero).toContainText('£76.50');
+  await page.getByRole('button', { name: 'Compare kits' }).click();
+  const ritual = page.locator('.guided-kits article').first();
+  const ground = page.locator('.guided-kits article').last();
+  await expect(ritual.locator('h2')).toContainText('£76.50');
+  await expect(ritual.locator('h2 s')).toContainText('£85');
+  await expect(ground.locator('h2')).toContainText('£58.50');
+  await expect(ground.locator('h2 s')).toContainText('£65');
+  await ritual.getByRole('link', { name: 'Buy RITUAL', exact: true }).click();
+  const selection = page.getByTestId('kit-confirm');
+  await expect(selection.locator('s')).toContainText('£85');
+  await expect(selection).toContainText('£76.50');
+  expect(claims).toHaveLength(0);
+});
+
 test('specific kit view qualifies, claiming from the guide records a lead and carries the saving to checkout', async ({ page }) => {
   const claims = await mockWelcome(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Compare kits' }).click();
   await page.getByRole('button', { name: 'View RITUAL kit' }).click();
-  await page.getByRole('link', { name: /^Shop RITUAL/ }).click();
+  await page.getByRole('link', { name: 'Buy RITUAL', exact: true }).click();
   const offer = guideOffer(page);
   await expect(invitation(page)).toHaveCount(0);
   await expect(page).toHaveURL(/\/$/);
@@ -113,10 +137,10 @@ test('gift shoppers go directly to RITUAL first and can claim from the kit list'
   await expect(page.getByText(/Give them a guided 10-minute shower/)).toBeVisible();
   const ritual = page.locator('.guided-kits article').first();
   await expect(ritual).toContainText('RITUAL');
-  await expect(ritual.getByRole('link', { name: /^Shop RITUAL/ })).toHaveAttribute('href', checkout);
+  await expect(ritual.getByRole('link', { name: 'Buy RITUAL', exact: true })).toHaveAttribute('href', checkout);
   await expect(page.locator('.guided-kits article').nth(1)).toContainText('GROUND');
   await expect(invitation(page)).toHaveCount(0);
-  await ritual.getByRole('link', { name: /^Shop RITUAL/ }).click();
+  await ritual.getByRole('link', { name: 'Buy RITUAL', exact: true }).click();
   const offer = guideOffer(page);
   await expect(invitation(page)).toHaveCount(0);
   await offer.getByLabel('Email address').fill(email);
@@ -137,7 +161,7 @@ test('Choose your kit and the full-site kit anchor both expose the welcome offer
   await page.getByRole('button', { name: 'Choose your kit', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Compare the shower kits' })).toBeVisible();
   await expect(page.getByText('Save 10% on your first order when you choose a kit.')).toBeVisible();
-  await page.locator('.guided-kits').getByRole('link', { name: /^Shop RITUAL/ }).click();
+  await page.locator('.guided-kits').getByRole('link', { name: 'Buy RITUAL', exact: true }).click();
   await expect(guideOffer(page)).toBeVisible();
   await page.getByRole('button', { name: /Back/ }).click();
   await expect(page.getByRole('heading', { name: 'Compare the shower kits' })).toBeVisible();
@@ -161,9 +185,9 @@ test('self shoppers get the RITUAL recommendation after the four steps', async (
   await page.getByRole('button', { name: 'Feel clean for longer' }).click();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Prefer not to say' }).click();
-  await expect(page.getByRole('heading', { name: 'We recommend RITUAL' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Step out clean and confident.' })).toBeVisible();
   await expect(page.getByText('Save 10% on your first order when you choose a kit.')).toBeVisible();
-  await page.getByRole('button', { name: 'View recommended RITUAL kit' }).click();
-  await page.getByRole('link', { name: /^Shop RITUAL/ }).click();
+  await page.getByRole('button', { name: 'View RITUAL kit' }).click();
+  await page.getByRole('link', { name: 'Buy RITUAL', exact: true }).click();
   await expect(guideOffer(page)).toBeVisible();
 });

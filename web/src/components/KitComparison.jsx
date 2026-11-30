@@ -9,6 +9,8 @@ import { markOfferReached } from '../lib/qualifiedVisitTracker.js';
 import { guidedWelcomeKitDestination } from '../lib/guidedLanding.js';
 import WelcomeOffer from './metaPromo/WelcomeOffer.jsx';
 import { useMetaPromo } from './metaPromo/metaPromoContext.js';
+import PriceComparison from './PriceComparison.jsx';
+import { kitDisplayPrice } from '../lib/kitOrder.js';
 
 const CSS = `
 .kits-section{background:linear-gradient(180deg,#090b0f,var(--black));padding:clamp(48px,5vw,64px) 48px;border-top:1px solid var(--line);min-height:calc(100svh - 62px);display:flex;align-items:center;}
@@ -54,7 +56,7 @@ const CSS = `
 .kit-badge.popular{background:rgba(74,143,199,.14);color:var(--blit);border:1px solid rgba(74,143,199,.36);}
 .kit-badge.soon{background:var(--char);color:var(--stone);border:1px solid var(--lineb);}
 .kit-award-label{display:block;color:var(--blit);font-size:14px;font-weight:600;margin:0 0 10px;}
-.kit-name-row{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:10px;}
+.kit-name-row{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;margin-bottom:10px;}
 .kit-name{font-family:'Bebas Neue',sans-serif;font-size:40px;letter-spacing:.065em;color:var(--bone);line-height:.96;}
 .kit-card-price{font-family:'Bebas Neue',sans-serif;font-size:32px;letter-spacing:.035em;color:var(--bone);line-height:1;white-space:nowrap;}
 .kit-card-decision{margin:0 0 14px;}
@@ -249,6 +251,7 @@ export default function KitComparison({
           </div>
           <div className="kits-grid reveal">
             {kits.map(kit => {
+              const prices = kitDisplayPrice(kit, promo);
               const products = PRODUCTS.filter(p => kit.productNums.includes(p.num));
               const buyHref = `/buy?${new URLSearchParams({ ...checkoutParams, kit: kit.id })}`;
               const isSovereign = kit.id === 'sovereign';
@@ -279,7 +282,7 @@ export default function KitComparison({
                   {kit.id === 'ritual' && <span className="kit-award-label">Award-winning kit</span>}
                   <div className="kit-name-row">
                     <div className="kit-name">{kit.name}</div>
-                    <span className="kit-card-price">£{kit.firstBoxPrice}</span>
+                    <span className="kit-card-price"><PriceComparison {...prices} /></span>
                   </div>
                   {decision && (
                     <div className="kit-card-decision">
@@ -307,7 +310,7 @@ export default function KitComparison({
                           navigate(buyHref, { state: BUY_FROM_SITE });
                         }}
                       >
-                        {ctaVerb} {kit.name} · £{kit.firstBoxPrice}
+                        {ctaVerb} {kit.name}
                       </button>
                     )}
                   </div>
@@ -337,7 +340,7 @@ export default function KitComparison({
                     ))}
                     {!kit.comingSoon && (
                       <div className="kit-products-total">
-                        £{kitWorth(kit)} of product · only available as the kit, £{kit.firstBoxPrice}
+                        £{kitWorth(kit)} of product · only available as the kit, {prices.price}
                       </div>
                     )}
                     {isSovereign && (

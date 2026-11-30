@@ -4,7 +4,7 @@ import {MetaPromoSummary,PromoAvailability} from '../components/metaPromo/MetaPr
 import PromoCode from '../components/metaPromo/PromoCode.jsx';
 import {promoPaymentFields} from '../lib/metaPromo.js';
 import KitQuantityEditor, { KitOrderLines } from '../components/KitQuantityEditor.jsx';
-import { multiKitCheckoutEnabled, multiKitEnvironmentAllowed, normalizeKitItems, kitOrder, changeKitQuantity, paymentKitOrder, kitStockError, saveKitSelection, restoreKitSelection, kitSelectionParam, parseKitSelectionParam } from '../lib/kitOrder.js';
+import { multiKitCheckoutEnabled, multiKitEnvironmentAllowed, normalizeKitItems, kitOrder, kitDisplayPrice, changeKitQuantity, paymentKitOrder, kitStockError, saveKitSelection, restoreKitSelection, kitSelectionParam, parseKitSelectionParam } from '../lib/kitOrder.js';
 import { deliverySummary } from '../lib/deliverySummary.js';
 import { captureCampaignAttribution } from '../lib/campaignAttribution.js';
 import { guidedCheckoutAttribution, resolveBuyKit } from '../lib/buyLanding.js';
@@ -31,6 +31,7 @@ import SolumWordmark from '../components/SolumWordmark.jsx';
 import FounderChat from '../components/FounderChat.jsx';
 import BuyIntroduction from '../components/BuyIntroduction.jsx';
 import BuyKitConfirmation from '../components/BuyKitConfirmation.jsx';
+import PriceComparison from '../components/PriceComparison.jsx';
 import ExpressCheckout from '../components/ExpressCheckout.jsx';
 import { CheckoutDispatch, ExpressCheckoutConsent, ExpressCheckoutIntro } from '../components/ExpressCheckoutInfo.jsx';
 import AlternativeKitOffer from '../components/AlternativeKitOffer.jsx';
@@ -867,6 +868,9 @@ export default function BuyPage() {
   const heldExpressOrder = expressAttempt.current?.promo ? paymentKitOrder(expressAttempt.current,items) : null;
   const order = step === 'payment' && payInfo ? paymentKitOrder(payInfo, items) : heldExpressOrder ?? kitOrder(items, promo);
   const price = order.amountPence / 100;
+  const prices = order.promo
+    ? { originalPrice: `£${order.subtotalPence / 100}`, price: `£${price.toFixed(2)}` }
+    : { price: `£${price}` };
   const checkoutBusy = loading || expressBusy;
   const claimedWelcomeEmail = metaPromo.welcome && promo?.valid ? promo.email : null;
   useEffect(() => {
@@ -1382,8 +1386,8 @@ export default function BuyPage() {
               {step === 'details' && !kitPickerOpen && !quantityEditorOpen && order.items.length === 1 && (
                 <BuyKitConfirmation
                   kit={KITS.find(kit => kit.id === order.items[0].kit_id)}
-                  price={price}
-                  promo={promo}
+                  order={order}
+                  prices={prices}
                   dispatch={iabGate || typeof window === 'undefined' || inventory?.[selectedKit]?.available === false ? null : dispatch}
                   onChange={async () => { if (checkoutBusy) return; setLoading(true); try { assertPromoOrderEditable(); await retireExpressAttempt(); setKitPickerOpen(true); capture('kit_picker_expanded', { kit: selectedKit, source }); } catch (cause) { setError(cause.message); } finally { setLoading(false); } }}
                   disabled={checkoutBusy}
@@ -1397,7 +1401,7 @@ export default function BuyPage() {
                   <section className="kit-grouped-card" data-testid="kits-confirm" aria-label="Selected kits">
                     <header><strong>Your kits</strong>{MULTI_KIT_ENABLED && <button type="button" className="kit-order-link" disabled={checkoutBusy} onClick={openQuantityEditor}>Edit</button>}</header>
                     <KitOrderLines order={order} controls={quickControls} />
-                    <div className="kit-order-total"><span>Total</span><strong>£{order?.promo ? Number(price).toFixed(2) : price}</strong></div>
+                    <div className="kit-order-total"><span>Total</span><strong><PriceComparison {...prices} /></strong></div>
                     <p className="co-price-sub">Free UK delivery</p>
                     {order.totalQuantity === 5 && <p className="kit-order-limit">Maximum 5 kits per order.</p>}
                   </section>
@@ -1450,7 +1454,7 @@ export default function BuyPage() {
                         <div className="by-kit-buyrow">
                           <div>
 
-                            <div className="by-kit-price">£{promo ? (KIT_PRICES[id] * .9).toFixed(2) : KIT_PRICES[id]}</div>
+                            <div className="by-kit-price"><PriceComparison {...kitDisplayPrice(kit, promo)} /></div>
                             <div className="by-kit-price-label">one-time</div>
                             {isFirstBatch && (
                               <div className="by-kit-nextprice">£{id === 'ritual' ? 95 : 75} after this batch</div>

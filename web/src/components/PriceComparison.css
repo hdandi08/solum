@@ -1,0 +1,3 @@
+.price-comparison { display: inline-flex; align-items: baseline; gap: .38em; white-space: nowrap; }
+.price-comparison s { color: var(--stone); font-size: .7em; }
+.price-comparison-label { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }

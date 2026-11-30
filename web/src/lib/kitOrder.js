@@ -32,6 +32,13 @@ export function kitOrder(selection, promo) {
   return { items, totalQuantity, ...(promo ? {subtotalPence, discountPence: subtotalPence / 10, promo: {code: promo.code, discount_percent: 10}} : {}), amountPence: items.reduce((sum, item) => sum + item.line_amount_pence, 0), label: totalQuantity > 1 ? `${totalQuantity} kits` : items[0].kit_id.toUpperCase() };
 }
 
+export function kitDisplayPrice(kit, promo) {
+  const regular = `£${kit.firstBoxPrice}`;
+  if (!promo?.valid || !Object.hasOwn(KIT_UNIT_PENCE, kit.id)) return { price: regular };
+  const { amountPence } = kitOrder([{ kit_id: kit.id, quantity: 1 }], promo);
+  return { originalPrice: regular, price: `£${(amountPence / 100).toFixed(2)}` };
+}
+
 export function kitStockError(items, inventory) {
   for (const { kit_id, quantity } of normalizeKitItems(items)) {
     const stock = inventory?.[kit_id];

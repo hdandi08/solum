@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import ShowerHero, { ExpertQuote, KitPhoto } from '../components/ShowerHero.jsx';
 import Nav from '../components/Nav.jsx';
 import ContactMethods from '../components/ContactMethods.jsx';
+import PriceComparison from '../components/PriceComparison.jsx';
 import WelcomeOffer from '../components/metaPromo/WelcomeOffer.jsx';
 import GuidedWelcomeStep from '../components/metaPromo/GuidedWelcomeStep.jsx';
 import { useMetaPromo } from '../components/metaPromo/metaPromoContext.js';
@@ -16,7 +17,7 @@ import { capture, fbViewContent, ttqViewContent } from '../lib/analytics.js';
 import { buyClick } from '../lib/addToCartTracker.js';
 import { BUY_FROM_SITE } from '../lib/buyLanding.js';
 import { guidedDestination, guidedWelcomeKitDestination } from '../lib/guidedLanding.js';
-import { kitOrder } from '../lib/kitOrder.js';
+import { kitDisplayPrice } from '../lib/kitOrder.js';
 import { jumpTop } from '../lib/scroll.js';
 import { createShowerGuideTracker } from '../lib/showerGuideTracking.js';
 import { markGuidedKitViewed } from '../lib/qualifiedVisitTracker.js';
@@ -175,14 +176,9 @@ function ProductDetails({ numbers }) {
   );
 }
 
-function kitPrice(kit, promo) {
-  if (!promo?.valid) return `£${kit.firstBoxPrice}`;
-  return `£${(kitOrder([{ kit_id: kit.id, quantity: 1 }], promo).amountPence / 100).toFixed(2)}`;
-}
-
 function KitDetails({ kit, gift, headingRef, href, onShop, onOpenRoutine }) {
   const { promo } = useMetaPromo();
-  const price = kitPrice(kit, promo);
+  const prices = kitDisplayPrice(kit, promo);
   const isRitual = kit.id === 'ritual';
   const buyHref = href('/buy', { kit: kit.id });
   const images = [
@@ -192,10 +188,10 @@ function KitDetails({ kit, gift, headingRef, href, onShop, onOpenRoutine }) {
   return (
     <div className="guided-kit-details">
       <div className="guided-kit-intro">
-        <h1 ref={headingRef} tabIndex={-1}>{kit.name} · {price}</h1>
+        <h1 ref={headingRef} tabIndex={-1}>{kit.name} · <PriceComparison {...prices} /></h1>
         <p>{KIT_SUMMARIES[kit.id]}</p>
         <p className="guided-note">One-time purchase · {kit.productNums.length} products and tools · QR guide included</p>
-        <a className="guided-primary" href={buyHref} onClick={(event) => onShop(event, buyHref)}>Shop {kit.name} · {price}</a>
+        <a className="guided-primary" href={buyHref} onClick={(event) => onShop(event, buyHref)}>Buy {kit.name}</a>
         <WelcomeOffer />
       </div>
       <div className="guided-split">
@@ -380,6 +376,7 @@ export default function GuidedShowerPage() {
     ...SURVEY.outcomes.choices.filter(({ id }) => answers.outcomes.includes(id)).map(({ benefit }) => benefit),
   ];
   const benefit = BENEFITS[activeBenefit ?? matchedBenefits[0] ?? 'wash'];
+  const ritualPrice = kitDisplayPrice(ritual, promo);
 
   return (
     <div className="guided-page">
@@ -500,6 +497,7 @@ export default function GuidedShowerPage() {
                 </div>
                 <img className="guided-recommendation-photo" src={SHOWER_OUTCOME_PORTRAIT} alt="Man in a black T-shirt holding SOLUM Body Wash" width="1200" height="1799" />
                 <div className="guided-recommendation-next">
+                  {ritualPrice.originalPrice && <p className="guided-recommendation-price"><PriceComparison {...ritualPrice} /></p>}
                   <WelcomeOffer prominent />
                   <div className="guided-actions">
                     <button className="guided-primary" type="button" onClick={() => viewKit(ritual)}>View RITUAL kit</button>
@@ -540,16 +538,16 @@ export default function GuidedShowerPage() {
               <div className="guided-kits">
                 {[ritual, ground].map((item) => {
                   const buyHref = href('/buy', { kit: item.id });
-                  const price = kitPrice(item, promo);
+                  const prices = kitDisplayPrice(item, promo);
                   return (
                     <article key={item.id}>
                       <div>
                         <p className="guided-note">{item.id === 'ritual' ? 'Our recommendation' : 'The essentials'}</p>
-                        <h2>{item.name} · {price}</h2>
+                        <h2>{item.name} · <PriceComparison {...prices} /></h2>
                         <p>{KIT_SUMMARIES[item.id]}</p>
                         <div className="guided-actions">
                           <a className={item.id === 'ritual' ? 'guided-primary' : 'guided-secondary'} href={buyHref} onClick={(event) => selectKit(event, buyHref, item)}>
-                            Shop {item.name} · {price}
+                            Buy {item.name}
                           </a>
                           <button className="guided-text" type="button" onClick={() => viewKit(item)}>View {item.name} kit</button>
                         </div>
@@ -566,7 +564,7 @@ export default function GuidedShowerPage() {
           {screen === 'welcome' && (
             <GuidedWelcomeStep
               kit={kit}
-              price={kitPrice(kit, promo)}
+              price={kitDisplayPrice(kit, promo).price}
               headingRef={headingRef}
               checkoutHref={href('/buy', { kit: kit.id })}
               onCheckout={(event) => shopKit(event, href('/buy', { kit: kit.id }))}

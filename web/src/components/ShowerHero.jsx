@@ -1,7 +1,10 @@
 import AwardProof from './AwardProof.jsx';
+import PriceComparison from './PriceComparison.jsx';
 import WelcomeOffer from './metaPromo/WelcomeOffer.jsx';
+import { useMetaPromo } from './metaPromo/metaPromoContext.js';
 import { TruckIcon } from './TrustBar.jsx';
 import { KITS } from '../data/kits.js';
+import { kitDisplayPrice } from '../lib/kitOrder.js';
 
 const ground = KITS.find(({ id }) => id === 'ground');
 const ritual = KITS.find(({ id }) => id === 'ritual');
@@ -15,7 +18,7 @@ export function ExpertQuote({ children }) {
   );
 }
 
-export function KitPhoto({ kit, hero = false }) {
+export function KitPhoto({ kit, hero = false, showHeroPrice = true }) {
   const image = hero ? '/products/kit/still.webp' : kit.image;
   const width = hero ? 1200 : kit.id === 'ground' ? 1664 : 1600;
   return (
@@ -33,12 +36,14 @@ export function KitPhoto({ kit, hero = false }) {
         />
         {kit.id === 'ritual' && <AwardProof sealOnly />}
       </div>
-      {hero && <figcaption>Inside {kit.name} · £{kit.firstBoxPrice}</figcaption>}
+      {hero && <figcaption>Inside {kit.name}{showHeroPrice && ` · £${kit.firstBoxPrice}`}</figcaption>}
     </figure>
   );
 }
 
 export default function ShowerHero({ headingRef, children }) {
+  const { promo } = useMetaPromo();
+  const ritualPrice = kitDisplayPrice(ritual, promo);
   return (
     <>
       <div className="guided-split guided-hero">
@@ -52,13 +57,13 @@ export default function ShowerHero({ headingRef, children }) {
             <span>Signature scent: <strong>Cedarwood + Vetiver</strong></span>
           </p>
           <p className="guided-purchase-perks">
-            <strong>Kits from £{ground.firstBoxPrice}</strong>
+            <strong>{ritualPrice.originalPrice ? <>RITUAL · <PriceComparison {...ritualPrice} /></> : <>Kits from £{ground.firstBoxPrice}</>}</strong>
             <span><TruckIcon className="guided-detail-icon" />Free UK delivery</span>
           </p>
           <div className="guided-actions">{children}</div>
           <WelcomeOffer />
         </div>
-        <KitPhoto kit={ritual} hero />
+        <KitPhoto kit={ritual} hero showHeroPrice={!ritualPrice.originalPrice} />
       </div>
       <ExpertQuote>SOLUM turns the shower into a consistent habit</ExpertQuote>
     </>

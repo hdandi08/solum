@@ -27,7 +27,8 @@ describe('gifting landing', () => {
     for (const id of ['ritual', 'ground']) {
       const kit = KITS.find(k => k.id === id);
       expect(html).toContain(`data-buy-cta="/buy?source=gift&amp;experience=christmas_gifting&amp;kit=${id}"`);
-      expect(html).toContain(`Gift ${kit.name} · £${kit.firstBoxPrice}`);
+      expect(html).toContain(`>Gift ${kit.name}</button>`);
+      expect(html).toContain(`class="kit-card-price">£${kit.firstBoxPrice}</span>`);
     }
     expect(html).not.toContain('generated_images');
     expect(html).not.toContain('SOVEREIGN');
@@ -50,6 +51,6 @@ describe('gifting landing', () => {
     expect(render(<GiftPage />)).toContain('Will he know how to use it?');
     expect(render(<FAQ />)).toContain('Is it complicated to use?');
     expect(render(<KitComparison />)).toContain('GROUND or RITUAL.');
-    expect(render(<KitComparison />)).toContain('Buy RITUAL · £85');
+    expect(render(<KitComparison />)).toContain('>Buy RITUAL</button>');
   });
 });

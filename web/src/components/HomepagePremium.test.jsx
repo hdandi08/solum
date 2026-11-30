@@ -317,7 +317,7 @@ describe('premium homepage direction', () => {
     const kits = component('KitComparison');
 
     expect(kits).toContain('kit-name-row');
-    expect(kits).toContain('<span className="kit-card-price">£{kit.firstBoxPrice}</span>');
+    expect(kits).toContain('<span className="kit-card-price"><PriceComparison {...prices} /></span>');
     expect(kits).toContain('kit-card-decision');
     expect(kits).toContain('Properly clean.');
     expect(kits).toContain('Properly clean. Skin properly fed.');
