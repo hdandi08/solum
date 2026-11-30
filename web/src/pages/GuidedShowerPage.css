@@ -141,6 +141,7 @@
 .guided-purchase-perks strong { color: var(--bone); font-weight: 600; }
 .guided-purchase-perks span { display: inline-flex; align-items: center; gap: 6px; padding-left: 10px; border-left: 1px solid var(--guided-edge); }
 .guided-hero-copy .guided-preview-offer { color: var(--stone); font-size: 15px; }
+.guided-preview-offer strong { color: var(--bone); font-weight: 600; }
 
 .guided-kit-photo > div { position: relative; border: 1px solid var(--guided-edge); }
 .guided-kit-photo > div > img,

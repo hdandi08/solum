@@ -310,7 +310,7 @@ export default function GuidedShowerPage() {
                     <button className="guided-primary" type="button" onClick={() => { tracking.started(); go('intent'); }}>Find the right kit</button>
                     <button className="guided-secondary" type="button" onClick={() => go('kits')}>Compare kits</button>
                   </div>
-                  {import.meta.env.DEV && <p className="guided-preview-offer">10% off your first order</p>}
+                  {import.meta.env.DEV && <p className="guided-preview-offer"><strong>Your SOLUM welcome.</strong> Enjoy 10% off your first order.</p>}
                 </div>
                 <KitPhoto kit={ritual} hero />
               </div>
