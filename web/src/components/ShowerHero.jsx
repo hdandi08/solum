@@ -18,7 +18,7 @@ export function ExpertQuote({ children }) {
   );
 }
 
-export function KitPhoto({ kit, hero = false, showHeroPrice = true }) {
+export function KitPhoto({ kit, hero = false, promo }) {
   const image = hero ? '/products/kit/still.webp' : kit.image;
   const width = hero ? 1200 : kit.id === 'ground' ? 1664 : 1600;
   return (
@@ -36,14 +36,14 @@ export function KitPhoto({ kit, hero = false, showHeroPrice = true }) {
         />
         {kit.id === 'ritual' && <AwardProof sealOnly />}
       </div>
-      {hero && <figcaption>Inside {kit.name}{showHeroPrice && ` · £${kit.firstBoxPrice}`}</figcaption>}
+      {hero && <figcaption>Inside {kit.name} · <PriceComparison {...kitDisplayPrice(kit, promo)} /></figcaption>}
     </figure>
   );
 }
 
 export default function ShowerHero({ headingRef, children }) {
   const { promo } = useMetaPromo();
-  const ritualPrice = kitDisplayPrice(ritual, promo);
+  const startingPrice = kitDisplayPrice(ground, promo);
   return (
     <>
       <div className="guided-split guided-hero">
@@ -57,13 +57,13 @@ export default function ShowerHero({ headingRef, children }) {
             <span>Signature scent: <strong>Cedarwood + Vetiver</strong></span>
           </p>
           <p className="guided-purchase-perks">
-            <strong>{ritualPrice.originalPrice ? <>RITUAL · <PriceComparison {...ritualPrice} /></> : <>Kits from £{ground.firstBoxPrice}</>}</strong>
+            <strong>Kits from <PriceComparison {...startingPrice} /></strong>
             <span><TruckIcon className="guided-detail-icon" />Free UK delivery</span>
           </p>
           <div className="guided-actions">{children}</div>
           <WelcomeOffer />
         </div>
-        <KitPhoto kit={ritual} hero showHeroPrice={!ritualPrice.originalPrice} />
+        <KitPhoto kit={ritual} hero promo={promo} />
       </div>
       <ExpertQuote>SOLUM turns the shower into a consistent habit</ExpertQuote>
     </>

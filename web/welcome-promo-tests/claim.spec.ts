@@ -54,8 +54,12 @@ test('a shared offer shows both prices beside short purchase labels', async ({ p
   const claims = await mockWelcome(page);
   await page.goto('/?offer=WELCOME10');
   const hero = page.locator('.guided-purchase-perks');
-  await expect(hero.locator('s')).toContainText('£85');
-  await expect(hero).toContainText('£76.50');
+  await expect(hero).toContainText('Kits from');
+  await expect(hero.locator('s')).toContainText('£65');
+  await expect(hero).toContainText('£58.50');
+  const featuredKit = page.locator('.guided-hero-photo figcaption');
+  await expect(featuredKit.locator('s')).toContainText('£85');
+  await expect(featuredKit).toContainText('£76.50');
   await page.getByRole('button', { name: 'Compare kits' }).click();
   const ritual = page.locator('.guided-kits article').first();
   const ground = page.locator('.guided-kits article').last();

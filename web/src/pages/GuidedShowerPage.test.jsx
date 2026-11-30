@@ -80,8 +80,10 @@ it('uses the guided hero on the full storefront with a link to its kit cards', (
 it('shows the regular and discounted prices as soon as an offer is applied', () => {
   const active = { sharedOffer: { code: 'WELCOME10' }, promo: { code: 'WELCOME10', discount_percent: 10, valid: true } };
   const render = (page) => renderToStaticMarkup(<MemoryRouter><MetaPromoContext.Provider value={active}>{page}</MetaPromoContext.Provider></MemoryRouter>);
-  const hero = render(<GuidedShowerPage />).match(/<p class="guided-purchase-perks">.*?<\/p>/s)?.[0];
-  expect(hero).toMatch(/RITUAL.*<s>.*£85.*<\/s>.*£76\.50/);
+  const guided = render(<GuidedShowerPage />);
+  const hero = guided.match(/<p class="guided-purchase-perks">.*?<\/p>/s)?.[0];
+  expect(hero).toMatch(/Kits from.*<s>.*£65.*<\/s>.*£58\.50/);
+  expect(guided).toMatch(/<figcaption>Inside RITUAL .*<s>.*£85.*<\/s>.*£76\.50.*<\/figcaption>/);
   const kits = render(<FullSite />).match(/<section class="kits-section".*?<\/section>/s)?.[0];
   expect(kits).toMatch(/<s>.*£85.*<\/s>.*£76\.50/);
   expect(kits).toMatch(/<s>.*£65.*<\/s>.*£58\.50/);
