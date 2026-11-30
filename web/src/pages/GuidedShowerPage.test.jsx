@@ -15,7 +15,7 @@ it('leads with the award-winning kit and shows the open-box photo before the thr
   const price = html.indexOf('Kits from £65', heroCopy);
   const kitPhoto = html.indexOf('alt="Inside the SOLUM RITUAL box');
   const seal = html.indexOf('alt="RITUAL: Best Grooming Kit winner');
-  const why = html.indexOf('A shower routine built for men', heroCopy);
+  const why = html.indexOf('Why it works', heroCopy);
   const publications = html.indexOf('aria-label="In the press"');
   expect(heroCopy).toBeGreaterThan(-1);
   expect(price).toBeGreaterThan(heroCopy);
@@ -25,11 +25,13 @@ it('leads with the award-winning kit and shows the open-box photo before the thr
   expect(html.slice(heroCopy, start)).toContain('Shower every day and still don’t feel properly clean?');
   expect(why).toBeGreaterThan(kitPhoto);
   expect(why).toBeLessThan(publications);
+  expect(html.slice(why, publications)).toContain('A daily shower and weekly reset, designed for men.');
   expect(html.slice(heroCopy, start)).toContain('An <strong>award-winning shower kit</strong>');
   expect(html.slice(heroCopy, start)).toContain('so you step out clean and confident.');
   expect(html.slice(heroCopy, start).match(/class="guided-detail-icon"/g)).toHaveLength(2);
   for (const step of ['Cleanse', 'All-over care', 'Restore']) expect(html.slice(why, publications)).toContain(`>${step}<`);
   expect(html.slice(why, publications)).toContain('Long cloth for body and back. Textured mitt for deeper exfoliation. Soft cloth for intimate areas.');
+  expect(html.slice(why, publications)).toContain('<dt>Restore</dt><dd>Fast-absorbing lotion after your shower.');
   expect(html.slice(heroCopy, start)).not.toContain('A 10-minute routine with sulphate-free body wash');
   const scent = html.indexOf('Signature scent: <strong>Cedarwood + Vetiver</strong>', heroCopy);
   expect(scent).toBeGreaterThan(heroCopy);
