@@ -2,9 +2,10 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import AwardProof from '../components/AwardProof.jsx';
 import Nav from '../components/Nav.jsx';
+import {useMetaPromo} from '../components/metaPromo/metaPromoContext.js';
 import ProductPhotoSwitcher from '../components/ProductPhotoSwitcher.jsx';
 import { TruckIcon } from '../components/TrustBar.jsx';
-import { ARGAN_QUOTE, BENEFITS, INTENT_LABELS, INTENT_QUESTION, KIT_SUMMARIES, SURVEY, UNSURE_PROBLEMS_LABEL } from '../data/guidedShower.js';
+import { AGE_RANGES, ARGAN_QUOTE, BARRIER_ALTERNATIVES, BENEFITS, INTENT_LABELS, INTENT_QUESTION, KIT_SUMMARIES, SURVEY } from '../data/guidedShower.js';
 import { KITS } from '../data/kits.js';
 import { PRESS } from '../data/press.js';
 import { PRODUCTS } from '../data/products.js';
@@ -15,6 +16,7 @@ import { BUY_FROM_SITE } from '../lib/buyLanding.js';
 import { guidedDestination } from '../lib/guidedLanding.js';
 import { jumpTop } from '../lib/scroll.js';
 import { createShowerGuideTracker } from '../lib/showerGuideTracking.js';
+import { markGuidedKitViewed } from '../lib/qualifiedVisitTracker.js';
 import { ESQUIRE_AWARD_URL } from '../seo/metadata.js';
 import './GuidedShowerPage.css';
 
@@ -81,6 +83,41 @@ function ExpertQuote({ children }) {
   );
 }
 
+function ShowerBenefits() {
+  return (
+    <dl>
+      <div>
+        <dt>Gentle cleanse</dt>
+        <dd>Our sulphate-free amino acid body wash lifts sweat and grime. Formulated at pH 4.5.</dd>
+      </div>
+      <div>
+        <dt>A more thorough clean</dt>
+        <dd>The silicone massager helps loosen scalp buildup. A long cloth reaches your back, with a separate soft cloth for intimate areas.</dd>
+      </div>
+      <div>
+        <dt>Softer skin</dt>
+        <dd>Fast-absorbing lotion helps hold in moisture. Both kits pair a Korean bathhouse-inspired exfoliating mitt with Moroccan clay for a deeper weekly reset. RITUAL adds argan oil.</dd>
+      </div>
+    </dl>
+  );
+}
+
+function WelcomeOffer({ kit }) {
+  const { welcome, eligible, promo, reopen } = useMetaPromo();
+  if (welcome && eligible) {
+    return (
+      <p className="guided-preview-offer">
+        <strong>Your SOLUM welcome.</strong>{' '}
+        {promo?.valid ? 'Your 10% welcome saving will apply at checkout.' : (
+          <button className="guided-text" type="button" onClick={() => reopen({kit})}>Claim 10% off your first order</button>
+        )}
+      </p>
+    );
+  }
+  if (welcome || !import.meta.env.DEV) return null;
+  return <p className="guided-preview-offer"><strong>Your SOLUM welcome.</strong> Enjoy 10% off your first order. <small>Offer preview</small></p>;
+}
+
 function KitPhoto({ kit, hero = false }) {
   const image = hero ? '/products/kit/still.webp' : kit.image;
   const width = hero ? 1200 : kit.id === 'ground' ? 1664 : 1600;
@@ -123,12 +160,12 @@ function FilmDisclosure({ type }) {
   );
 }
 
-function SurveyQuestion({ question, headingRef, gift, selected, onChange, onNext, onUnknown }) {
+function SurveyQuestion({ question, headingRef, gift, selected, onChange, onNext, alternatives, onAlternative }) {
   const { step, choices, giftQuestion } = question;
   const all = selected.length === choices.length;
   return (
     <>
-      <p className="guided-step">Question {step} of 3</p>
+      <p className="guided-step">Step {step} of 4</p>
       <h1 ref={headingRef} tabIndex={-1}>{gift ? giftQuestion : question.question}</h1>
       <p className="guided-note">Choose as many as you like.</p>
       <div className="guided-answer-grid">
@@ -148,7 +185,11 @@ function SurveyQuestion({ question, headingRef, gift, selected, onChange, onNext
         </button>
         <button className="guided-primary" type="button" disabled={!selected.length} onClick={() => onNext(selected)}>Continue</button>
       </div>
-      {gift && step === 2 && <button className="guided-text" type="button" onClick={onUnknown}>{UNSURE_PROBLEMS_LABEL}</button>}
+      {alternatives && <div className="guided-survey-alternatives">
+        {alternatives.map(({ id, label }) => (
+          <button className="guided-text" key={id} type="button" onClick={() => onAlternative(id)}>{label}</button>
+        ))}
+      </div>}
     </>
   );
 }
@@ -178,6 +219,7 @@ function KitDetails({ kit, gift, headingRef, href, onShop }) {
         <p>{KIT_SUMMARIES[kit.id]}</p>
         <p className="guided-note">One-time purchase · {kit.productNums.length} products and tools · QR guide included</p>
         <a className="guided-primary" href={buyHref} onClick={(event) => onShop(event, buyHref)}>Shop {kit.name} · £{kit.firstBoxPrice}</a>
+        <WelcomeOffer kit={kit.id} />
       </div>
       <div className="guided-split">
         <div>
@@ -210,13 +252,14 @@ export default function GuidedShowerPage() {
   const [intent, setIntent] = useState(null);
   const [answers, setAnswers] = useState({ problems: [], outcomes: [] });
   const [activeBenefit, setActiveBenefit] = useState(null);
+  const [ageRange, setAgeRange] = useState('');
   const [kit, setKit] = useState(null);
   const [tracking] = useState(() => createShowerGuideTracker(capture));
   const headingRef = useRef(null);
   const screen = screens.at(-1);
   const gift = intent === 'gift';
   const nav = [
-    [href('/full', { hash: '#what' }), 'Why SOLUM'], [href('/full', { hash: '#products' }), 'Products'],
+    [openWhy, 'Why SOLUM'], [href('/full', { hash: '#products' }), 'Products'],
     [href('/ritual'), 'The Ritual'], [href('/guide'), 'Guide'], [href('/awards'), 'Awards & Press'], [href('/contact'), 'Contact'],
   ];
 
@@ -237,6 +280,14 @@ export default function GuidedShowerPage() {
     setScreens((history) => [...history, next]);
   }
 
+  function goBack() {
+    setScreens((history) => history.slice(0, -1));
+  }
+
+  function openWhy() {
+    if (screen !== 'why') go('why');
+  }
+
   function chooseIntent(value) {
     if (value !== intent) {
       setAnswers({ problems: [], outcomes: [] });
@@ -247,11 +298,19 @@ export default function GuidedShowerPage() {
     go('problems');
   }
 
-  function submitAnswers(selected, unsure = false) {
-    setAnswers({ ...answers, [screen]: selected });
+  function submitAnswers(selected, alternative = false) {
+    setAnswers({ ...answers, [screen]: alternative ? [] : selected });
     setActiveBenefit(null);
-    tracking.answered(screen, selected, { unsure });
-    go(screen === 'problems' ? 'outcomes' : 'benefits');
+    tracking.answered(screen, selected);
+    go(screen === 'problems' ? 'outcomes' : 'age');
+  }
+
+  function chooseAgeRange(value) {
+    if (value !== ageRange) {
+      setAgeRange(value);
+      tracking.ageRangeSelected(value);
+    }
+    go('benefits');
   }
 
   function trackExit(destination) {
@@ -261,6 +320,7 @@ export default function GuidedShowerPage() {
   function viewKit(item) {
     setKit(item);
     go('kit');
+    markGuidedKitViewed();
     if (!tracking.kitViewed(item.id)) return;
     fbViewContent(item.id, item.firstBoxPrice);
     ttqViewContent(item.id, item.name, item.firstBoxPrice);
@@ -286,7 +346,7 @@ export default function GuidedShowerPage() {
       <main className="guided-main" data-track="guided-shower">
         {screen !== 'intro' && <EsquireAward />}
         <div className="guided-controls">
-          {screens.length > 1 && <button className="guided-text" type="button" onClick={() => setScreens((history) => history.slice(0, -1))}>‹ Back</button>}
+          {screens.length > 1 && <button className="guided-text" type="button" onClick={goBack}>‹ Back</button>}
           <a className="guided-text guided-browse" href={href('/full')} onClick={() => trackExit('full')}>Browse full site</a>
         </div>
         <div className={`guided-screen guided-screen-${screen}`}>
@@ -310,24 +370,38 @@ export default function GuidedShowerPage() {
                     <button className="guided-primary" type="button" onClick={() => { tracking.started(); go('intent'); }}>Find the right kit</button>
                     <button className="guided-secondary" type="button" onClick={() => go('kits')}>Compare kits</button>
                   </div>
-                  {import.meta.env.DEV && <p className="guided-preview-offer"><strong>Your SOLUM welcome.</strong> Enjoy 10% off your first order.</p>}
+                  <WelcomeOffer />
                 </div>
                 <KitPhoto kit={ritual} hero />
               </div>
+              <ExpertQuote>SOLUM turns the shower into a consistent habit</ExpertQuote>
               <section className="guided-why" aria-labelledby="guided-why-heading">
                 <h2 id="guided-why-heading">Why it works</h2>
                 <p className="guided-why-intro">A daily shower and weekly reset, designed for men.</p>
-                <dl>
-                  <div><dt>Cleanse</dt><dd>pH 4.5 sulphate-free wash and a South Korean silicone scalp massager.</dd></div>
-                  <div><dt>All-over care</dt><dd>Long cloth for body and back. Textured mitt for deeper exfoliation. Soft cloth for intimate areas.</dd></div>
-                  <div><dt>Restore</dt><dd>Fast-absorbing lotion after your shower. A spa-style weekly reset with Moroccan clay. RITUAL adds argan oil rich in fatty acids.</dd></div>
-                </dl>
+                <ShowerBenefits />
               </section>
+            </>
+          )}
+          {screen === 'why' && (
+            <>
+              <h1 ref={headingRef} tabIndex={-1}>Why SOLUM</h1>
+              <p className="guided-proposition">A guided routine that fits into the 10 minutes you already spend in the shower.</p>
+              <p>Numbered products and a step-by-step guide show you what to use, where and in what order, from scalp to toe.</p>
+              <div className="guided-split guided-why-details">
+                <div className="guided-why"><ShowerBenefits /></div>
+                <figure>
+                  <img src="/products/kit/daily-original-collage@900.webp" width="900" height="500" alt="The SOLUM products and tools for the daily shower" />
+                </figure>
+              </div>
+              <div className="guided-actions">
+                <button className="guided-primary" type="button" onClick={goBack}>Back to the guide</button>
+              </div>
+              <FilmDisclosure type="ritual" />
             </>
           )}
           {screen === 'intent' && (
             <>
-              <p className="guided-step">Question 1 of 3</p>
+              <p className="guided-step">Step 1 of 4 · About 30 seconds to find your kit</p>
               <h1 ref={headingRef} tabIndex={-1}>{INTENT_QUESTION}</h1>
               <div className="guided-intent">
                 <button className="guided-option" type="button" onClick={() => chooseIntent('self')}>
@@ -343,8 +417,21 @@ export default function GuidedShowerPage() {
             <SurveyQuestion
               question={SURVEY[screen]} headingRef={headingRef} gift={gift} selected={answers[screen]}
               onChange={(selected) => setAnswers({ ...answers, [screen]: selected })}
-              onNext={submitAnswers} onUnknown={() => submitAnswers([], true)}
+              onNext={submitAnswers}
+              alternatives={screen === 'problems' ? BARRIER_ALTERNATIVES[intent] : undefined}
+              onAlternative={(id) => submitAnswers([id], true)}
             />
+          )}
+          {screen === 'age' && (
+            <>
+              <p className="guided-step">Step 4 of 4</p>
+              <h1 ref={headingRef} tabIndex={-1}>What’s your age range?</h1>
+              <div className="guided-age-options">
+                {Object.entries(AGE_RANGES).map(([id, label]) => (
+                  <button className="guided-option" key={id} type="button" aria-pressed={ageRange === id} onClick={() => chooseAgeRange(id)}>{label}</button>
+                ))}
+              </div>
+            </>
           )}
           {screen === 'benefits' && (
             <>
@@ -362,12 +449,12 @@ export default function GuidedShowerPage() {
                   <h2>{benefit.title}</h2>
                   <p>{benefit.copy}</p>
                   <ProductLinks numbers={benefit.products} href={href} />
-                  <ExpertQuote>{benefit.quote}</ExpertQuote>
+                  {benefit.quote && <ExpertQuote>{benefit.quote}</ExpertQuote>}
                 </div>
               </div>
               <div className="guided-actions">
                 <button className="guided-primary" type="button" onClick={() => go('kits')}>See the kits</button>
-                <a className="guided-text" href={href('/full', { hash: '#what' })} onClick={() => trackExit('why_solum')}>Why SOLUM</a>
+                <button className="guided-text" type="button" onClick={openWhy}>Why SOLUM</button>
               </div>
               <FilmDisclosure type="ritual" />
             </>
@@ -376,6 +463,7 @@ export default function GuidedShowerPage() {
             <>
               <h1 ref={headingRef} tabIndex={-1}>{gift ? 'Compare the gift kits' : 'Compare the shower kits'}</h1>
               <p>Both kits include a guided daily shower and a spa-style weekly reset with Moroccan clay.</p>
+              <WelcomeOffer />
               <div className="guided-kits">
                 {availableKits.map((item) => (
                   <article key={item.id}>

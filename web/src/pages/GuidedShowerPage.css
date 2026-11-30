@@ -94,7 +94,8 @@
 .guided-screen { padding-top: clamp(4px, 2vh, 20px); }
 .guided-screen-intent,
 .guided-screen-problems,
-.guided-screen-outcomes { max-width: 660px; margin-inline: auto; }
+.guided-screen-outcomes,
+.guided-screen-age { max-width: 660px; margin-inline: auto; }
 
 .guided-screen h1,
 .guided-screen h2,
@@ -117,7 +118,8 @@
 .guided-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(18px, 4vw, 54px); }
 .guided-hero { align-items: center; }
 .guided-hero h1 { max-width: 20ch; }
-.guided-hero-copy .guided-proposition {
+.guided-hero-copy .guided-proposition,
+.guided-screen-why .guided-proposition {
   max-width: 37ch;
   margin: 10px 0 14px;
   color: var(--mist);
@@ -140,8 +142,14 @@
 .guided-hero-copy .guided-purchase-perks { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--stone); font-size: 15px; }
 .guided-purchase-perks strong { color: var(--bone); font-weight: 600; }
 .guided-purchase-perks span { display: inline-flex; align-items: center; gap: 6px; padding-left: 10px; border-left: 1px solid var(--guided-edge); }
-.guided-hero-copy .guided-preview-offer { color: var(--stone); font-size: 15px; }
+.guided-screen .guided-preview-offer { color: var(--stone); font-size: 15px; }
 .guided-preview-offer strong { color: var(--bone); font-weight: 600; }
+.guided-preview-offer small { white-space: nowrap; }
+.guided-why-details { margin-top: 16px; }
+.guided-why-details .guided-why { margin: 0; padding: 0; border: 0; }
+.guided-why-details dl { grid-template-columns: 1fr; gap: 12px; }
+.guided-why-details .guided-why dl > div { display: block; }
+.guided-why-details img { display: block; width: 100%; height: auto; }
 
 .guided-kit-photo > div { position: relative; border: 1px solid var(--guided-edge); }
 .guided-kit-photo > div > img,
@@ -200,6 +208,7 @@
 .guided-answer-grid img { width: 46px; height: 46px; object-fit: cover; }
 .guided-survey-actions { margin-top: 8px; }
 .guided-survey-actions > * { flex: 1 1 0; }
+.guided-survey-alternatives { display: flex; flex-wrap: wrap; gap: 0 16px; }
 
 .guided-benefit-options { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0; }
 .guided-benefit > figure { align-self: start; border: 1px solid var(--guided-edge); }
@@ -219,6 +228,13 @@
 .guided-product-links span { color: var(--stone); }
 .guided-quote { margin: 12px 0; padding: 4px 0 4px 12px; border-left: 2px solid var(--blit); }
 .guided-quote figcaption { font-size: 15px; color: var(--stone); }
+.guided-age-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.guided-age-options button:last-child { grid-column: 1 / -1; }
 
 .guided-kits { gap: 12px; }
 .guided-kits article { min-width: 0; border: 1px solid var(--guided-edge); background: var(--mid); }

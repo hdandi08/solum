@@ -1,4 +1,4 @@
-import { INTENT_LABELS, INTENT_QUESTION, SURVEY, UNSURE_PROBLEMS_LABEL } from '../data/guidedShower.js';
+import { AGE_RANGES, BARRIER_ALTERNATIVES, INTENT_LABELS, INTENT_QUESTION, SURVEY } from '../data/guidedShower.js';
 import { guidedEnvironment } from './guidedLanding.js';
 import { newEventId } from './metaCapi.js';
 
@@ -32,7 +32,7 @@ export function createShowerGuideTracker(record, {
     return true;
   }
 
-  function answered(question, selected, { unsure = false } = {}) {
+  function answered(question, selected) {
     let questionNumber;
     let questionText;
     let choices;
@@ -50,9 +50,10 @@ export function createShowerGuideTracker(record, {
       const gift = intent === 'gift';
       questionNumber = survey.step;
       questionText = gift ? survey.giftQuestion : survey.question;
-      choices = unsure && gift && question === 'problems'
-        ? [{ id: 'not_sure', label: UNSURE_PROBLEMS_LABEL }]
-        : survey.choices
+      const alternative = question === 'problems' && selected.length === 1
+        ? BARRIER_ALTERNATIVES[intent].find(({ id }) => selected[0] === id)
+        : undefined;
+      choices = alternative ? [alternative] : survey.choices
           .filter(({ id }) => selected.includes(id))
           .map(({ id, label, gift: giftLabel }) => ({ id, label: gift && giftLabel ? giftLabel : label }));
       if (!choices.length) return;
@@ -65,6 +66,7 @@ export function createShowerGuideTracker(record, {
       question_text: questionText,
       answers: choices.map(({ id }) => id),
       answer_labels: choices.map(({ label }) => label),
+      guide_survey_version: 2,
       guide_attempt: attempt,
       answer_revision: ++revision,
       ...(choices[0].id === 'not_sure' && { unsure: true }),
@@ -76,6 +78,10 @@ export function createShowerGuideTracker(record, {
     started: () => once('started', 'started'),
     stepViewed: (step) => once(step, 'step_viewed', { step }),
     answered,
+    ageRangeSelected: (ageRange) => {
+      if (!intent || !Object.hasOwn(AGE_RANGES, ageRange)) return;
+      emit('age_range_selected', { age_range: ageRange, age_range_label: AGE_RANGES[ageRange] });
+    },
     compareOpened: (step) => emit('compare_opened', { step }),
     kitViewed: (kit) => once(`kit:${kit}`, 'kit_viewed', { kit }),
     checkoutAttribution: () => ({ ...context }),

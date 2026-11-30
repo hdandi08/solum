@@ -5,13 +5,16 @@ import {
   META_PROMO_ENDS_AT,
   metaPromoEnabled,
   recordPromoVisit,
+  welcomePromoEnabled,
 } from "../_shared/metaPromo.ts";
+import { sendWelcomePromoEmail } from "../_shared/welcomePromoEmail.ts";
 import { ReservationError } from "../_shared/checkoutReservation.ts";
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
   "Content-Type": "application/json",
+  "Cache-Control": "no-store",
 };
 const db = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -22,7 +25,8 @@ const json = (body: any, status = 200) =>
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  if (!metaPromoEnabled()) {
+  const welcome = welcomePromoEnabled();
+  if (!welcome && !metaPromoEnabled()) {
     return json(
       { error: "Offer is unavailable.", code: "promo_unavailable" },
       409,
@@ -67,7 +71,7 @@ Deno.serve(async (req) => {
     if (body.action === "visit") {
       return json({
         ...visit,
-        ends_at: META_PROMO_ENDS_AT,
+        ends_at: welcome ? visit.ends_at : META_PROMO_ENDS_AT,
         discount_percent: 10,
       });
     }
@@ -85,6 +89,54 @@ Deno.serve(async (req) => {
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
       typeof body.marketing_consent !== "boolean"
     ) return json({ error: "Enter a valid email and consent choice." }, 400);
+    if (welcome) {
+      const code = typeof body.code === "string"
+        ? body.code.trim().toUpperCase()
+        : null;
+      if (code !== null && !/^WELCOME-[A-F0-9]{16}$/.test(code)) {
+        return json({
+          error: "Check your code and email address.",
+          code: "promo_unavailable",
+        }, 409);
+      }
+      const { data: claim, error: claimError } = await db.rpc(
+        "claim_welcome_promo",
+        {
+          p_visitor_token: body.visitor_token,
+          p_email: email,
+          p_code: code,
+          p_marketing_consent: body.marketing_consent,
+          p_kit: typeof body.kit === "string" ? body.kit : null,
+        },
+      );
+      if (claimError || !claim?.id) {
+        return json({
+          error:
+            "We couldn’t apply the offer. Check your details or continue at the regular price.",
+          code: "promo_unavailable",
+        }, 409);
+      }
+      const resendKey =
+        !code && Deno.env.get("WELCOME_PROMO_EMAIL_ENABLED") === "true"
+          ? Deno.env.get("RESEND_API_KEY")
+          : undefined;
+      const delivery = await sendWelcomePromoEmail(claim, resendKey);
+      if (delivery === "sent" && !claim.email_sent_at) {
+        const { error: emailError } = await db.from("meta_promo_claims")
+          .update({ welcome_email_sent_at: new Date().toISOString() })
+          .eq("id", claim.id).is("welcome_email_sent_at", null);
+        if (emailError) console.error("WELCOME_EMAIL_STATUS_WRITE_FAILED");
+      }
+      return json({
+        visitor_token: claim.visitor_token,
+        code: claim.code,
+        email: claim.email,
+        discount_percent: claim.discount_percent,
+        ends_at: claim.ends_at,
+        email_delivery: delivery,
+        ...(claim.new_claim && { lead_event_id: claim.id }),
+      });
+    }
     const { data, error } = await db.rpc("claim_meta_promo", {
       p_visitor_token: body.visitor_token,
       p_email: email,
@@ -99,7 +151,13 @@ Deno.serve(async (req) => {
       );
     }
     // The personal code is shown on screen; claiming never sends an email.
-    return json({ ...data, email_delivery: Deno.env.get("SUPABASE_URL") === "https://rodvvmfzkyjsqbufkjbc.supabase.co" ? "preview" : "onscreen" });
+    return json({
+      ...data,
+      email_delivery: Deno.env.get("SUPABASE_URL") ===
+          "https://rodvvmfzkyjsqbufkjbc.supabase.co"
+        ? "preview"
+        : "onscreen",
+    });
   } catch (error) {
     if (error instanceof ReservationError) {
       return json(

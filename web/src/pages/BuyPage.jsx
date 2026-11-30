@@ -866,6 +866,10 @@ export default function BuyPage() {
   const order = step === 'payment' && payInfo ? paymentKitOrder(payInfo, items) : heldExpressOrder ?? kitOrder(items, promo);
   const price = order.amountPence / 100;
   const checkoutBusy = loading || expressBusy;
+  const claimedWelcomeEmail = metaPromo.welcome && promo?.valid ? promo.email : null;
+  useEffect(() => {
+    if (claimedWelcomeEmail) setForm(current => current.email ? current : { ...current, email: claimedWelcomeEmail });
+  }, [claimedWelcomeEmail]);
   useEffect(() => metaPromo.setCheckoutGuard({
     suppressed: step !== 'details' || checkoutBusy || quantityEditorOpen || kitPickerOpen || iabGate,
     beforeApply: async () => {
@@ -1463,8 +1467,19 @@ export default function BuyPage() {
                   warm arrivals get it below the details form. */}
               {step === 'details' && kitPickerOpen && <details className="by-more"><summary>See how the ritual works</summary><MittDemo /></details>}
 
-              {step === 'details' && promo && <div className="meta-promo-inline" data-testid="meta-promo-applied">
-                <strong>{promo.valid ? '10% applied to your entire order' : 'Your personal offer needs checking'}</strong>
+              {step === 'details' && metaPromo.welcome && metaPromo.eligible && !promo && !pendingRecovery && !quantityEditorOpen && !kitPickerOpen && !iabGate && (
+                <div className="meta-promo-inline">
+                  <strong>Your SOLUM welcome.</strong>
+                  <p>10% off your first order.</p>
+                  <div className="meta-promo-checkout-actions">
+                    <button type="button" disabled={checkoutBusy} onClick={() => metaPromo.reopen({kit:selectedKit,email:form.email})}>Claim my welcome offer</button>
+                    <button type="button" disabled={checkoutBusy} onClick={() => metaPromo.reopen({kit:selectedKit,email:form.email,useCode:true})}>Have a code?</button>
+                  </div>
+                </div>
+              )}
+
+              {step === 'details' && promo && <div className={metaPromo.welcome ? 'meta-promo-inline ph-no-capture' : 'meta-promo-inline'} data-testid="meta-promo-applied">
+                <strong>{promo.valid ? (metaPromo.welcome ? '10% first-order saving applied' : '10% applied to your entire order') : 'Your personal offer needs checking'}</strong>
                 <PromoCode code={promo.code} compact />
                 <p>For {promo.email}</p>
                 <MetaPromoSummary order={order} />

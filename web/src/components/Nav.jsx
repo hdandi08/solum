@@ -8,8 +8,9 @@ const CTA_COPY = { control: 'Choose Your Kit', ritual: 'Build Your Ritual' };
 const CSS = `
 nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 48px;height:64px;background:rgba(8,9,11,0.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--lineb);}
 .nav-links{display:flex;gap:36px;list-style:none;margin:0;padding:0;}
-.nav-links a{font-size:11px;letter-spacing:5px;text-transform:uppercase;color:var(--stone);text-decoration:none;transition:color .2s;}
-.nav-links a:hover,.nav-links a.active-link{color:var(--bone);}
+.nav-link-action{background:none;border:0;padding:0;font:inherit;cursor:pointer;text-align:left;}
+.nav-links :is(a,.nav-link-action){font-size:11px;letter-spacing:5px;text-transform:uppercase;color:var(--stone);text-decoration:none;transition:color .2s;}
+.nav-links :is(a,.nav-link-action):hover,.nav-links a.active-link{color:var(--bone);}
 .nav-right{display:flex;align-items:center;gap:24px;}
 .nav-account{display:flex;align-items:center;gap:7px;font-size:11px;letter-spacing:4px;text-transform:uppercase;color:var(--stone);text-decoration:none;transition:color .2s;}
 .nav-account:hover{color:var(--bone);}
@@ -42,15 +43,16 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:cen
 
 .nav-drawer-links{list-style:none;margin:0;padding:0;flex:1;}
 .nav-drawer-links li{border-bottom:1px solid var(--line);}
-.nav-drawer-links a{
+.nav-drawer-links :is(a,.nav-link-action){
   display:block;
+  width:100%;
   font-family:'Bebas Neue',sans-serif;
   font-size:32px;letter-spacing:.06em;
   color:var(--stone);text-decoration:none;
   padding:18px 0;
   transition:color .2s;
 }
-.nav-drawer-links a:hover,.nav-drawer-links a.active-link{color:var(--bone);}
+.nav-drawer-links :is(a,.nav-link-action):hover,.nav-drawer-links a.active-link{color:var(--bone);}
 
 .nav-drawer-bottom{margin-top:32px;display:flex;flex-direction:column;gap:14px;}
 .nav-drawer-account{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:4px;text-transform:uppercase;color:var(--stone);text-decoration:none;}
@@ -60,7 +62,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:cen
 
 @media(min-width:1101px) and (max-width:1320px){
   .nav-links{gap:20px;}
-  .nav-links a{letter-spacing:3px;}
+  .nav-links :is(a,.nav-link-action){letter-spacing:3px;}
 }
 @media(max-width:1100px){
   .nav-links{display:none;}
@@ -91,6 +93,13 @@ export default function Nav({ links = NAV_LINKS, ctaText, ctaHref = '#kits', wor
 
   const resolve = (href) => href.startsWith('#') && !onHomePage ? `/${href}` : href;
   const close   = ()     => setMenuOpen(false);
+
+  function navItem([target, label], onNavigate) {
+    const control = typeof target === 'function'
+      ? <button type="button" className="nav-link-action" onClick={() => { onNavigate?.(); target(); }}>{label}</button>
+      : <a href={resolve(target)} className={activeNav === target.slice(1) ? 'active-link' : ''} onClick={onNavigate}>{label}</a>;
+    return <li key={label}>{control}</li>;
+  }
 
   // lock body scroll when menu open
   useEffect(() => {
@@ -136,11 +145,7 @@ export default function Nav({ links = NAV_LINKS, ctaText, ctaHref = '#kits', wor
 
         {/* desktop links */}
         <ul className="nav-links">
-          {links.map(([href, label]) => (
-            <li key={href}>
-              <a href={resolve(href)} className={activeNav === href.slice(1) ? 'active-link' : ''}>{label}</a>
-            </li>
-          ))}
+          {links.map((link) => navItem(link))}
         </ul>
 
         {/* desktop right */}
@@ -177,17 +182,7 @@ export default function Nav({ links = NAV_LINKS, ctaText, ctaHref = '#kits', wor
       {/* mobile drawer */}
       <div id="nav-mobile-menu" className={`nav-drawer${menuOpen ? ' open' : ''}`} inert={!menuOpen}>
         <ul className="nav-drawer-links">
-          {links.map(([href, label]) => (
-            <li key={href}>
-              <a
-                href={resolve(href)}
-                className={activeNav === href.slice(1) ? 'active-link' : ''}
-                onClick={close}
-              >
-                {label}
-              </a>
-            </li>
-          ))}
+          {links.map((link) => navItem(link, close))}
         </ul>
 
         <div className="nav-drawer-bottom">

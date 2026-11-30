@@ -6,29 +6,49 @@ const clay = '/products/05/still@600.webp';
 
 export const INTENT_QUESTION = 'Who are you shopping for?';
 export const INTENT_LABELS = { self: 'For myself', gift: 'As a gift' };
-export const UNSURE_PROBLEMS_LABEL = 'I’m not sure about their routine';
+export const BARRIER_ALTERNATIVES = {
+  self: [
+    { id: 'satisfied', label: 'My routine works for me' },
+    { id: 'none', label: 'None of these' },
+  ],
+  gift: [{ id: 'not_sure', label: 'I’m not sure about their routine' }],
+};
+
+export const AGE_RANGES = {
+  '18_24': '18–24',
+  '25_34': '25–34',
+  '35_44': '35–44',
+  '45_54': '45–54',
+  '55_64': '55–64',
+  '65_plus': '65+',
+  prefer_not_to_say: 'Prefer not to say',
+};
 
 export const SURVEY = {
   problems: {
     step: 2,
-    question: 'What gets in the way of a better shower?',
-    giftQuestion: 'What might get in the way of a better shower for them?',
+    question: 'How’s your shower routine working for you?',
+    giftQuestion: 'How’s their shower routine working for them?',
     choices: [
-      { id: 'duration', label: 'The clean feeling wears off quickly', image: wash, benefit: 'wash' },
-      { id: 'reach', label: 'My back or scalp gets missed', gift: 'Their back or scalp gets missed', image: back, benefit: 'reach' },
-      { id: 'comfort', label: 'Skin feels tight after drying off', image: lotion, benefit: 'finish' },
-      { id: 'order', label: 'I’m unsure what to use and in what order', gift: 'They’re unsure what to use and in what order', image: daily, benefit: 'guide' },
+      { id: 'time', label: 'I’m short on time for a full shower routine', gift: 'They’re short on time for a full shower routine', image: daily, benefit: 'guide' },
+      { id: 'choice_overload', label: 'Too many products. I don’t know where to start.', gift: 'Too many products. They don’t know where to start.', image: wash, benefit: 'guide' },
+      { id: 'reach', label: 'I miss spots like my back or scalp', gift: 'They miss spots like their back or scalp', image: back, benefit: 'reach' },
+      { id: 'comfort', label: 'I haven’t found a wash that suits my skin', gift: 'They haven’t found a wash that suits their skin', image: lotion, benefit: 'wash' },
+      { id: 'no_routine_guidance', label: 'I’ve never been shown a simple, effective shower routine', gift: 'They’ve never been shown a simple, effective shower routine', image: daily, benefit: 'guide' },
+      { id: 'products_for_men', label: 'The products I see rarely feel made for men', gift: 'They rarely see products that feel made for men', image: '/products/kit/still@600.webp', benefit: 'guide' },
     ],
   },
   outcomes: {
     step: 3,
-    question: 'How do you want to feel after a shower?',
-    giftQuestion: 'How would you like them to feel after a shower?',
+    question: 'What would you want from a shower kit?',
+    giftQuestion: 'What would make this a good gift for them?',
     choices: [
-      { id: 'clean', label: 'Properly clean, for longer', image: wash, benefit: 'wash' },
-      { id: 'confident', label: 'Confident getting dressed and heading out', image: '/products/04/still@600.webp', benefit: 'guide' },
-      { id: 'comfortable', label: 'Comfortable in my skin', gift: 'Comfortable in their skin', image: lotion, benefit: 'finish' },
-      { id: 'relaxed', label: 'Relaxed after a spa-style reset', image: clay, benefit: 'weekly' },
+      { id: 'clean', label: 'Feel clean for longer', image: wash, benefit: 'wash' },
+      { id: 'confident', label: 'Feel confident getting dressed and heading out', image: '/products/04/still@600.webp', benefit: 'guide' },
+      { id: 'comfortable', label: 'Skin that feels soft and comfortable', image: lotion, benefit: 'finish' },
+      { id: 'routine', label: 'A simple routine that works', image: daily, benefit: 'guide' },
+      { id: 'busy_day', label: 'A routine that fits into my busy day', gift: 'A routine that fits into their busy day', image: daily, benefit: 'guide' },
+      { id: 'at_home_spa', label: 'A spa-style shower at home that fits my budget', gift: 'A spa-style gift that fits my budget', image: clay, benefit: 'weekly' },
     ],
   },
 };
@@ -77,7 +97,6 @@ export const BENEFITS = {
     image: clay,
     alt: 'SOLUM Moroccan rhassoul clay mask',
     products: ['05', '02'],
-    quote: '… a deeper weekly exfoliation with rhassoul clay suits those with healthy skin.',
   },
 };
 

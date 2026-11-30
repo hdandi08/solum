@@ -3,14 +3,17 @@ import {useLocation} from 'react-router-dom';
 import {assertReservationEditable} from '../../lib/reservation.js';
 import {captureAwinAttribution} from '../../lib/awinAttribution.js';
 import {resolveAwcAttribution} from '../../lib/awinCookieBridge.js';
-import {META_PROMO_STORAGE_KEY, metaPromoEnabled, promoIsEligible, shouldAutoShowPromo, META_PROMO_CONSENT} from '../../lib/metaPromo.js';
+import {capture, fbLead} from '../../lib/analytics.js';
+import {META_PROMO_STORAGE_KEY, WELCOME_PROMO_STORAGE_KEY, metaPromoEnabled, welcomePromoEnabled, promoIsEligible, shouldAutoShowPromo, META_PROMO_CONSENT} from '../../lib/metaPromo.js';
 import './metaPromo.css';
 import PromoCode from './PromoCode.jsx';
 import {MetaPromoContext as Context,EMPTY_META_PROMO as EMPTY} from './metaPromoContext.js';
-const enabled=metaPromoEnabled();
+const welcome=welcomePromoEnabled();
+const enabled=welcome||metaPromoEnabled();
+const storageKey=welcome?WELCOME_PROMO_STORAGE_KEY:META_PROMO_STORAGE_KEY;
 function pendingCheckout(){try{assertReservationEditable('buy',null);assertReservationEditable('express',null);return false;}catch{return true;}}
-function read(){try{return JSON.parse(localStorage.getItem(META_PROMO_STORAGE_KEY) ?? '{}');}catch{return {};}}
-function persist(state){try{localStorage.setItem(META_PROMO_STORAGE_KEY,JSON.stringify(state));}catch{/* Optional persistence. */}}
+function read(){try{return JSON.parse(localStorage.getItem(storageKey) ?? '{}');}catch{return {};}}
+function persist(state){try{localStorage.setItem(storageKey,JSON.stringify(state));}catch{/* Optional persistence. */}}
 export default function MetaPromoProvider({children}){
  const location=useLocation();
  const [state,setState]=useState(()=>enabled?{...read(),eligible:false}:{});
@@ -22,6 +25,9 @@ export default function MetaPromoProvider({children}){
  const [open,setOpen]=useState(false);
  const [busy,setBusy]=useState(false);
  const [email,setEmail]=useState('');
+ const [kit,setKit]=useState();
+ const [useCode,setUseCode]=useState(false);
+ const [code,setCode]=useState('');
  const [consent,setConsent]=useState(false);
  const [error,setError]=useState('');
  const [now,setNow]=useState(Date.now());
@@ -36,7 +42,7 @@ export default function MetaPromoProvider({children}){
    method:'POST',headers:{'Content-Type':'application/json',apikey:import.meta.env.VITE_SUPABASE_ANON_KEY,Authorization:`Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`},
    body:JSON.stringify({action,visitor_token:stateRef.current.visitor_token,landing_url:landingUrl,attribution,attribution_checked:resolved.checked,...(resolved.token?{awin_attribution_token:resolved.token}:{}),...extra}),
   });
-  const data=await response.json();if(!response.ok)throw Error(data.message ?? 'We could not check your invitation. Please try again.');return data;
+  const data=await response.json();if(!response.ok)throw Error(data.message ?? data.error ?? 'We could not check your invitation. Please try again.');return data;
  }
  useEffect(()=>{
   if(!enabled)return;
@@ -60,7 +66,7 @@ export default function MetaPromoProvider({children}){
   const scroll=()=>{const height=document.documentElement.scrollHeight-window.innerHeight;if(Math.abs(window.scrollY-startY)>=100 || (height>0 && window.scrollY/height>=.2))browsed.current=true;};
   const timer=setInterval(()=>{
    const current=performance.now();if(document.visibilityState==='visible')visibleMs.current+=Math.min(current-last,1000);last=current;setNow(Date.now());
-   if(!autoShown.current && !guard.current?.suppressed && !pendingCheckout() && !forbiddenRoute.current && !document.querySelector('[aria-modal="true"],dialog[open]') && shouldAutoShowPromo(stateRef.current,{visibleMs:visibleMs.current,browsed:browsed.current})){
+   if(!welcome && !autoShown.current && !guard.current?.suppressed && !pendingCheckout() && !forbiddenRoute.current && !document.querySelector('[aria-modal="true"],dialog[open]') && shouldAutoShowPromo(stateRef.current,{visibleMs:visibleMs.current,browsed:browsed.current})){
     autoShown.current=true;commit({...stateRef.current,shown:true});setOpen(true);
    }
   },500);
@@ -78,7 +84,8 @@ export default function MetaPromoProvider({children}){
   if(!open)return;
   const previous=document.activeElement;
   const overflow=document.body.style.overflow;document.body.style.overflow='hidden';
-  const initialFocus=window.matchMedia('(max-width:650px), (pointer:coarse)').matches ? dialog.current?.querySelector('button') : emailInput.current;
+  const closeButton=dialog.current?.querySelector('button');
+  const initialFocus=window.matchMedia('(max-width:650px), (pointer:coarse)').matches ? closeButton : emailInput.current ?? closeButton;
   initialFocus?.focus({preventScroll:true});
   const key=e=>{
    if(e.key==='Escape'&&!busy){e.preventDefault();close();}
@@ -102,36 +109,60 @@ export default function MetaPromoProvider({children}){
    if(!guard.current){assertReservationEditable('buy',null);assertReservationEditable('express',null);}
    await guard.current?.beforeApply?.();
    const version=revision.current;
-   const data=await request('claim',{email:email.trim().toLowerCase(),marketing_consent:consent});
+   const data=await request('claim',{
+    email:email.trim().toLowerCase(),marketing_consent:!useCode&&consent,
+    ...(welcome && {kit,...(useCode && {code})}),
+   });
    if(data.discount_percent!==10||!data.code||data.email!==email.trim().toLowerCase()||!(Date.parse(data.ends_at)>Date.now()))throw Error('We could not verify your invitation. Please try again.');
-   const next={...stateRef.current,eligible:version===revision.current&&!stateRef.current.blocked,blocked:stateRef.current.blocked,ends_at:data.ends_at,optedOut:false,claimed:{code:data.code,email:data.email,discount_percent:10}};
+   const next={
+    ...stateRef.current,eligible:version===revision.current&&!stateRef.current.blocked,
+    visitor_token:data.visitor_token??stateRef.current.visitor_token,
+    ends_at:data.ends_at,optedOut:false,
+    claimed:{code:data.code,email:data.email,discount_percent:10,email_delivery:data.email_delivery},
+   };
    commit(next);autoShown.current=true;
    guard.current?.onApplied?.(data.email);
+   if(welcome && data.lead_event_id){
+    capture('welcome_offer_claimed',{offer:'first_order_welcome',$insert_id:data.lead_event_id});
+    fbLead(data.lead_event_id);
+   }
   }catch(cause){setError(cause.message);}finally{setBusy(false);}
  }
  async function remove(){
   if(busy)return;setBusy(true);setError('');
   try{await guard.current?.beforeApply?.();commit({...stateRef.current,claimed:undefined,optedOut:true,dismissedUntil:Date.parse(stateRef.current.ends_at)});}catch(cause){setError(cause.message);}finally{setBusy(false);}
  }
- const value={promo,eligible,setCheckoutGuard,reopen:()=>{if(eligible&&!guard.current?.suppressed&&(guard.current||!pendingCheckout())&&!forbiddenRoute.current&&!document.querySelector('[aria-modal="true"],dialog[open]')){setError('');setOpen(true);}},remove,error};
+ function reopen(options={}){
+  if(!eligible||guard.current?.suppressed||(!guard.current&&pendingCheckout())||forbiddenRoute.current||document.querySelector('[aria-modal="true"],dialog[open]'))return;
+  if(welcome){
+   setKit(options.kit);setUseCode(options.useCode===true);setCode('');
+   setEmail(options.email ?? promo?.email ?? '');setConsent(false);
+  }
+  setError('');setOpen(true);
+ }
+ const value={promo,eligible,welcome,setCheckoutGuard,reopen,remove,error};
  return <Context.Provider value={enabled?value:EMPTY}>{children}
-  {enabled&&eligible&&!suppressed&&!routeSuppressed&&!pendingWithoutGuard&&!open&&!state.claimed&&Boolean(state.dismissedUntil)&&<button type="button" className="meta-promo-reopen" onClick={value.reopen}>Your 10% invitation</button>}
+  {!welcome&&enabled&&eligible&&!suppressed&&!routeSuppressed&&!pendingWithoutGuard&&!open&&!state.claimed&&Boolean(state.dismissedUntil)&&<button type="button" className="meta-promo-reopen" onClick={value.reopen}>Your 10% invitation</button>}
   {open&&eligible&&(!suppressed||busy)&&!routeSuppressed&&!pendingWithoutGuard&&<div className="meta-promo-overlay" onClick={e=>{if(e.target===e.currentTarget&&!busy)close();}}>
-   <section ref={dialog} className="meta-promo-dialog" role="dialog" aria-modal="true" aria-labelledby="meta-promo-title">
+   <section ref={dialog} className={welcome?'meta-promo-dialog ph-no-capture':'meta-promo-dialog'} role="dialog" aria-modal="true" aria-labelledby="meta-promo-title">
     <div className="meta-promo-close-wrap"><button type="button" className="meta-promo-close" aria-label="Close invitation" disabled={busy} onClick={close}>×</button></div>
     <div className="meta-promo-photo"><img src="/products/kit/holding-box@600.webp" alt="Opening the SOLUM ritual kit"/><span>SOLUM<br/><small>Your body. Done right.</small></span></div>
     <div className="meta-promo-content">
-     <p className="meta-promo-eyebrow" id="meta-promo-title">Your Black Friday invitation.</p>
+     <p className="meta-promo-eyebrow" id="meta-promo-title">{welcome?'Your SOLUM welcome.':'Your Black Friday invitation.'}</p>
      <PromoAvailability />
-     {state.claimed?<><h2>10% applied.</h2><p>Your personal code</p><PromoCode code={state.claimed.code}/><p>Bound to {state.claimed.email}. Ready to use on your entire kit order.</p><p className="meta-promo-fine">Your offer is applied automatically at checkout. Copy your code above to keep it handy.</p><button type="button" className="meta-promo-submit" onClick={close}>Continue shopping</button></>:<>
-      <h2><span>10% off</span> your entire order.</h2>
-      <p className="meta-promo-intro">A daily ritual. A weekly reset.<br/>Yours for a little less.</p>
+     {state.claimed?<><h2>10% applied.</h2><p>Your personal code</p><PromoCode code={state.claimed.code}/><p>Use {state.claimed.email} at checkout.</p>
+      {welcome&&state.claimed.email_delivery==='sent'&&<p role="status">We’ve emailed a copy of your code.</p>}
+      {welcome&&state.claimed.email_delivery==='failed'&&<p role="status">Your offer is ready. Copy the code above to keep it handy.</p>}
+      <button type="button" className="meta-promo-submit" onClick={close}>{welcome&&location.pathname==='/buy'?'Continue to checkout':'Continue shopping'}</button></>:<>
+      <h2><span>10% off</span> {welcome?'your first order.':'your entire order.'}</h2>
+      <p className="meta-promo-intro">{welcome?(useCode?'Enter the email address you used to claim your code.':'Enter your email to claim your personal code.') : <>A daily ritual. A weekly reset.<br/>Yours for a little less.</>}</p>
       <form onSubmit={claim}>
        <label className="meta-promo-label" htmlFor="meta-promo-email">Email address</label>
        <input ref={emailInput} id="meta-promo-email" type="email" autoComplete="email" inputMode="email" required value={email} onChange={e=>setEmail(e.target.value)} disabled={busy}/>
-       <label className="meta-promo-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} disabled={busy}/><span>{META_PROMO_CONSENT} <small>(optional)</small></span></label>
+       {useCode ? <><label className="meta-promo-label" htmlFor="welcome-code">Welcome code</label><input id="welcome-code" type="text" autoComplete="off" required value={code} onChange={e=>setCode(e.target.value)} disabled={busy}/></>
+        : <label className="meta-promo-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} disabled={busy}/><span>{META_PROMO_CONSENT} <small>(optional)</small></span></label>}
        {error&&<p role="alert" className="meta-promo-error">{error}</p>}
-       <button className="meta-promo-submit" disabled={busy}>{busy?'Checking your invitation…':'Unlock my 10%'}</button>
+       <button className="meta-promo-submit" disabled={busy}>{busy?'Checking your invitation…':useCode?'Apply my code':welcome?'Claim my welcome offer':'Unlock my 10%'}</button>
       </form>
       <p className="meta-promo-fine">One personal offer per email. Free UK delivery included. <a href="/privacy">Privacy</a></p>
      </>}
@@ -145,5 +176,6 @@ export function MetaPromoSummary({order}){
  return <div className="meta-promo-saving" data-testid="meta-promo-summary"><span>Subtotal <s>£{(order.subtotalPence/100).toFixed(2)}</s></span><strong>10% applied · You save £{(order.discountPence/100).toFixed(2)}</strong></div>;
 }
 export function PromoAvailability(){
+ if(welcome)return null;
  return <p className="meta-promo-availability"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Limited Black Friday offer. Ends 30 November, 11:59pm UK, while kits last.</span></p>;
 }

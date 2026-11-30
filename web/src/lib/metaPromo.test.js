@@ -1,8 +1,14 @@
 import {describe,it,expect} from 'vitest';
-import {metaPromoEnabled,shouldAutoShowPromo,promoPaymentFields} from './metaPromo.js';
+import {metaPromoEnabled,welcomePromoEnabled,shouldAutoShowPromo,promoPaymentFields} from './metaPromo.js';
 import {resolveAwcAttribution} from './awinCookieBridge.js';
 const env={VITE_META_PROMO_ENABLED:'true',VITE_SUPABASE_URL:'https://rodvvmfzkyjsqbufkjbc.supabase.co',VITE_STRIPE_PUBLISHABLE_KEY:'pk_test_mock'};
 describe('offer environment guard',()=>{
+ it('limits the first-order offer to dev/test with multi-kit checkout enabled',()=>{
+  const welcome={...env,VITE_WELCOME_PROMO_ENABLED:'true',VITE_MULTI_KIT_CHECKOUT_ENABLED:'true'};
+  expect(welcomePromoEnabled(welcome)).toBe(true);
+  expect(welcomePromoEnabled({...welcome,VITE_MULTI_KIT_CHECKOUT_ENABLED:'false'})).toBe(false);
+  expect(welcomePromoEnabled({...welcome,VITE_SUPABASE_URL:'https://gvfptmjluxpngfjendbi.supabase.co',VITE_STRIPE_PUBLISHABLE_KEY:'pk_live_fixture'})).toBe(false);
+ });
  it('requires exact DEV/test or production/live pairing and explicit activation',()=>{
   expect(metaPromoEnabled(env)).toBe(true);
   const production={...env,VITE_SUPABASE_URL:'https://gvfptmjluxpngfjendbi.supabase.co',VITE_STRIPE_PUBLISHABLE_KEY:'pk_live_fixture'};
