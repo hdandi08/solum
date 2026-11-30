@@ -10,6 +10,18 @@ export const META_PROMO_ENDS_AT = "2026-12-01T00:00:00Z";
 export const META_PROMO_CONSENT_TEXT = "Send me SOLUM news and offers";
 export const META_PROMO_CONSENT_VERSION = "black-friday-2026-v1";
 const getEnv = (key: string) => Deno.env.get(key);
+
+export function isSharedOfferCode(value: unknown): value is string {
+  return typeof value === "string" && /^[A-Z0-9][A-Z0-9-]{2,31}$/.test(value) &&
+    !/^(BF-|WELCOME-|REDEMPTION-)/.test(value);
+}
+
+export async function readSharedOffer(db: any, code: unknown) {
+  if (!isSharedOfferCode(code)) return null;
+  const { data, error } = await db.rpc("read_shared_offer", { p_code: code });
+  if (error) throw new ReservationError("promo_unavailable", 409);
+  return data;
+}
 export function metaPromoEnvironmentAllowed(env = getEnv) {
   return multiKitEnvironmentAllowed(env);
 }
@@ -175,7 +187,9 @@ export async function validatePromoPayment(
   if (
     !(welcome || metaPromoEnabled(env)) ||
     typeof body.promo_code !== "string" ||
-    welcome !== body.promo_code.startsWith("WELCOME-") ||
+    !(welcome
+      ? /^WELCOME-[A-F0-9]{16}$/.test(body.promo_code) || isSharedOfferCode(body.promo_code)
+      : body.promo_code.startsWith("BF-")) ||
     typeof body.promo_visitor_token !== "string"
   ) throw new ReservationError("promo_unavailable", 409);
   // Do not admit new visitors during payment: only a previously eligible ledger
@@ -193,6 +207,9 @@ export async function validatePromoPayment(
     error || !data?.eligible || data.blocked ||
     body.attribution_checked !== true || promoAffiliateEvidence(body)
   ) throw new ReservationError("promo_unavailable", 409);
+  if (welcome && isSharedOfferCode(body.promo_code) && !await readSharedOffer(db, body.promo_code)) {
+    throw new ReservationError("promo_unavailable", 409);
+  }
 }
 export async function preparePromoAttempt(
   db: any,
@@ -215,6 +232,9 @@ export async function preparePromoAttempt(
       ? body.email.trim().toLowerCase()
       : "",
   });
+  if (isSharedOfferCode(body.promo_code) && error?.message === "shared_offer_ineligible") {
+    throw new ReservationError("shared_offer_ineligible", 409);
+  }
   if (error || !data?.id || !data.stripe_customer_id || !data.promo_claim_id) {
     throw new ReservationError("promo_unavailable", 409);
   }
@@ -255,9 +275,7 @@ export function promoEmailFinancials(
     | { code?: string; subtotal_pence: number; discount_pence: number }
     | null,
 ) {
-  const campaign = promo?.code?.startsWith("WELCOME-")
-    ? "First-order"
-    : "Black Friday";
+  const campaign = promo?.code?.startsWith("BF-") ? "Black Friday" : "First-order";
   return promo
     ? `Original subtotal: £${
       (promo.subtotal_pence / 100).toFixed(2)

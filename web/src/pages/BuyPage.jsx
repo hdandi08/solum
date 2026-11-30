@@ -725,6 +725,7 @@ function MittDemo() {
 export default function BuyPage() {
   const metaPromo = useMetaPromo();
   const promo = metaPromo.promo;
+  const offerPending = metaPromo.sharedOffer?.pending === true;
   const [params, setParams] = useSearchParams();
   const { state: entryState } = useLocation();
 
@@ -972,7 +973,7 @@ export default function BuyPage() {
 
   async function handleDetailsNext(e) {
     e.preventDefault();
-    if (checkoutBusy || quantityEditorOpen) return;
+    if (checkoutBusy || quantityEditorOpen || offerPending) return;
     setError('');
     try { assertReservationEditable('express',expressAttempt.current,true); promoPaymentFields(promo, form.email); } catch(cause) { setError(cause.message); return; }
     if (!form.first_name.trim()) { setError('First name is required.'); return; }
@@ -1047,6 +1048,11 @@ export default function BuyPage() {
       });
       const data = localiseReservation(await res.json());
       if (!res.ok) {
+        if (data.error === 'shared_offer_ineligible') {
+          clearReservationAttempt('buy');
+          setPendingRecovery(null);
+          setStep('details');
+        }
         if (['reservation_expired', 'sold_out'].includes(data.error)) { clearReservationAttempt('buy'); setPendingRecovery(null); }
         if (res.status === 409 && data.error === 'sold_out') {
           if (order.totalQuantity > 1) {
@@ -1177,7 +1183,7 @@ export default function BuyPage() {
   }
 
   const headerProps = { kit: activeKit, order, price, dispatch, arrival, inventory };
-  const expressCheckoutElement = !MULTI_KIT_ENABLED && order.totalQuantity > 1
+  const expressCheckoutElement = offerPending ? null : !MULTI_KIT_ENABLED && order.totalQuantity > 1
     ? <p className="by-express-status" role="status">Your previous order is reserved. Continue below to release it and start with one kit.</p>
     : (
     <>
@@ -1479,10 +1485,13 @@ export default function BuyPage() {
                 </div>
               )}
 
+              {step === 'details' && metaPromo.sharedOffer && !promo && <div className="meta-promo-inline" role="status">
+                {offerPending ? 'Checking your offer…' : 'This offer is unavailable. You can continue at the regular price.'}
+              </div>}
+
               {step === 'details' && promo && <div className={metaPromo.welcome ? 'meta-promo-inline ph-no-capture' : 'meta-promo-inline'} data-testid="meta-promo-applied">
                 <strong>{promo.valid ? (metaPromo.welcome ? '10% first-order saving applied' : '10% applied to your entire order') : 'Your personal offer needs checking'}</strong>
-                <PromoCode code={promo.code} compact />
-                <p>For {promo.email}</p>
+                {promo.shared ? <p>Offer code {promo.code}</p> : <><PromoCode code={promo.code} compact /><p>For {promo.email}</p></>}
                 <MetaPromoSummary order={order} />
                 {(promo.valid || heldExpressOrder) && <p className="meta-promo-confirmed-total">Order total <strong>£{price.toFixed(2)}</strong></p>}
                 <PromoAvailability />
@@ -1559,7 +1568,7 @@ export default function BuyPage() {
 
                   {error && <div className="co-error" data-testid="form-error">{error}</div>}
 
-                  <button className="co-submit" type="submit" disabled={checkoutBusy} data-testid="continue-btn">
+                  <button className="co-submit" type="submit" disabled={checkoutBusy || offerPending} data-testid="continue-btn">
                     {loading ? 'Saving…' : 'Next: Delivery →'}
                   </button>
 

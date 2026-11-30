@@ -4,6 +4,7 @@ import {
   META_PROMO_CONSENT_VERSION,
   META_PROMO_ENDS_AT,
   metaPromoEnabled,
+  readSharedOffer,
   recordPromoVisit,
   welcomePromoEnabled,
 } from "../_shared/metaPromo.ts";
@@ -69,8 +70,12 @@ Deno.serve(async (req) => {
     }
     const visit = await recordPromoVisit(db, body);
     if (body.action === "visit") {
+      const sharedOffer = welcome && visit.eligible && !visit.blocked
+        ? await readSharedOffer(db, body.offer)
+        : null;
       return json({
         ...visit,
+        shared_offer: sharedOffer,
         ends_at: welcome ? visit.ends_at : META_PROMO_ENDS_AT,
         discount_percent: 10,
       });

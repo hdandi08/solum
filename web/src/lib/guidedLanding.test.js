@@ -21,5 +21,6 @@ describe('the dev shower guide', () => {
     const search = '?utm_source=meta&fbclid=example&source=aw&kit=ground&items=ground&email=test@example.com';
     expect(guidedDestination('/full', search, { hash: '#what' })).toBe('/full?utm_source=meta&fbclid=example&source=aw#what');
     expect(guidedDestination('/buy', search, { kit: 'ritual' })).toBe('/buy?utm_source=meta&fbclid=example&source=aw&kit=ritual');
+    expect(guidedDestination('/buy', '?offer=welcome10&code=auth&email=private', { kit: 'ritual' })).toBe('/buy?offer=WELCOME10&kit=ritual');
   });
 });

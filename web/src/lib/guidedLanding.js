@@ -1,3 +1,5 @@
+import { sharedOfferCode } from './sharedOffer.js';
+
 const DEV_HOST = 'dev.d3pa095gzazg3c.amplifyapp.com';
 const CAMPAIGN_PARAMS = [
   'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id',
@@ -36,6 +38,8 @@ export function guidedDestination(pathname, search, { hash = '', kit } = {}) {
     if (value) params.set(key, value);
   }
   if (incoming.get('source') === 'aw') params.set('source', 'aw');
+  const offer = sharedOfferCode(incoming);
+  if (offer) params.set('offer', offer);
   if (kit) params.set('kit', kit);
   return pathname + (params.size ? `?${params}` : '') + hash;
 }

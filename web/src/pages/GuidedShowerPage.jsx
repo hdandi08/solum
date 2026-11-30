@@ -222,12 +222,12 @@ function KitDetails({ kit, gift, headingRef, href, onShop, onOpenRoutine }) {
 }
 
 export default function GuidedShowerPage() {
-  const { promo, welcome, welcomeAvailable } = useMetaPromo();
+  const { promo, welcome, welcomeAvailable, sharedOffer } = useMetaPromo();
   const previewWelcome = import.meta.env.DEV && !welcome;
   const { key, pathname, search, state } = useLocation();
   const navigate = useNavigate();
   const href = (pathname, options) => guidedDestination(pathname, search, options);
-  const [incomingKit] = useState(() => (welcome || previewWelcome)
+  const [incomingKit] = useState(() => !sharedOffer && (welcome || previewWelcome)
     ? availableKits.find((item) => item.id === new URLSearchParams(search).get('welcome_kit'))
     : null);
   const entry = state?.showerGuide;
@@ -362,7 +362,7 @@ export default function GuidedShowerPage() {
       shopKit(event, destination, item);
       return;
     }
-    if (!promo?.valid && (welcomeAvailable || previewWelcome)) {
+    if (!sharedOffer && !promo?.valid && (welcomeAvailable || previewWelcome)) {
       event.preventDefault();
       trackKitViewed(item);
       go('welcome', item);

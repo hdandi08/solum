@@ -98,7 +98,7 @@ export default function ExpressCheckout({
         });
         data = localiseReservation(await response.json());
         if (!response.ok) {
-          if (['reservation_expired', 'sold_out'].includes(data.error)) clearReservationAttempt('express');
+          if (['reservation_expired', 'sold_out', 'shared_offer_ineligible'].includes(data.error)) clearReservationAttempt('express');
           capture(EXPRESS_CHECKOUT_EVENTS.error, { kit: kitId, source, stage: 'create_intent', message: errText(data.message ?? data.error) });
           notifyExpressPaymentFailed(event, data.message ?? data.error ?? 'Payment could not be started.');
           if (response.status === 409 && data.error === 'sold_out' && onSoldOut) { await onSoldOut(body); return; }

@@ -20,7 +20,7 @@ export function shouldAutoShowPromo(state, {visibleMs, browsed, now = Date.now()
 export function promoPaymentFields(promo, email) {
   if (!promo) return {};
   if (!promo.valid || !promo.visitor_token || promo.discount_percent !== 10 || !promo.code || !(Date.parse(promo.ends_at) > Date.now())) throw Error('Your offer needs checking. Return to your details to review it before paying.');
-  if (String(email).trim().toLowerCase() !== promo.email) throw Error(`Use ${promo.email} for your personal offer, or remove the offer before paying. Your wallet email must match too.`);
+  if (!promo.shared && String(email).trim().toLowerCase() !== promo.email) throw Error(`Use ${promo.email} for your personal offer, or remove the offer before paying. Your wallet email must match too.`);
   return {promo_code:promo.code,promo_visitor_token:promo.visitor_token};
 }
 import {multiKitCheckoutEnabled, multiKitEnvironmentAllowed} from './kitOrder.js';

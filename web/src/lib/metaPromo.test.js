@@ -1,6 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {metaPromoEnabled,welcomePromoEnabled,shouldAutoShowPromo,promoPaymentFields} from './metaPromo.js';
 import {resolveAwcAttribution} from './awinCookieBridge.js';
+import { sharedOfferCode } from './sharedOffer.js';
 const env={VITE_META_PROMO_ENABLED:'true',VITE_SUPABASE_URL:'https://rodvvmfzkyjsqbufkjbc.supabase.co',VITE_STRIPE_PUBLISHABLE_KEY:'pk_test_mock'};
 describe('offer environment guard',()=>{
  it('limits the first-order offer to dev/test with multi-kit checkout enabled',()=>{
@@ -37,4 +38,15 @@ describe('offer environment guard',()=>{
   expect(await resolveAwcAttribution(async()=>({ok:false}))).toEqual({checked:false});
   expect(await resolveAwcAttribution(async()=>({ok:true,json:async()=>({})}))).toEqual({checked:false});
  });
+});
+it('accepts one shared offer link and keeps auth and private codes separate', () => {
+  expect(sharedOfferCode('?offer=welcome10')).toBe('WELCOME10');
+  expect(sharedOfferCode('?offer=HELLO&offer=WELCOME10')).toBeNull();
+  expect(sharedOfferCode('?code=WELCOME10')).toBeNull();
+  expect(sharedOfferCode('?offer=WELCOME-0123456789ABCDEF')).toBeNull();
+});
+
+it('sends a validated shared offer with the shopper’s regular checkout email', () => {
+  const promo = { code: 'WELCOME10', shared: true, discount_percent: 10, visitor_token: 'opaque', valid: true, ends_at: '2099-12-01' };
+  expect(promoPaymentFields(promo, 'any-buyer@example.com')).toEqual({ promo_code: 'WELCOME10', promo_visitor_token: 'opaque' });
 });
