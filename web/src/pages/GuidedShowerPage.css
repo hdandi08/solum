@@ -110,8 +110,9 @@
 .guided-screen p { margin: 8px 0; }
 .guided-screen .guided-step, .guided-note, .guided-kit-photo figcaption { color: var(--stone); font-size: 16px; }
 .guided-screen .guided-step { margin: 0 0 5px; }
-.guided-screen .guided-scent { color: var(--mist); margin-bottom: 0; font-weight: 500; }
+.guided-screen .guided-scent { display: flex; align-items: center; gap: 7px; color: var(--mist); margin-bottom: 0; font-weight: 500; }
 .guided-scent strong { color: var(--bone); font-weight: 600; }
+.guided-detail-icon { flex: 0 0 16px; width: 16px; height: 16px; color: var(--blit); }
 
 .guided-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(18px, 4vw, 54px); }
 .guided-hero { align-items: center; }
@@ -137,7 +138,7 @@
 .guided-why dd { color: var(--mist); }
 .guided-hero-copy .guided-purchase-perks { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--stone); font-size: 15px; }
 .guided-purchase-perks strong { color: var(--bone); font-weight: 600; }
-.guided-purchase-perks span { padding-left: 10px; border-left: 1px solid var(--guided-edge); }
+.guided-purchase-perks span { display: inline-flex; align-items: center; gap: 6px; padding-left: 10px; border-left: 1px solid var(--guided-edge); }
 .guided-hero-copy .guided-preview-offer { color: var(--stone); font-size: 15px; }
 
 .guided-kit-photo > div { position: relative; border: 1px solid var(--guided-edge); }

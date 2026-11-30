@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import AwardProof from '../components/AwardProof.jsx';
 import Nav from '../components/Nav.jsx';
 import ProductPhotoSwitcher from '../components/ProductPhotoSwitcher.jsx';
+import { TruckIcon } from '../components/TrustBar.jsx';
 import { ARGAN_QUOTE, BENEFITS, KIT_SUMMARIES, SURVEY } from '../data/guidedShower.js';
 import { KITS } from '../data/kits.js';
 import { PRESS } from '../data/press.js';
@@ -273,11 +274,16 @@ export default function GuidedShowerPage() {
               <div className="guided-split guided-hero">
                 <div className="guided-hero-copy">
                   <h1 ref={headingRef} tabIndex={-1}>Shower every day and still don’t feel properly clean?</h1>
-                  <p className="guided-proposition">An <strong>award-winning shower kit</strong> with a step-by-step guide from scalp to toe.</p>
-                  <p className="guided-scent">Signature scent: <strong>Cedarwood + Vetiver</strong></p>
+                  <p className="guided-proposition">An <strong>award-winning shower kit</strong> that guides you from scalp to toe, so you step out clean and confident.</p>
+                  <p className="guided-scent">
+                    <svg className="guided-detail-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true" focusable="false">
+                      <path d="M4 20 19 5M8 16l.5-5.5M8 16l5.5-.5M12 12l.5-5.5M12 12l5.5-.5M16 8l.5-4M16 8l4-.5" />
+                    </svg>
+                    <span>Signature scent: <strong>Cedarwood + Vetiver</strong></span>
+                  </p>
                   <p className="guided-purchase-perks">
                     <strong>Kits from £{ground.firstBoxPrice}</strong>
-                    <span>Free UK delivery</span>
+                    <span><TruckIcon className="guided-detail-icon" />Free UK delivery</span>
                   </p>
                   <div className="guided-actions">
                     <button className="guided-primary" type="button" onClick={() => { capture('shower_guide_started'); go('intent'); }}>Find the right kit</button>

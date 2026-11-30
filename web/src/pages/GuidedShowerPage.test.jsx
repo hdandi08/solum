@@ -26,6 +26,8 @@ it('leads with the award-winning kit and shows the open-box photo before the thr
   expect(why).toBeGreaterThan(kitPhoto);
   expect(why).toBeLessThan(publications);
   expect(html.slice(heroCopy, start)).toContain('An <strong>award-winning shower kit</strong>');
+  expect(html.slice(heroCopy, start)).toContain('so you step out clean and confident.');
+  expect(html.slice(heroCopy, start).match(/class="guided-detail-icon"/g)).toHaveLength(2);
   for (const step of ['Cleanse', 'All-over care', 'Restore']) expect(html.slice(why, publications)).toContain(`>${step}<`);
   expect(html.slice(why, publications)).toContain('Long cloth for body and back. Textured mitt for deeper exfoliation. Soft cloth for intimate areas.');
   expect(html.slice(heroCopy, start)).not.toContain('A 10-minute routine with sulphate-free body wash');
