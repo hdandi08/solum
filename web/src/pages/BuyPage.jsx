@@ -1467,7 +1467,7 @@ export default function BuyPage() {
                   warm arrivals get it below the details form. */}
               {step === 'details' && kitPickerOpen && <details className="by-more"><summary>See how the ritual works</summary><MittDemo /></details>}
 
-              {step === 'details' && metaPromo.welcome && metaPromo.eligible && !promo && !pendingRecovery && !quantityEditorOpen && (
+              {step === 'details' && metaPromo.welcomeAvailable && !promo && !pendingRecovery && !quantityEditorOpen && (
                 <div className="meta-promo-inline">
                   <strong>Your SOLUM welcome.</strong>
                   <p>10% off your first order.</p>

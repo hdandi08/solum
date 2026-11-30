@@ -17,3 +17,4 @@
 .meta-promo-checkout-actions button{min-height:44px}
 .meta-promo-checkout-actions button:disabled{cursor:default;opacity:.55}
 .guided-preview-offer a,.meta-promo-inline a{color:inherit;text-underline-offset:3px}
+.meta-promo-skip{min-height:44px;padding:5px 0;background:none;border:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer}

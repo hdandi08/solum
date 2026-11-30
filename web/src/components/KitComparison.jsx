@@ -1,11 +1,12 @@
 import { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { BUY_FROM_SITE } from '../lib/buyLanding.js';
 import { KITS, kitWorth } from '../data/kits.js';
 import { PRODUCTS } from '../data/products.js';
 import { capture } from '../lib/analytics.js';
 import { trackAddToCart } from '../lib/addToCartTracker.js';
 import { markOfferReached } from '../lib/qualifiedVisitTracker.js';
+import { devWelcomeKitDestination } from '../lib/guidedLanding.js';
 import WelcomeOffer from './metaPromo/WelcomeOffer.jsx';
 import { useMetaPromo } from './metaPromo/metaPromoContext.js';
 
@@ -211,7 +212,8 @@ export default function KitComparison({
   checkoutParams = {},
 } = {}) {
   const navigate = useNavigate();
-  const { welcome } = useMetaPromo();
+  const { pathname, search } = useLocation();
+  const { welcome, welcomeAvailable, promo } = useMetaPromo();
   const kits = KITS.filter(k => !k.hidden);
   if (welcome || import.meta.env.DEV) {
     kits.sort((left, right) => Number(right.id === 'ritual') - Number(left.id === 'ritual'));
@@ -297,6 +299,12 @@ export default function KitComparison({
                         data-buy-cta={buyHref}
                         onClick={() => {
                           capture('kit_cta_clicked', { kit: kit.id, kit_name: kit.name });
+                          if ((welcomeAvailable && !promo?.valid) || (import.meta.env.DEV && !welcome)) {
+                            const destination = new URL(devWelcomeKitDestination(search, kit.id, pathname === '/gift'));
+                            if (welcome) navigate(destination.pathname + destination.search);
+                            else window.location.assign(destination.href);
+                            return;
+                          }
                           trackAddToCart(kit.id);
                           navigate(buyHref, { state: BUY_FROM_SITE });
                         }}

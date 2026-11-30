@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import AwardProof from '../components/AwardProof.jsx';
 import Nav from '../components/Nav.jsx';
 import WelcomeOffer from '../components/metaPromo/WelcomeOffer.jsx';
+import { useMetaPromo } from '../components/metaPromo/metaPromoContext.js';
 import ProductPhotoSwitcher from '../components/ProductPhotoSwitcher.jsx';
 import { TruckIcon } from '../components/TrustBar.jsx';
 import { AGE_RANGES, ARGAN_QUOTE, BARRIER_ALTERNATIVES, BENEFITS, INTENT_LABELS, INTENT_QUESTION, KIT_SUMMARIES, SURVEY } from '../data/guidedShower.js';
@@ -13,7 +14,8 @@ import { RITUALS } from '../data/ritualVideo.js';
 import { capture, fbViewContent, ttqViewContent } from '../lib/analytics.js';
 import { buyClick } from '../lib/addToCartTracker.js';
 import { BUY_FROM_SITE } from '../lib/buyLanding.js';
-import { guidedDestination } from '../lib/guidedLanding.js';
+import { devWelcomeKitDestination, guidedDestination } from '../lib/guidedLanding.js';
+import { kitOrder } from '../lib/kitOrder.js';
 import { jumpTop } from '../lib/scroll.js';
 import { createShowerGuideTracker } from '../lib/showerGuideTracking.js';
 import { markGuidedKitViewed } from '../lib/qualifiedVisitTracker.js';
@@ -189,7 +191,14 @@ function ProductLinks({ numbers, href }) {
   );
 }
 
+function kitPrice(kit, promo) {
+  if (!promo?.valid) return `£${kit.firstBoxPrice}`;
+  return `£${(kitOrder([{ kit_id: kit.id, quantity: 1 }], promo).amountPence / 100).toFixed(2)}`;
+}
+
 function KitDetails({ kit, gift, headingRef, href, onShop }) {
+  const { promo } = useMetaPromo();
+  const price = kitPrice(kit, promo);
   const isRitual = kit.id === 'ritual';
   const buyHref = href('/buy', { kit: kit.id });
   const images = [
@@ -199,11 +208,11 @@ function KitDetails({ kit, gift, headingRef, href, onShop }) {
   return (
     <div className="guided-kit-details">
       <div className="guided-kit-intro">
-        <h1 ref={headingRef} tabIndex={-1}>{kit.name} · £{kit.firstBoxPrice}</h1>
+        <h1 ref={headingRef} tabIndex={-1}>{kit.name} · {price}</h1>
         <p>{KIT_SUMMARIES[kit.id]}</p>
         <p className="guided-note">One-time purchase · {kit.productNums.length} products and tools · QR guide included</p>
-        <a className="guided-primary" href={buyHref} onClick={(event) => onShop(event, buyHref)}>Shop {kit.name} · £{kit.firstBoxPrice}</a>
-        <WelcomeOffer guided kit={kit.id} />
+        <a className="guided-primary" href={buyHref} onClick={(event) => onShop(event, buyHref)}>Shop {kit.name} · {price}</a>
+        <WelcomeOffer />
       </div>
       <div className="guided-split">
         <div>
@@ -229,17 +238,22 @@ function KitDetails({ kit, gift, headingRef, href, onShop }) {
 }
 
 export default function GuidedShowerPage() {
+  const { promo, welcome, welcomeAvailable, reopen } = useMetaPromo();
   const { search } = useLocation();
   const navigate = useNavigate();
   const href = (pathname, options) => guidedDestination(pathname, search, options);
-  const [screens, setScreens] = useState(['intro']);
-  const [intent, setIntent] = useState(null);
+  const [incomingKit] = useState(() => welcome
+    ? availableKits.find((item) => item.id === new URLSearchParams(search).get('welcome_kit'))
+    : null);
+  const [screens, setScreens] = useState(() => incomingKit ? ['intro', 'kit'] : ['intro']);
+  const [intent, setIntent] = useState(() => incomingKit && new URLSearchParams(search).get('gift') === '1' ? 'gift' : null);
   const [answers, setAnswers] = useState({ problems: [], outcomes: [] });
   const [activeBenefit, setActiveBenefit] = useState(null);
   const [ageRange, setAgeRange] = useState('');
-  const [kit, setKit] = useState(null);
+  const [kit, setKit] = useState(incomingKit);
   const [tracking] = useState(() => createShowerGuideTracker(capture));
   const headingRef = useRef(null);
+  const incomingOfferOpened = useRef(false);
   const screen = screens.at(-1);
   const gift = intent === 'gift';
   const nav = [
@@ -298,25 +312,61 @@ export default function GuidedShowerPage() {
   }
 
   function trackExit(destination) {
-    tracking.exited(screen, destination, destination === 'buy' ? kit?.id : undefined);
+    tracking.exited(screen, destination);
   }
 
-  function viewKit(item) {
-    setKit(item);
-    go('kit');
+  function trackKitViewed(item) {
     markGuidedKitViewed();
     if (!tracking.kitViewed(item.id)) return;
     fbViewContent(item.id, item.firstBoxPrice);
     ttqViewContent(item.id, item.name, item.firstBoxPrice);
   }
 
-  function shopKit(event, destination) {
-    trackExit('buy');
-    buyClick(event, navigate, destination, kit.id, {
+  function viewKit(item) {
+    setKit(item);
+    go('kit');
+    trackKitViewed(item);
+  }
+
+  function shopKit(event, destination, item = kit) {
+    trackKitViewed(item);
+    tracking.exited(screen, 'buy', item.id);
+    buyClick(event, navigate, destination, item.id, {
       ...BUY_FROM_SITE,
-      guidedCheckout: { kit: kit.id, attribution: tracking.checkoutAttribution() },
+      guidedCheckout: { kit: item.id, attribution: tracking.checkoutAttribution() },
     });
   }
+
+  function selectKit(event, destination, item = kit) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      shopKit(event, destination, item);
+      return;
+    }
+    if (import.meta.env.DEV && !welcome) {
+      event.preventDefault();
+      window.location.assign(devWelcomeKitDestination(search, item.id, gift));
+      return;
+    }
+    if (!promo?.valid && welcomeAvailable && reopen({
+      kit: item.id,
+      onContinue: (nextEvent) => shopKit(nextEvent, destination, item),
+    })) {
+      event.preventDefault();
+      if (screen !== 'kit') viewKit(item);
+      return;
+    }
+    shopKit(event, destination, item);
+  }
+
+  useEffect(() => {
+    if (!incomingKit || incomingOfferOpened.current || !welcomeAvailable) return;
+    incomingOfferOpened.current = true;
+    trackKitViewed(incomingKit);
+    if (!promo?.valid) reopen({
+      kit: incomingKit.id,
+      onContinue: (event) => shopKit(event, href('/buy', { kit: incomingKit.id }), incomingKit),
+    });
+  }, [href, incomingKit, promo?.valid, reopen, shopKit, trackKitViewed, welcomeAvailable]);
 
   const matchedBenefits = [
     ...SURVEY.problems.choices.filter(({ id }) => answers.problems.includes(id)).map(({ benefit }) => benefit),
@@ -354,7 +404,7 @@ export default function GuidedShowerPage() {
                     <button className="guided-primary" type="button" onClick={() => { tracking.started(); go('intent'); }}>Find the right kit</button>
                     <button className="guided-secondary" type="button" onClick={() => go('kits')}>Compare kits</button>
                   </div>
-                  <WelcomeOffer guided />
+                  <WelcomeOffer />
                 </div>
                 <KitPhoto kit={ritual} hero />
               </div>
@@ -421,6 +471,7 @@ export default function GuidedShowerPage() {
             <>
               <h1 ref={headingRef} tabIndex={-1}>We recommend RITUAL</h1>
               <p>Our award-winning kit gives you the full daily routine and weekly reset, finished with argan oil.</p>
+              <WelcomeOffer prominent />
               <div className="guided-actions">
                 <button className="guided-primary" type="button" onClick={() => viewKit(ritual)}>View recommended RITUAL kit</button>
                 <button className="guided-secondary" type="button" onClick={() => go('kits')}>Compare kits</button>
@@ -451,27 +502,36 @@ export default function GuidedShowerPage() {
           {screen === 'kits' && (
             <>
               <h1 ref={headingRef} tabIndex={-1}>{gift ? 'Find their shower kit' : 'Compare the shower kits'}</h1>
-              <p>Both kits include a guided daily shower and a spa-style weekly reset with Moroccan clay.</p>
-              <WelcomeOffer guided />
+              <p>{gift
+                ? 'Give them a guided 10-minute shower for a scalp-to-toe clean, softer-feeling skin and a spa-style weekly reset at home.'
+                : 'Both kits include a guided daily shower and a spa-style weekly reset with Moroccan clay.'}</p>
+              <WelcomeOffer prominent />
               <div className="guided-kits">
-                {[ritual, ground].map((item) => (
-                  <article key={item.id}>
-                    <KitPhoto kit={item} />
-                    <div>
-                      <p className="guided-note">{item.id === 'ritual' ? 'Our recommendation' : 'The essentials'}</p>
-                      <h2>{item.name} · £{item.firstBoxPrice}</h2>
-                      <p>{KIT_SUMMARIES[item.id]}</p>
-                      <button className={item.id === 'ritual' ? 'guided-primary' : 'guided-secondary'} type="button" onClick={() => viewKit(item)}>
-                        View {item.name} kit
-                      </button>
-                    </div>
-                  </article>
-                ))}
+                {[ritual, ground].map((item) => {
+                  const buyHref = href('/buy', { kit: item.id });
+                  const price = kitPrice(item, promo);
+                  return (
+                    <article key={item.id}>
+                      <div>
+                        <p className="guided-note">{item.id === 'ritual' ? 'Our recommendation' : 'The essentials'}</p>
+                        <h2>{item.name} · {price}</h2>
+                        <p>{KIT_SUMMARIES[item.id]}</p>
+                        <div className="guided-actions">
+                          <a className={item.id === 'ritual' ? 'guided-primary' : 'guided-secondary'} href={buyHref} onClick={(event) => selectKit(event, buyHref, item)}>
+                            Shop {item.name} · {price}
+                          </a>
+                          <button className="guided-text" type="button" onClick={() => viewKit(item)}>View {item.name} kit</button>
+                        </div>
+                      </div>
+                      <KitPhoto kit={item} />
+                    </article>
+                  );
+                })}
               </div>
               <FilmDisclosure type="unboxing" />
             </>
           )}
-          {screen === 'kit' && <KitDetails kit={kit} gift={gift} headingRef={headingRef} href={href} onShop={shopKit} />}
+          {screen === 'kit' && <KitDetails kit={kit} gift={gift} headingRef={headingRef} href={href} onShop={selectKit} />}
         </div>
         <PressStrip />
       </main>

@@ -6,7 +6,7 @@ const email = 'buyer@example.test';
 const checkout = '/buy?kit=ritual';
 const ends_at = '9999-12-31T00:00:00Z';
 
-async function mockWelcome(page: Page, delivery = 'sent') {
+async function mockWelcome(page: Page, delivery = 'sent', failFirstVisit = false) {
   await setup(page);
   const claims: Record<string, unknown>[] = [];
   let claimed = false;
@@ -24,6 +24,10 @@ async function mockWelcome(page: Page, delivery = 'sent') {
     const promo = { code, email, discount_percent: 10, email_delivery: delivery };
     const visit = { eligible: true, visitor_token: claimed ? 'claim-browser' : 'new-browser', ends_at };
     if (body.action === 'visit') {
+      if (failFirstVisit) {
+        failFirstVisit = false;
+        return route.fulfill({ status: 503, json: { error: 'Please try again.' } });
+      }
       return route.fulfill({ json: { ...visit, ...(claimed && { claimed: promo }) } });
     }
     claims.push(body);
@@ -46,13 +50,12 @@ test('specific kit view qualifies, claiming from the guide records a lead and ca
   await page.goto('/');
   await page.getByRole('button', { name: 'Compare kits' }).click();
   await page.getByRole('button', { name: 'View RITUAL kit' }).click();
-  await page.getByRole('button', { name: 'Claim 10% off your first order' }).click();
+  await page.getByRole('link', { name: /^Shop RITUAL/ }).click();
   const dialog = invitation(page);
   await dialog.getByLabel('Email address').fill(email);
   await dialog.getByRole('button', { name: 'Claim my welcome offer' }).click();
   await expect(dialog).toContainText('We’ve emailed a copy of your code.');
-  await dialog.getByRole('button', { name: 'Continue shopping' }).click();
-  await page.getByRole('link', { name: /^Shop RITUAL/ }).click();
+  await dialog.getByRole('button', { name: 'Continue to checkout' }).click();
   await expect(page.getByTestId('meta-promo-applied')).toContainText('Order total £76.50');
   await expect(page.getByTestId('email')).toHaveValue(email);
   expect(claims).toHaveLength(1);
@@ -98,16 +101,27 @@ test('checkout keeps the discount when email delivery fails', async ({ page }) =
 });
 
 test('gift shoppers go directly to RITUAL first and can claim from the kit list', async ({ page }) => {
-  await mockWelcome(page);
+  const claims = await mockWelcome(page, 'sent', true);
   await page.goto('/');
   await page.getByRole('button', { name: 'Find the right kit' }).click();
   await page.getByRole('button', { name: 'As a gift' }).click();
   await expect(page.getByRole('heading', { name: 'Find their shower kit' })).toBeVisible();
   await expect(page.getByText('What’s your age range?')).toHaveCount(0);
-  await expect(page.locator('.guided-kits article').first()).toContainText('RITUAL');
+  await expect(page.getByText(/Give them a guided 10-minute shower/)).toBeVisible();
+  const ritual = page.locator('.guided-kits article').first();
+  await expect(ritual).toContainText('RITUAL');
+  await expect(ritual.getByRole('link', { name: /^Shop RITUAL/ })).toHaveAttribute('href', checkout);
   await expect(page.locator('.guided-kits article').nth(1)).toContainText('GROUND');
-  await page.getByRole('button', { name: 'Claim 10% off your first order' }).click();
-  await expect(invitation(page)).toBeVisible();
+  await expect(invitation(page)).toHaveCount(0);
+  await ritual.getByRole('link', { name: /^Shop RITUAL/ }).click();
+  const dialog = invitation(page);
+  await dialog.getByLabel('Email address').fill(email);
+  await dialog.getByRole('button', { name: 'Claim my welcome offer' }).click();
+  await expect(dialog).toContainText('10% applied.');
+  expect(claims).toHaveLength(1);
+  expect(claims[0]).toMatchObject({ email, kit: 'ritual' });
+  await dialog.getByRole('button', { name: 'Continue to checkout' }).click();
+  await expect(page.getByTestId('meta-promo-applied')).toContainText('Order total £76.50');
 });
 
 test('Choose your kit and the full-site kit anchor both expose the welcome offer', async ({ page }) => {
@@ -118,13 +132,19 @@ test('Choose your kit and the full-site kit anchor both expose the welcome offer
   if (await menu.isVisible()) await menu.click();
   await page.getByRole('button', { name: 'Choose your kit', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Compare the shower kits' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Claim 10% off your first order' })).toBeVisible();
+  await expect(page.getByText('Save 10% on your first order when you choose a kit.')).toBeVisible();
+  await page.locator('.guided-kits').getByRole('link', { name: /^Shop RITUAL/ }).click();
+  await expect(invitation(page)).toBeVisible();
+  await invitation(page).getByRole('button', { name: 'Close invitation' }).click();
 
   await page.goto('/#kits');
   const kitList = page.locator('#kits');
   await expect(kitList.locator('.kit-card').first()).toContainText('RITUAL');
-  await kitList.getByRole('button', { name: 'Claim 10% off your first order' }).click();
+  await kitList.getByRole('button', { name: /^Buy RITUAL/ }).click();
+  await expect(page).toHaveURL(/\/\?welcome_kit=ritual$/);
   await expect(invitation(page)).toBeVisible();
+  await invitation(page).getByRole('button', { name: 'Continue without the offer' }).click();
+  await expect(page).toHaveURL(/\/buy\?kit=ritual$/);
 });
 
 test('self shoppers get the RITUAL recommendation after the four steps', async ({ page }) => {
@@ -137,6 +157,8 @@ test('self shoppers get the RITUAL recommendation after the four steps', async (
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Prefer not to say' }).click();
   await expect(page.getByRole('heading', { name: 'We recommend RITUAL' })).toBeVisible();
+  await expect(page.getByText('Save 10% on your first order when you choose a kit.')).toBeVisible();
   await page.getByRole('button', { name: 'View recommended RITUAL kit' }).click();
-  await expect(page.getByRole('link', { name: /^Shop RITUAL/ })).toBeVisible();
+  await page.getByRole('link', { name: /^Shop RITUAL/ }).click();
+  await expect(invitation(page)).toBeVisible();
 });

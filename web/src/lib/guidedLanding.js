@@ -17,6 +17,13 @@ export function guidedEnvironment(hostname) {
   return 'other';
 }
 
+export function devWelcomeKitDestination(search, kit, gift = false) {
+  const url = new URL(guidedDestination('/', search), `https://${DEV_HOST}`);
+  url.searchParams.set('welcome_kit', kit);
+  if (gift) url.searchParams.set('gift', '1');
+  return url.href;
+}
+
 export function guidedDestination(pathname, search, { hash = '', kit } = {}) {
   const incoming = new URLSearchParams(search);
   const params = new URLSearchParams();
