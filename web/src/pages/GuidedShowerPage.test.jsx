@@ -15,7 +15,7 @@ it('leads with the award-winning kit and shows the open-box photo before the thr
   const price = html.indexOf('Kits from £65', heroCopy);
   const kitPhoto = html.indexOf('alt="Inside the SOLUM RITUAL box');
   const seal = html.indexOf('alt="RITUAL: Best Grooming Kit winner');
-  const why = html.indexOf('Why it works', heroCopy);
+  const why = html.indexOf('A shower routine built for men', heroCopy);
   const publications = html.indexOf('aria-label="In the press"');
   expect(heroCopy).toBeGreaterThan(-1);
   expect(price).toBeGreaterThan(heroCopy);

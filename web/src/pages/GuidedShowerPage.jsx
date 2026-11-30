@@ -294,7 +294,7 @@ export default function GuidedShowerPage() {
                 <KitPhoto kit={ritual} hero />
               </div>
               <section className="guided-why" aria-labelledby="guided-why-heading">
-                <h2 id="guided-why-heading">Why it works</h2>
+                <h2 id="guided-why-heading">A shower routine built for men</h2>
                 <dl>
                   <div><dt>Cleanse</dt><dd>pH 4.5 sulphate-free wash and a South Korean silicone scalp massager.</dd></div>
                   <div><dt>All-over care</dt><dd>Long cloth for body and back. Textured mitt for deeper exfoliation. Soft cloth for intimate areas.</dd></div>
