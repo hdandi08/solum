@@ -14,7 +14,8 @@ describe('guided shower analytics', () => {
     tracker.stepViewed('intent');
     tracker.stepViewed('intent');
     tracker.compareOpened('benefits');
-    tracker.kitViewed('ritual');
+    expect(tracker.kitViewed('ritual')).toBe(true);
+    expect(tracker.kitViewed('ritual')).toBe(false);
     tracker.exited('kit', 'buy', 'ritual');
 
     expect(record.mock.calls.map(([event]) => event)).toEqual([
@@ -25,6 +26,9 @@ describe('guided shower analytics', () => {
       expect(data).toMatchObject({ guide_visit_id: 'guide-test', environment: 'dev', guide_tracking_version: 1 });
     }
     expect(record.mock.lastCall[1]).toMatchObject({ step: 'kit', destination: 'buy', kit: 'ritual' });
+    expect(tracker.checkoutAttribution()).toEqual({
+      guide_visit_id: 'guide-test', environment: 'dev', guide_tracking_version: 1, variant: 'guided',
+    });
   });
 
   it('logs submitted answers in order, flags revisions and starts a new attempt when intent changes', () => {

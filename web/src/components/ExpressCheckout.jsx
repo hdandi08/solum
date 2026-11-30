@@ -36,6 +36,7 @@ export default function ExpressCheckout({
   onBusyChange,
   kitName,
   source,
+  guidedAttribution,
   supabaseUrl,
   authHeaders,
   onError,
@@ -118,7 +119,7 @@ export default function ExpressCheckout({
       const analyticsItems = order.totalQuantity > 1 ? order.items : undefined;
       const value = order.amountPence / 100;
       identify(buyer.email, { first_name: buyer.firstName, kit: analyticsKit, source });
-      capture(EXPRESS_CHECKOUT_EVENTS.initiated, { kit: analyticsKit, source, price: value, items: order.items, total_quantity: order.totalQuantity, method: 'express', wallet: event.expressPaymentType });
+      capture(EXPRESS_CHECKOUT_EVENTS.initiated, { ...guidedAttribution, kit: analyticsKit, source, price: value, items: order.items, total_quantity: order.totalQuantity, method: 'express', wallet: event.expressPaymentType });
       fbInitiateCheckout(analyticsKit, value, { email: buyer.email }, analyticsItems);
       ttqIdentify(buyer.email);
       ttqInitiateCheckout(analyticsKit, kitName, value, analyticsItems);

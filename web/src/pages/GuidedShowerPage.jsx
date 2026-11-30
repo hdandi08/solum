@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import AwardProof from '../components/AwardProof.jsx';
 import Nav from '../components/Nav.jsx';
 import ProductPhotoSwitcher from '../components/ProductPhotoSwitcher.jsx';
@@ -9,7 +9,9 @@ import { KITS } from '../data/kits.js';
 import { PRESS } from '../data/press.js';
 import { PRODUCTS } from '../data/products.js';
 import { RITUALS } from '../data/ritualVideo.js';
-import { capture } from '../lib/analytics.js';
+import { capture, fbViewContent, ttqViewContent } from '../lib/analytics.js';
+import { buyClick } from '../lib/addToCartTracker.js';
+import { BUY_FROM_SITE } from '../lib/buyLanding.js';
 import { guidedDestination } from '../lib/guidedLanding.js';
 import { jumpTop } from '../lib/scroll.js';
 import { createShowerGuideTracker } from '../lib/showerGuideTracking.js';
@@ -164,6 +166,7 @@ function ProductLinks({ numbers, href }) {
 
 function KitDetails({ kit, gift, headingRef, href, onShop }) {
   const isRitual = kit.id === 'ritual';
+  const buyHref = href('/buy', { kit: kit.id });
   const images = [
     { label: 'Inside the box', src: kit.image, srcSet: `${kit.image.replace('.webp', '@600.webp')} 600w, ${kit.image} 1600w`, alt: `Open SOLUM ${kit.name} kit with all products and tools`, width: 1600, height: 2000 },
     { label: 'The outside', src: '/products/kit/outer-box.webp', srcSet: '/products/kit/outer-box@600.webp 600w, /products/kit/outer-box.webp 1600w', alt: 'Closed black SOLUM box with blue edging', width: 1600, height: 1067 },
@@ -174,7 +177,7 @@ function KitDetails({ kit, gift, headingRef, href, onShop }) {
         <h1 ref={headingRef} tabIndex={-1}>{kit.name} · £{kit.firstBoxPrice}</h1>
         <p>{KIT_SUMMARIES[kit.id]}</p>
         <p className="guided-note">One-time purchase · {kit.productNums.length} products and tools · QR guide included</p>
-        <a className="guided-primary" href={href('/buy', { kit: kit.id })} onClick={onShop}>Shop {kit.name} · £{kit.firstBoxPrice}</a>
+        <a className="guided-primary" href={buyHref} onClick={(event) => onShop(event, buyHref)}>Shop {kit.name} · £{kit.firstBoxPrice}</a>
       </div>
       <div className="guided-split">
         <div>
@@ -201,6 +204,7 @@ function KitDetails({ kit, gift, headingRef, href, onShop }) {
 
 export default function GuidedShowerPage() {
   const { search } = useLocation();
+  const navigate = useNavigate();
   const href = (pathname, options) => guidedDestination(pathname, search, options);
   const [screens, setScreens] = useState(['intro']);
   const [intent, setIntent] = useState(null);
@@ -252,6 +256,22 @@ export default function GuidedShowerPage() {
 
   function trackExit(destination) {
     tracking.exited(screen, destination, destination === 'buy' ? kit?.id : undefined);
+  }
+
+  function viewKit(item) {
+    setKit(item);
+    go('kit');
+    if (!tracking.kitViewed(item.id)) return;
+    fbViewContent(item.id, item.firstBoxPrice);
+    ttqViewContent(item.id, item.name, item.firstBoxPrice);
+  }
+
+  function shopKit(event, destination) {
+    trackExit('buy');
+    buyClick(event, navigate, destination, kit.id, {
+      ...BUY_FROM_SITE,
+      guidedCheckout: { kit: kit.id, attribution: tracking.checkoutAttribution() },
+    });
   }
 
   const matchedBenefits = [
@@ -363,7 +383,7 @@ export default function GuidedShowerPage() {
                     <div>
                       <h2>{item.name} · £{item.firstBoxPrice}</h2>
                       <p>{KIT_SUMMARIES[item.id]}</p>
-                      <button className="guided-primary" type="button" onClick={() => { setKit(item); tracking.kitViewed(item.id); go('kit'); }}>
+                      <button className="guided-primary" type="button" onClick={() => viewKit(item)}>
                         View {item.name} kit
                       </button>
                     </div>
@@ -373,7 +393,7 @@ export default function GuidedShowerPage() {
               <FilmDisclosure type="unboxing" />
             </>
           )}
-          {screen === 'kit' && <KitDetails kit={kit} gift={gift} headingRef={headingRef} href={href} onShop={() => trackExit('buy')} />}
+          {screen === 'kit' && <KitDetails kit={kit} gift={gift} headingRef={headingRef} href={href} onShop={shopKit} />}
         </div>
         <PressStrip />
       </main>

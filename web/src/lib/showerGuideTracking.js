@@ -26,9 +26,10 @@ export function createShowerGuideTracker(record, {
   }
 
   function once(key, action, properties) {
-    if (viewed.has(key)) return;
+    if (viewed.has(key)) return false;
     viewed.add(key);
     emit(action, properties);
+    return true;
   }
 
   function answered(question, selected, { unsure = false } = {}) {
@@ -76,7 +77,8 @@ export function createShowerGuideTracker(record, {
     stepViewed: (step) => once(step, 'step_viewed', { step }),
     answered,
     compareOpened: (step) => emit('compare_opened', { step }),
-    kitViewed: (kit) => emit('kit_viewed', { kit }),
+    kitViewed: (kit) => once(`kit:${kit}`, 'kit_viewed', { kit }),
+    checkoutAttribution: () => ({ ...context }),
     exited: (step, destination, kit) => emit('exit', { step, destination, ...(kit && { kit }) }),
   };
 }

@@ -6,7 +6,7 @@ import KitQuantityEditor, { KitOrderLines } from '../components/KitQuantityEdito
 import { multiKitCheckoutEnabled, multiKitEnvironmentAllowed, normalizeKitItems, kitOrder, changeKitQuantity, paymentKitOrder, kitStockError, saveKitSelection, restoreKitSelection, kitSelectionParam, parseKitSelectionParam } from '../lib/kitOrder.js';
 import { deliverySummary } from '../lib/deliverySummary.js';
 import { captureCampaignAttribution } from '../lib/campaignAttribution.js';
-import { resolveBuyKit } from '../lib/buyLanding.js';
+import { guidedCheckoutAttribution, resolveBuyKit } from '../lib/buyLanding.js';
 import { rememberPaymentResult, rememberPaymentOrder } from '../lib/purchaseConfirmation.js';
 import ReservationTimer, { useReservationDeadline } from '../components/ReservationTimer.jsx';
 import {restorePendingPromoAttempt, assertReservationEditable, localiseReservation, canConfirmReservation, withReservationAttempt, clearReservationAttempt, releaseReservation } from '../lib/reservation.js';
@@ -730,6 +730,7 @@ export default function BuyPage() {
   const landingViewed = useRef(false);
   const source    = normalizeCheckoutSource(params.get('source'));
   const preselect = resolveBuyKit(params.get('kit'));
+  const [guidedAttribution] = useState(() => guidedCheckoutAttribution(entryState, preselect));
   const isFirstBatch = source === 'first_batch';
 
   // React Router's history writes an idx into history.state; 0 means /buy is
@@ -836,9 +837,11 @@ export default function BuyPage() {
     if (landingViewed.current) return;
     landingViewed.current = true;
     captureCampaignAttribution();
-    capture('buy_page_viewed', { source, preselect: preselect ?? 'none' });
-    fbViewContent(preselect ?? 'ritual', KIT_PRICES[preselect ?? 'ritual']);
-    ttqViewContent(preselect ?? 'ritual', 'SOLUM Kit', KIT_PRICES[preselect ?? 'ritual']);
+    capture('buy_page_viewed', { ...guidedAttribution, source, preselect: preselect ?? 'none' });
+    if (!guidedAttribution) {
+      fbViewContent(preselect ?? 'ritual', KIT_PRICES[preselect ?? 'ritual']);
+      ttqViewContent(preselect ?? 'ritual', 'SOLUM Kit', KIT_PRICES[preselect ?? 'ritual']);
+    }
   }, []); // eslint-disable-line
 
   useEffect(() => {
@@ -1060,7 +1063,7 @@ export default function BuyPage() {
       rememberPaymentOrder(data.client_secret, confirmedOrder.promo ? confirmedOrder : confirmedOrder.items);
       identify(form.email.trim().toLowerCase(), { first_name: form.first_name.trim(), kit: selectedKit, source });
       capture('checkout_delivery_submitted', { kit: order.totalQuantity > 1 ? null : selectedKit, items: confirmedOrder.items, total_quantity: confirmedOrder.totalQuantity, source });
-      capture('checkout_initiated', { kit: order.totalQuantity > 1 ? null : selectedKit, source, price: confirmedOrder.amountPence / 100, items: confirmedOrder.items, total_quantity: confirmedOrder.totalQuantity, method: 'standard' });
+      capture('checkout_initiated', { ...guidedAttribution, kit: order.totalQuantity > 1 ? null : selectedKit, source, price: confirmedOrder.amountPence / 100, items: confirmedOrder.items, total_quantity: confirmedOrder.totalQuantity, method: 'standard' });
       fbInitiateCheckout(order.totalQuantity > 1 ? null : selectedKit, confirmedOrder.amountPence / 100, { email: form.email.trim().toLowerCase(), phone: form.phone.trim() }, order.totalQuantity > 1 ? confirmedOrder.items : undefined);
       ttqIdentify(form.email.trim().toLowerCase());
       ttqInitiateCheckout(order.totalQuantity > 1 ? null : selectedKit, confirmedOrder.label, confirmedOrder.amountPence / 100, order.totalQuantity > 1 ? confirmedOrder.items : undefined);
@@ -1195,6 +1198,7 @@ export default function BuyPage() {
           kitName={activeKit?.name ?? selectedKit}
           price={price}
           source={source}
+          guidedAttribution={guidedAttribution}
           supabaseUrl={SUPABASE_URL}
           authHeaders={authHeaders}
           onError={setError}
