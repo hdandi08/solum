@@ -96,3 +96,47 @@ test('checkout keeps the discount when email delivery fails', async ({ page }) =
   await dialog.getByRole('button', { name: 'Continue to checkout' }).click();
   await expect(page.getByTestId('meta-promo-applied')).toContainText('Order total £76.50');
 });
+
+test('gift shoppers go directly to RITUAL first and can claim from the kit list', async ({ page }) => {
+  await mockWelcome(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Find the right kit' }).click();
+  await page.getByRole('button', { name: 'As a gift' }).click();
+  await expect(page.getByRole('heading', { name: 'Find their shower kit' })).toBeVisible();
+  await expect(page.getByText('What’s your age range?')).toHaveCount(0);
+  await expect(page.locator('.guided-kits article').first()).toContainText('RITUAL');
+  await expect(page.locator('.guided-kits article').nth(1)).toContainText('GROUND');
+  await page.getByRole('button', { name: 'Claim 10% off your first order' }).click();
+  await expect(invitation(page)).toBeVisible();
+});
+
+test('Choose your kit and the full-site kit anchor both expose the welcome offer', async ({ page }) => {
+  await mockWelcome(page);
+  await page.goto('/');
+  const menu = page.getByRole('button', { name: 'Open menu' });
+  await page.getByRole('button', { name: 'Find the right kit' }).waitFor();
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole('button', { name: 'Choose your kit', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Compare the shower kits' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Claim 10% off your first order' })).toBeVisible();
+
+  await page.goto('/#kits');
+  const kitList = page.locator('#kits');
+  await expect(kitList.locator('.kit-card').first()).toContainText('RITUAL');
+  await kitList.getByRole('button', { name: 'Claim 10% off your first order' }).click();
+  await expect(invitation(page)).toBeVisible();
+});
+
+test('self shoppers get the RITUAL recommendation after the four steps', async ({ page }) => {
+  await mockWelcome(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Find the right kit' }).click();
+  await page.getByRole('button', { name: 'For myself' }).click();
+  await page.getByRole('button', { name: 'My routine works for me' }).click();
+  await page.getByRole('button', { name: 'Feel clean for longer' }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('button', { name: 'Prefer not to say' }).click();
+  await expect(page.getByRole('heading', { name: 'We recommend RITUAL' })).toBeVisible();
+  await page.getByRole('button', { name: 'View recommended RITUAL kit' }).click();
+  await expect(page.getByRole('link', { name: /^Shop RITUAL/ })).toBeVisible();
+});

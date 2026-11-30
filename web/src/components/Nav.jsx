@@ -82,7 +82,7 @@ const NAV_LINKS = [
   ['/contact',      'Contact'],
 ];
 
-export default function Nav({ links = NAV_LINKS, ctaText, ctaHref = '#kits', wordmarkHref, localSections = false } = {}) {
+export default function Nav({ links = NAV_LINKS, ctaText, ctaHref = '#kits', ctaAction, wordmarkHref, localSections = false } = {}) {
   const [activeNav, setActiveNav]   = useState('');
   const [menuOpen, setMenuOpen]     = useState(false);
   const [user, setUser]             = useState(null);
@@ -99,6 +99,11 @@ export default function Nav({ links = NAV_LINKS, ctaText, ctaHref = '#kits', wor
       ? <button type="button" className="nav-link-action" onClick={() => { onNavigate?.(); target(); }}>{label}</button>
       : <a href={resolve(target)} className={activeNav === target.slice(1) ? 'active-link' : ''} onClick={onNavigate}>{label}</a>;
     return <li key={label}>{control}</li>;
+  }
+
+  function navCta(className, onNavigate) {
+    if (!ctaAction) return <a href={resolve(ctaHref)} className={className} onClick={onNavigate}>{ctaLabel}</a>;
+    return <button type="button" className={`${className} nav-link-action`} onClick={() => { onNavigate?.(); ctaAction(); }}>{ctaLabel}</button>;
   }
 
   // lock body scroll when menu open
@@ -164,7 +169,7 @@ export default function Nav({ links = NAV_LINKS, ctaText, ctaHref = '#kits', wor
               <span>Account</span>
             )}
           </a>
-          <a href={resolve(ctaHref)} className="nav-cta">{ctaLabel}</a>
+          {navCta('nav-cta')}
         </div>
 
         {/* hamburger */}
@@ -180,7 +185,7 @@ export default function Nav({ links = NAV_LINKS, ctaText, ctaHref = '#kits', wor
       </nav>
 
       {/* mobile drawer */}
-      <div id="nav-mobile-menu" className={`nav-drawer${menuOpen ? ' open' : ''}`} inert={!menuOpen}>
+      <div id="nav-mobile-menu" className={`nav-drawer${menuOpen ? ' open' : ''}`} inert={!menuOpen} aria-hidden={!menuOpen}>
         <ul className="nav-drawer-links">
           {links.map((link) => navItem(link, close))}
         </ul>
@@ -194,7 +199,7 @@ export default function Nav({ links = NAV_LINKS, ctaText, ctaHref = '#kits', wor
             {user ? (user.user_metadata?.first_name || user.email?.split('@')[0]) : 'Account'}
             {user && <div className="nav-dot" />}
           </a>
-          <a href={resolve(ctaHref)} className="nav-drawer-cta" onClick={close}>{ctaLabel}</a>
+          {navCta('nav-drawer-cta', close)}
         </div>
       </div>
     </>

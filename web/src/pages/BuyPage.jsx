@@ -871,7 +871,7 @@ export default function BuyPage() {
     if (claimedWelcomeEmail) setForm(current => current.email ? current : { ...current, email: claimedWelcomeEmail });
   }, [claimedWelcomeEmail]);
   useEffect(() => metaPromo.setCheckoutGuard({
-    suppressed: step !== 'details' || checkoutBusy || quantityEditorOpen || kitPickerOpen || iabGate,
+    suppressed: step !== 'details' || checkoutBusy || quantityEditorOpen || ((kitPickerOpen || iabGate) && !metaPromo.welcome),
     beforeApply: async () => {
       if (step !== 'details' || loading || expressBusy) throw Error('Finish your current checkout step before changing your offer.');
       assertReservationEditable('express', expressAttempt.current);
@@ -881,7 +881,7 @@ export default function BuyPage() {
       finally { setLoading(false); }
     },
     onApplied: email => setForm(current => ({...current,email})),
-  }), [metaPromo.setCheckoutGuard, step, checkoutBusy, quantityEditorOpen, kitPickerOpen, iabGate]); // eslint-disable-line react-hooks/exhaustive-deps
+  }), [metaPromo.setCheckoutGuard, metaPromo.welcome, step, checkoutBusy, quantityEditorOpen, kitPickerOpen, iabGate]); // eslint-disable-line react-hooks/exhaustive-deps
   const alternativeKit = KITS.find(kit => kit.id !== selectedKit && !kit.comingSoon && !kit.hidden && inventory?.[kit.id]?.available === true);
 
   useEffect(() => {
@@ -1467,13 +1467,13 @@ export default function BuyPage() {
                   warm arrivals get it below the details form. */}
               {step === 'details' && kitPickerOpen && <details className="by-more"><summary>See how the ritual works</summary><MittDemo /></details>}
 
-              {step === 'details' && metaPromo.welcome && metaPromo.eligible && !promo && !pendingRecovery && !quantityEditorOpen && !kitPickerOpen && !iabGate && (
+              {step === 'details' && metaPromo.welcome && metaPromo.eligible && !promo && !pendingRecovery && !quantityEditorOpen && (
                 <div className="meta-promo-inline">
                   <strong>Your SOLUM welcome.</strong>
                   <p>10% off your first order.</p>
                   <div className="meta-promo-checkout-actions">
-                    <button type="button" disabled={checkoutBusy} onClick={() => metaPromo.reopen({kit:selectedKit,email:form.email})}>Claim my welcome offer</button>
-                    <button type="button" disabled={checkoutBusy} onClick={() => metaPromo.reopen({kit:selectedKit,email:form.email,useCode:true})}>Have a code?</button>
+                    <button type="button" disabled={checkoutBusy} onClick={() => metaPromo.reopen({kit:kitPickerOpen?undefined:selectedKit,email:form.email})}>Claim my welcome offer</button>
+                    <button type="button" disabled={checkoutBusy} onClick={() => metaPromo.reopen({kit:kitPickerOpen?undefined:selectedKit,email:form.email,useCode:true})}>Have a code?</button>
                   </div>
                 </div>
               )}

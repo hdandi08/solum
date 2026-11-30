@@ -211,6 +211,7 @@
 .guided-survey-alternatives { display: flex; flex-wrap: wrap; gap: 0 16px; }
 
 .guided-benefit-options { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0; }
+.guided-recommendation-heading { margin-top: 24px; }
 .guided-benefit > figure { align-self: start; border: 1px solid var(--guided-edge); }
 .guided-benefit img { max-height: 410px; object-fit: cover; }
 .guided-product-links { display: flex; flex-wrap: wrap; gap: 7px; list-style: none; margin: 9px 0; }

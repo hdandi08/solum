@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import AwardProof from '../components/AwardProof.jsx';
 import Nav from '../components/Nav.jsx';
-import {useMetaPromo} from '../components/metaPromo/metaPromoContext.js';
+import WelcomeOffer from '../components/metaPromo/WelcomeOffer.jsx';
 import ProductPhotoSwitcher from '../components/ProductPhotoSwitcher.jsx';
 import { TruckIcon } from '../components/TrustBar.jsx';
 import { AGE_RANGES, ARGAN_QUOTE, BARRIER_ALTERNATIVES, BENEFITS, INTENT_LABELS, INTENT_QUESTION, KIT_SUMMARIES, SURVEY } from '../data/guidedShower.js';
@@ -100,22 +100,6 @@ function ShowerBenefits() {
       </div>
     </dl>
   );
-}
-
-function WelcomeOffer({ kit }) {
-  const { welcome, eligible, promo, reopen } = useMetaPromo();
-  if (welcome && eligible) {
-    return (
-      <p className="guided-preview-offer">
-        <strong>Your SOLUM welcome.</strong>{' '}
-        {promo?.valid ? 'Your 10% welcome saving will apply at checkout.' : (
-          <button className="guided-text" type="button" onClick={() => reopen({kit})}>Claim 10% off your first order</button>
-        )}
-      </p>
-    );
-  }
-  if (welcome || !import.meta.env.DEV) return null;
-  return <p className="guided-preview-offer"><strong>Your SOLUM welcome.</strong> Enjoy 10% off your first order. <small>Offer preview</small></p>;
 }
 
 function KitPhoto({ kit, hero = false }) {
@@ -219,7 +203,7 @@ function KitDetails({ kit, gift, headingRef, href, onShop }) {
         <p>{KIT_SUMMARIES[kit.id]}</p>
         <p className="guided-note">One-time purchase · {kit.productNums.length} products and tools · QR guide included</p>
         <a className="guided-primary" href={buyHref} onClick={(event) => onShop(event, buyHref)}>Shop {kit.name} · £{kit.firstBoxPrice}</a>
-        <WelcomeOffer kit={kit.id} />
+        <WelcomeOffer guided kit={kit.id} />
       </div>
       <div className="guided-split">
         <div>
@@ -295,7 +279,7 @@ export default function GuidedShowerPage() {
     }
     setIntent(value);
     tracking.answered('intent', [value]);
-    go('problems');
+    go(value === 'gift' ? 'kits' : 'problems');
   }
 
   function submitAnswers(selected, alternative = false) {
@@ -342,7 +326,7 @@ export default function GuidedShowerPage() {
 
   return (
     <div className="guided-page">
-      <Nav links={nav} ctaText="Shop kits" ctaHref={href('/buy')} wordmarkHref={href('/')} />
+      <Nav links={nav} ctaText="Choose your kit" ctaAction={() => { if (screen !== 'kits') go('kits'); }} wordmarkHref={href('/')} />
       <main className="guided-main" data-track="guided-shower">
         {screen !== 'intro' && <EsquireAward />}
         <div className="guided-controls">
@@ -370,7 +354,7 @@ export default function GuidedShowerPage() {
                     <button className="guided-primary" type="button" onClick={() => { tracking.started(); go('intent'); }}>Find the right kit</button>
                     <button className="guided-secondary" type="button" onClick={() => go('kits')}>Compare kits</button>
                   </div>
-                  <WelcomeOffer />
+                  <WelcomeOffer guided />
                 </div>
                 <KitPhoto kit={ritual} hero />
               </div>
@@ -435,7 +419,13 @@ export default function GuidedShowerPage() {
           )}
           {screen === 'benefits' && (
             <>
-              <h1 ref={headingRef} tabIndex={-1}>How SOLUM helps</h1>
+              <h1 ref={headingRef} tabIndex={-1}>We recommend RITUAL</h1>
+              <p>Our award-winning kit gives you the full daily routine and weekly reset, finished with argan oil.</p>
+              <div className="guided-actions">
+                <button className="guided-primary" type="button" onClick={() => viewKit(ritual)}>View recommended RITUAL kit</button>
+                <button className="guided-secondary" type="button" onClick={() => go('kits')}>Compare kits</button>
+              </div>
+              <h2 className="guided-recommendation-heading">How SOLUM helps</h2>
               <div className="guided-benefit-options" role="group" aria-label="Shower benefits">
                 {Object.entries(BENEFITS).map(([key, item]) => (
                   <button className="guided-option" type="button" key={key} aria-pressed={benefit === item} onClick={() => setActiveBenefit(key)}>
@@ -453,7 +443,6 @@ export default function GuidedShowerPage() {
                 </div>
               </div>
               <div className="guided-actions">
-                <button className="guided-primary" type="button" onClick={() => go('kits')}>See the kits</button>
                 <button className="guided-text" type="button" onClick={openWhy}>Why SOLUM</button>
               </div>
               <FilmDisclosure type="ritual" />
@@ -461,17 +450,18 @@ export default function GuidedShowerPage() {
           )}
           {screen === 'kits' && (
             <>
-              <h1 ref={headingRef} tabIndex={-1}>{gift ? 'Compare the gift kits' : 'Compare the shower kits'}</h1>
+              <h1 ref={headingRef} tabIndex={-1}>{gift ? 'Find their shower kit' : 'Compare the shower kits'}</h1>
               <p>Both kits include a guided daily shower and a spa-style weekly reset with Moroccan clay.</p>
-              <WelcomeOffer />
+              <WelcomeOffer guided />
               <div className="guided-kits">
-                {availableKits.map((item) => (
+                {[ritual, ground].map((item) => (
                   <article key={item.id}>
                     <KitPhoto kit={item} />
                     <div>
+                      <p className="guided-note">{item.id === 'ritual' ? 'Our recommendation' : 'The essentials'}</p>
                       <h2>{item.name} · £{item.firstBoxPrice}</h2>
                       <p>{KIT_SUMMARIES[item.id]}</p>
-                      <button className="guided-primary" type="button" onClick={() => viewKit(item)}>
+                      <button className={item.id === 'ritual' ? 'guided-primary' : 'guided-secondary'} type="button" onClick={() => viewKit(item)}>
                         View {item.name} kit
                       </button>
                     </div>

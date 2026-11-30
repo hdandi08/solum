@@ -6,6 +6,8 @@ import { PRODUCTS } from '../data/products.js';
 import { capture } from '../lib/analytics.js';
 import { trackAddToCart } from '../lib/addToCartTracker.js';
 import { markOfferReached } from '../lib/qualifiedVisitTracker.js';
+import WelcomeOffer from './metaPromo/WelcomeOffer.jsx';
+import { useMetaPromo } from './metaPromo/metaPromoContext.js';
 
 const CSS = `
 .kits-section{background:linear-gradient(180deg,#090b0f,var(--black));padding:clamp(48px,5vw,64px) 48px;border-top:1px solid var(--line);min-height:calc(100svh - 62px);display:flex;align-items:center;}
@@ -209,6 +211,11 @@ export default function KitComparison({
   checkoutParams = {},
 } = {}) {
   const navigate = useNavigate();
+  const { welcome } = useMetaPromo();
+  const kits = KITS.filter(k => !k.hidden);
+  if (welcome || import.meta.env.DEV) {
+    kits.sort((left, right) => Number(right.id === 'ritual') - Number(left.id === 'ritual'));
+  }
   const [openKits, setOpenKits] = useState(new Set());
   const toggle = (id) => setOpenKits(prev => {
     const next = new Set(prev);
@@ -236,9 +243,10 @@ export default function KitComparison({
             <h2>{title}</h2>
             <p>{description}</p>
             <p className="kits-scent"><strong>Signature fragrance: Cedarwood + Vetiver</strong><span>Warm. Woody. Earthy.</span></p>
+            <WelcomeOffer />
           </div>
           <div className="kits-grid reveal">
-            {KITS.filter(k => !k.hidden).map(kit => {
+            {kits.map(kit => {
               const products = PRODUCTS.filter(p => kit.productNums.includes(p.num));
               const buyHref = `/buy?${new URLSearchParams({ ...checkoutParams, kit: kit.id })}`;
               const isSovereign = kit.id === 'sovereign';
