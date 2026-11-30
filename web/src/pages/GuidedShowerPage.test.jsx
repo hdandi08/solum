@@ -12,11 +12,16 @@ it('leads with the award-winning kit and shows the open-box photo before the thr
   const heroCopy = html.indexOf('class="guided-hero-copy"');
   const esquire = html.indexOf('alt="Esquire"');
   const start = html.indexOf('Find the right kit');
+  const price = html.indexOf('Kits from £65', heroCopy);
   const kitPhoto = html.indexOf('alt="Inside the SOLUM RITUAL box');
   const seal = html.indexOf('alt="RITUAL: Best Grooming Kit winner');
   const why = html.indexOf('Why it works', heroCopy);
   const publications = html.indexOf('aria-label="In the press"');
   expect(heroCopy).toBeGreaterThan(-1);
+  expect(price).toBeGreaterThan(heroCopy);
+  expect(price).toBeLessThan(start);
+  expect(html).toContain('Compare kits</button>');
+  expect(html).toContain('Inside RITUAL · £85');
   expect(html.slice(heroCopy, start)).toContain('Shower every day and still don’t feel properly clean?');
   expect(why).toBeGreaterThan(kitPhoto);
   expect(why).toBeLessThan(publications);

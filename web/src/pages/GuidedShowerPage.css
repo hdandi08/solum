@@ -136,7 +136,9 @@
 .guided-why dt { margin-bottom: 4px; font-weight: 600; }
 .guided-why dd { color: var(--mist); }
 .guided-hero-copy .guided-purchase-perks { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--stone); font-size: 15px; }
-.guided-purchase-perks span + span { padding-left: 10px; border-left: 1px solid var(--guided-edge); }
+.guided-purchase-perks strong { color: var(--bone); font-weight: 600; }
+.guided-purchase-perks span { padding-left: 10px; border-left: 1px solid var(--guided-edge); }
+.guided-hero-copy .guided-preview-offer { color: var(--stone); font-size: 15px; }
 
 .guided-kit-photo > div { position: relative; border: 1px solid var(--guided-edge); }
 .guided-kit-photo > div > img,

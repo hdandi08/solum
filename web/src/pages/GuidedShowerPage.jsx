@@ -95,7 +95,7 @@ function KitPhoto({ kit, hero = false }) {
         />
         {kit.id === 'ritual' && <AwardProof sealOnly />}
       </div>
-      {hero && <figcaption>Inside RITUAL · Shower kits from £{ground.firstBoxPrice}</figcaption>}
+      {hero && <figcaption>Inside {kit.name} · £{kit.firstBoxPrice}</figcaption>}
     </figure>
   );
 }
@@ -275,14 +275,15 @@ export default function GuidedShowerPage() {
                   <h1 ref={headingRef} tabIndex={-1}>Shower every day and still don’t feel properly clean?</h1>
                   <p className="guided-proposition">An <strong>award-winning shower kit</strong> with a step-by-step guide from scalp to toe.</p>
                   <p className="guided-scent">Signature scent: <strong>Cedarwood + Vetiver</strong></p>
+                  <p className="guided-purchase-perks">
+                    <strong>Kits from £{ground.firstBoxPrice}</strong>
+                    <span>Free UK delivery</span>
+                  </p>
                   <div className="guided-actions">
                     <button className="guided-primary" type="button" onClick={() => { capture('shower_guide_started'); go('intent'); }}>Find the right kit</button>
-                    <button className="guided-secondary" type="button" onClick={() => go('kits')}>See the kits</button>
+                    <button className="guided-secondary" type="button" onClick={() => go('kits')}>Compare kits</button>
                   </div>
-                  <p className="guided-purchase-perks">
-                    <span>Free UK delivery</span>
-                    {import.meta.env.DEV && <span>10% off your first order</span>}
-                  </p>
+                  {import.meta.env.DEV && <p className="guided-preview-offer">10% off your first order</p>}
                 </div>
                 <KitPhoto kit={ritual} hero />
               </div>
