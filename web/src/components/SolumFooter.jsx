@@ -1,4 +1,5 @@
 import { useLocation } from 'react-router-dom';
+import { storefrontSectionHref } from '../lib/guidedLanding.js';
 
 const CSS = `
 footer.solum-footer{background:var(--black);border-top:1px solid var(--line);padding:56px 48px 32px;}
@@ -22,7 +23,7 @@ footer.solum-footer{background:var(--black);border-top:1px solid var(--line);pad
 
 export default function SolumFooter() {
   const { pathname } = useLocation();
-  const sectionHref = (id) => pathname === '/' || pathname === '/full' ? `#${id}` : `/#${id}`;
+  const sectionHref = (id) => pathname === '/' || pathname === '/full' ? `#${id}` : storefrontSectionHref(`#${id}`);
   return (
     <>
       <style>{CSS}</style>

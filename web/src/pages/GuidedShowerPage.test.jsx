@@ -56,12 +56,14 @@ it('leads with the award-winning kit and shows the open-box photo before the thr
 
 it('keeps the guided menu inside the journey and labels the full-site exit explicitly', () => {
   const html = renderToStaticMarkup(<MemoryRouter><GuidedShowerPage /></MemoryRouter>);
-  for (const label of ['Why SOLUM', 'Products', 'The Ritual', 'Awards &amp; Press']) {
+  for (const label of ['Why SOLUM', 'Products', 'The Ritual', 'Awards &amp; Press', 'Contact']) {
     expect(html).toContain(`class="nav-link-action">${label}</button>`);
   }
-  expect(html.match(/<a[^>]+href="\/full[^" ]*"[^>]*>[^<]*<\/a>/g)).toEqual([
-    '<a class="guided-text guided-browse" href="/full">Browse full site</a>',
-  ]);
+  expect([...html.matchAll(/<a[^>]+href="\/full[^" ]*"[^>]*>([^<]*)<\/a>/g)].map((match) => match[1])).toEqual(['Browse full site', 'Full site']);
+  const footer = html.match(/<footer[^>]*>.*?<\/footer>/s)?.[0];
+  expect(footer).toMatch(/<button[^>]*>Contact<\/button>/);
+  expect(footer).toContain('href="/terms#s6"');
+  expect(footer).toContain('href="/privacy"');
 });
 
 it('uses the guided hero on the full storefront with a link to its kit cards', () => {

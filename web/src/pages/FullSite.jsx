@@ -24,22 +24,14 @@ import ABDevPanel from '../components/ABDevPanel.jsx';
 import FounderChat from '../components/FounderChat.jsx';
 import StickyKitBar from '../components/StickyKitBar.jsx';
 import { trackGoal, useVariant } from '../hooks/useVariant.js';
+import useStorefrontScroll from '../hooks/useStorefrontScroll.js';
 import './GuidedShowerPage.css';
 
 const IS_FIRST_BATCH = import.meta.env.VITE_SITE_MODE === 'first_batch';
 
 export default function FullSite() {
   const ctaVariant = useVariant('hero-cta-copy');
-
-  useEffect(() => {
-    const hash = window.location.hash;
-    if (hash) {
-      const el = document.querySelector(hash);
-      if (el) {
-        setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
-      }
-    }
-  }, []);
+  useStorefrontScroll();
 
   // Scroll depth — fires once per milestone per visit
   useEffect(() => {
@@ -95,7 +87,7 @@ export default function FullSite() {
 
   return (
     <>
-      <Nav />
+      <Nav clientNavigation />
       <section id="home" className="guided-page full-site-hero">
         <div className="guided-main guided-screen">
           <ShowerHero>

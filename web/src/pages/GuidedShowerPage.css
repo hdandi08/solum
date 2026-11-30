@@ -93,6 +93,10 @@
 
 .guided-controls { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
 .guided-browse { margin-left: auto; }
+.guided-footer { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 24px; border-top: 1px solid var(--guided-edge); font-size: 15px; }
+.guided-screen-contact .contact-body { max-width: 700px; margin: 16px 0 0; padding: 0; }
+.guided-screen-contact .contact-card { padding: 18px; }
+.guided-screen-contact .contact-card-note { margin: 0; }
 
 .guided-screen { padding-top: clamp(4px, 2vh, 20px); }
 .guided-screen-intent,

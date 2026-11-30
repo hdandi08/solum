@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useVariant } from '../hooks/useVariant';
+import { storefrontSectionHref } from '../lib/guidedLanding.js';
 import SolumWordmark from './SolumWordmark';
 
 const CTA_COPY = { control: 'Choose Your Kit', ritual: 'Build Your Ritual' };
@@ -82,27 +83,34 @@ const NAV_LINKS = [
   ['/contact',      'Contact'],
 ];
 
-export default function Nav({ links = NAV_LINKS, ctaText, ctaHref = '#kits', ctaAction, wordmarkHref, onWordmarkClick, localSections = false } = {}) {
+export default function Nav({ links = NAV_LINKS, ctaText, ctaHref = '#kits', ctaAction, wordmarkHref, onWordmarkClick, localSections = false, clientNavigation = false } = {}) {
   const [activeNav, setActiveNav]   = useState('');
   const [menuOpen, setMenuOpen]     = useState(false);
   const [user, setUser]             = useState(null);
-  const { pathname }                = useLocation();
+  const { pathname, search }        = useLocation();
   const ctaVariant                  = useVariant('hero-cta-copy');
   const ctaLabel                    = ctaText ?? CTA_COPY[ctaVariant] ?? CTA_COPY.control;
   const onHomePage                  = localSections || pathname === '/full' || pathname === '/';
 
-  const resolve = (href) => href.startsWith('#') && !onHomePage ? `/${href}` : href;
+  const resolve = (href) => href.startsWith('#') && !onHomePage ? storefrontSectionHref(href) : href;
   const close   = ()     => setMenuOpen(false);
+
+  function navLink(target, label, className, onClick) {
+    const href = resolve(target);
+    if (!clientNavigation) return <a href={href} className={className} onClick={onClick}>{label}</a>;
+    const to = href.startsWith('#') ? { search, hash: href } : href;
+    return <Link to={to} className={className} onClick={onClick}>{label}</Link>;
+  }
 
   function navItem([target, label], onNavigate) {
     const control = typeof target === 'function'
       ? <button type="button" className="nav-link-action" onClick={() => { onNavigate?.(); target(); }}>{label}</button>
-      : <a href={resolve(target)} className={activeNav === target.slice(1) ? 'active-link' : ''} onClick={onNavigate}>{label}</a>;
+      : navLink(target, label, activeNav === target.slice(1) ? 'active-link' : '', onNavigate);
     return <li key={label}>{control}</li>;
   }
 
   function navCta(className, onNavigate) {
-    if (!ctaAction) return <a href={resolve(ctaHref)} className={className} onClick={onNavigate}>{ctaLabel}</a>;
+    if (!ctaAction) return navLink(ctaHref, ctaLabel, className, onNavigate);
     return <button type="button" className={`${className} nav-link-action`} onClick={() => { onNavigate?.(); ctaAction(); }}>{ctaLabel}</button>;
   }
 

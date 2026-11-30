@@ -1,3 +1,4 @@
+import { storefrontSectionHref } from '../lib/guidedLanding.js';
 import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { PRODUCTS } from '../data/products.js';
@@ -117,7 +118,7 @@ export default function ProductPage() {
   // Return to wherever they came from; fall back to the homepage products grid on a direct landing.
   const goBack = () => {
     if (window.history.length > 1) navigate(-1);
-    else navigate('/#products');
+    else navigate(storefrontSectionHref('#products'));
   };
 
   useEffect(() => {

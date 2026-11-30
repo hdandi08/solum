@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { guidedLandingEnabled, guidedDestination } from './guidedLanding.js';
+import { guidedLandingEnabled, guidedDestination, storefrontSectionHref } from './guidedLanding.js';
 
 describe('the dev shower guide', () => {
   const dev = 'dev.d3pa095gzazg3c.amplifyapp.com';
-  it('opens as the dev homepage and preserves the full site and anchor links', () => {
+  it('uses separate paths for the guide and full-site sections in dev', () => {
     expect(guidedLandingEnabled({ hostname: dev, pathname: '/' })).toBe(true);
     expect(guidedLandingEnabled({ hostname: dev, pathname: '/full' })).toBe(false);
-    expect(guidedLandingEnabled({ hostname: dev, pathname: '/', hash: '#kits' })).toBe(false);
+    expect(guidedLandingEnabled({ hostname: dev, pathname: '/', hash: '#kits' })).toBe(true);
+    expect(storefrontSectionHref('#kits', dev)).toBe('/full#kits');
+    expect(storefrontSectionHref('#kits', 'www.bysolum.co.uk')).toBe('/#kits');
   });
 
   it('allows local development and keeps production on the full homepage', () => {

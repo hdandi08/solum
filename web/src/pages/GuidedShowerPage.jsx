@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import ShowerHero, { ExpertQuote, KitPhoto } from '../components/ShowerHero.jsx';
 import Nav from '../components/Nav.jsx';
+import ContactMethods from '../components/ContactMethods.jsx';
 import WelcomeOffer from '../components/metaPromo/WelcomeOffer.jsx';
 import GuidedWelcomeStep from '../components/metaPromo/GuidedWelcomeStep.jsx';
 import { useMetaPromo } from '../components/metaPromo/metaPromoContext.js';
@@ -19,6 +20,7 @@ import { kitOrder } from '../lib/kitOrder.js';
 import { jumpTop } from '../lib/scroll.js';
 import { createShowerGuideTracker } from '../lib/showerGuideTracking.js';
 import { markGuidedKitViewed } from '../lib/qualifiedVisitTracker.js';
+import useStorefrontScroll from '../hooks/useStorefrontScroll.js';
 import { ESQUIRE_AWARD_URL } from '../seo/metadata.js';
 import './GuidedShowerPage.css';
 
@@ -33,6 +35,7 @@ const publications = [
 const availableKits = KITS.filter((kit) => kit.id in KIT_SUMMARIES);
 const [ground, ritual] = availableKits;
 const productByNumber = Object.fromEntries(PRODUCTS.map((product) => [product.num, product]));
+const guideVisits = new Map();
 
 function EsquireAward() {
   return (
@@ -221,30 +224,47 @@ function KitDetails({ kit, gift, headingRef, href, onShop, onOpenRoutine }) {
 export default function GuidedShowerPage() {
   const { promo, welcome, welcomeAvailable } = useMetaPromo();
   const previewWelcome = import.meta.env.DEV && !welcome;
-  const { search } = useLocation();
+  const { key, pathname, search, state } = useLocation();
   const navigate = useNavigate();
   const href = (pathname, options) => guidedDestination(pathname, search, options);
   const [incomingKit] = useState(() => (welcome || previewWelcome)
     ? availableKits.find((item) => item.id === new URLSearchParams(search).get('welcome_kit'))
     : null);
-  const [screens, setScreens] = useState(() => incomingKit ? ['intro', 'kits', 'welcome'] : ['intro']);
-  const [intent, setIntent] = useState(() => incomingKit && new URLSearchParams(search).get('gift') === '1' ? 'gift' : null);
-  const [answers, setAnswers] = useState({ problems: [], outcomes: [] });
-  const [activeBenefit, setActiveBenefit] = useState(null);
-  const [ageRange, setAgeRange] = useState('');
-  const [kit, setKit] = useState(incomingKit);
-  const [tracking] = useState(() => createShowerGuideTracker(capture));
+  const entry = state?.showerGuide;
+  const visitKey = entry?.visitKey ?? key;
+  const [visit] = useState(() => guideVisits.get(visitKey) ?? {
+    tracking: createShowerGuideTracker(capture),
+    draft: {
+      intent: incomingKit && new URLSearchParams(search).get('gift') === '1' ? 'gift' : null,
+      answers: { problems: [], outcomes: [] },
+      activeBenefit: null,
+      ageRange: '',
+    },
+  });
+  const [draft, setDraft] = useState(visit.draft);
+  const { intent, answers, activeBenefit, ageRange } = draft;
+  const { tracking } = visit;
+  const depth = entry?.depth ?? 0;
+  const screen = entry?.screen ?? (incomingKit ? 'welcome' : 'intro');
+  const kit = availableKits.find(({ id }) => id === (entry?.kitId ?? incomingKit?.id));
   const headingRef = useRef(null);
   const pressRef = useRef(null);
-  const trackedIncomingKit = useRef(false);
-  const screen = screens.at(-1);
   const gift = intent === 'gift';
+  const canGoBack = depth > 0 || (incomingKit && screen !== 'intro');
+  const fullHref = href('/full');
   const nav = [
     [openWhy, 'Why SOLUM'],
     [() => go('products'), 'Products'],
     [() => go('routine'), 'The Ritual'],
     [openPress, 'Awards & Press'],
+    [() => go('contact'), 'Contact'],
   ];
+
+  useStorefrontScroll();
+
+  useLayoutEffect(() => {
+    guideVisits.set(visitKey, { draft, tracking });
+  }, [draft, tracking, visitKey]);
 
   useEffect(() => {
     tracking.viewed();
@@ -253,19 +273,27 @@ export default function GuidedShowerPage() {
   useEffect(() => {
     if (screen !== 'intro') {
       tracking.stepViewed(screen);
-      jumpTop();
       headingRef.current?.focus({ preventScroll: true });
     }
   }, [screen, tracking]);
 
-  function go(next) {
+  function updateDraft(changes) {
+    setDraft((current) => ({ ...current, ...changes }));
+  }
+
+  function go(next, item = kit) {
     if (next === screen) return;
     if (next === 'kits') tracking.compareOpened(screen);
-    setScreens((history) => [...history, next]);
+    navigate({ pathname, search }, { state: { showerGuide: { visitKey, screen: next, kitId: item?.id, depth: depth + 1 } } });
   }
 
   function goBack() {
-    setScreens((history) => history.slice(0, -1));
+    if (depth > 0) {
+      navigate(-1);
+      return;
+    }
+    const previous = screen === 'welcome' ? 'kits' : 'intro';
+    navigate({ pathname, search }, { replace: true, state: { showerGuide: { visitKey, screen: previous, kitId: kit?.id, depth: 0 } } });
   }
 
   function openWhy() {
@@ -280,30 +308,25 @@ export default function GuidedShowerPage() {
   function openIntro(event) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    go('intro');
-    jumpTop();
+    if (screen === 'intro') jumpTop();
+    else go('intro');
   }
 
   function chooseIntent(value) {
-    if (value !== intent) {
-      setAnswers({ problems: [], outcomes: [] });
-      setActiveBenefit(null);
-    }
-    setIntent(value);
+    if (value !== intent) updateDraft({ intent: value, answers: { problems: [], outcomes: [] }, activeBenefit: null });
     tracking.answered('intent', [value]);
     go(value === 'gift' ? 'kits' : 'problems');
   }
 
   function submitAnswers(selected, alternative = false) {
-    setAnswers({ ...answers, [screen]: alternative ? [] : selected });
-    setActiveBenefit(null);
+    updateDraft({ answers: { ...answers, [screen]: alternative ? [] : selected }, activeBenefit: null });
     tracking.answered(screen, selected);
     go(screen === 'problems' ? 'outcomes' : 'age');
   }
 
   function chooseAgeRange(value) {
     if (value !== ageRange) {
-      setAgeRange(value);
+      updateDraft({ ageRange: value });
       tracking.ageRangeSelected(value);
     }
     go('benefits');
@@ -313,16 +336,15 @@ export default function GuidedShowerPage() {
     tracking.exited(screen, destination);
   }
 
-  function trackKitViewed(item) {
+  const trackKitViewed = useCallback((item) => {
     markGuidedKitViewed();
     if (!tracking.kitViewed(item.id)) return;
     fbViewContent(item.id, item.firstBoxPrice);
     ttqViewContent(item.id, item.name, item.firstBoxPrice);
-  }
+  }, [tracking]);
 
   function viewKit(item) {
-    setKit(item);
-    go('kit');
+    go('kit', item);
     trackKitViewed(item);
   }
 
@@ -342,18 +364,15 @@ export default function GuidedShowerPage() {
     }
     if (!promo?.valid && (welcomeAvailable || previewWelcome)) {
       event.preventDefault();
-      setKit(item);
       trackKitViewed(item);
-      go('welcome');
+      go('welcome', item);
       return;
     }
     shopKit(event, destination, item);
   }
 
   useEffect(() => {
-    if (!incomingKit || trackedIncomingKit.current) return;
-    trackedIncomingKit.current = true;
-    trackKitViewed(incomingKit);
+    if (incomingKit) trackKitViewed(incomingKit);
   }, [incomingKit, trackKitViewed]);
 
   const matchedBenefits = [
@@ -368,8 +387,8 @@ export default function GuidedShowerPage() {
       <main className="guided-main" data-track="guided-shower">
         {screen !== 'intro' && <EsquireAward />}
         <div className="guided-controls">
-          {screens.length > 1 && <button className="guided-text" type="button" onClick={goBack}>‹ Back</button>}
-          <a className="guided-text guided-browse" href={href('/full')} onClick={() => trackExit('full')}>Browse full site</a>
+          {canGoBack && <button className="guided-text" type="button" onClick={goBack}>‹ Back</button>}
+          <Link className="guided-text guided-browse" to={fullHref} onClick={() => trackExit('full')}>Browse full site</Link>
         </div>
         <div className={`guided-screen guided-screen-${screen}`}>
           {screen === 'intro' && (
@@ -418,6 +437,16 @@ export default function GuidedShowerPage() {
               <FilmDisclosure type="ritual" />
             </>
           )}
+          {screen === 'contact' && (
+            <>
+              <h1 ref={headingRef} tabIndex={-1}>Contact SOLUM</h1>
+              <p>Questions about kits, delivery or your order? We usually reply within one working day.</p>
+              <ContactMethods />
+              <div className="guided-actions">
+                <button className="guided-primary" type="button" onClick={goBack}>Back to the guide</button>
+              </div>
+            </>
+          )}
           {screen === 'intent' && (
             <>
               <p className="guided-step">Step 1 of 4 · About 30 seconds to find your kit</p>
@@ -435,7 +464,7 @@ export default function GuidedShowerPage() {
           {SURVEY[screen] && (
             <SurveyQuestion
               question={SURVEY[screen]} headingRef={headingRef} gift={gift} selected={answers[screen]}
-              onChange={(selected) => setAnswers({ ...answers, [screen]: selected })}
+              onChange={(selected) => updateDraft({ answers: { ...answers, [screen]: selected } })}
               onNext={submitAnswers}
               alternatives={screen === 'problems' ? BARRIER_ALTERNATIVES[intent] : undefined}
               onAlternative={(id) => submitAnswers([id], true)}
@@ -464,7 +493,7 @@ export default function GuidedShowerPage() {
               <h2 className="guided-recommendation-heading">How SOLUM helps</h2>
               <div className="guided-benefit-options" role="group" aria-label="Shower benefits">
                 {Object.entries(BENEFITS).map(([key, item]) => (
-                  <button className="guided-option" type="button" key={key} aria-pressed={benefit === item} onClick={() => setActiveBenefit(key)}>
+                  <button className="guided-option" type="button" key={key} aria-pressed={benefit === item} onClick={() => updateDraft({ activeBenefit: key })}>
                     {item.label}
                   </button>
                 ))}
@@ -529,6 +558,12 @@ export default function GuidedShowerPage() {
           )}
         </div>
         <PressStrip pressRef={pressRef} />
+        <footer className="guided-footer" role="contentinfo" aria-label="SOLUM support">
+          <button className="guided-text" type="button" onClick={() => go('contact')}>Contact</button>
+          <Link className="guided-text" to={href('/terms', { hash: '#s6' })}>Delivery &amp; returns</Link>
+          <Link className="guided-text" to={href('/privacy')}>Privacy</Link>
+          <Link className="guided-text" to={fullHref} onClick={() => trackExit('full')}>Full site</Link>
+        </footer>
       </main>
     </div>
   );

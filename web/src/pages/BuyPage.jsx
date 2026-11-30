@@ -1,3 +1,4 @@
+import { storefrontSectionHref } from '../lib/guidedLanding.js';
 import {useMetaPromo} from '../components/metaPromo/metaPromoContext.js';
 import {MetaPromoSummary,PromoAvailability} from '../components/metaPromo/MetaPromoProvider.jsx';
 import PromoCode from '../components/metaPromo/PromoCode.jsx';
@@ -1318,7 +1319,7 @@ export default function BuyPage() {
             <div className="co-left">
               <BuyMobileHeader {...headerProps} />
               {!isDirectLanding && (
-                <a className="co-back-btn" href="/#kits" style={{ marginTop: 0, marginBottom: 20 }}>
+                <a className="co-back-btn" href={storefrontSectionHref('#kits')} style={{ marginTop: 0, marginBottom: 20 }}>
                   ← Back to kits
                 </a>
               )}
@@ -1356,7 +1357,7 @@ export default function BuyPage() {
             suppressed={step === 'details' && iabGate}
           />
           {!isDirectLanding && (
-            <a className="co-back-btn" href="/#kits" style={{ marginTop: 0, marginBottom: 20 }}>
+            <a className="co-back-btn" href={storefrontSectionHref('#kits')} style={{ marginTop: 0, marginBottom: 20 }}>
               ← Back to kits
             </a>
           )}

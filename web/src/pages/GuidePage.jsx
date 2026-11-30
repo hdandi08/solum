@@ -1,3 +1,4 @@
+import useStorefrontScroll from '../hooks/useStorefrontScroll.js';
 import { Link } from 'react-router-dom';
 import Nav from '../components/Nav';
 import SolumFooter from '../components/SolumFooter';
@@ -149,6 +150,7 @@ const CSS = `
 `;
 
 export default function GuidePage() {
+  useStorefrontScroll();
   const [pillar, ...rest] = ARTICLES;
 
   return (

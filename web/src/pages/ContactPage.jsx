@@ -2,10 +2,7 @@ import { useEffect } from 'react';
 import Nav from '../components/Nav';
 import SolumFooter from '../components/SolumFooter';
 import { jumpTop } from '../lib/scroll.js';
-import { capture } from '../lib/analytics.js';
-
-const PHONE = '0333 050 2313';
-const EMAIL = 'contact@bysolum.com';
+import ContactMethods from '../components/ContactMethods.jsx';
 
 const CSS = `
 .contact-page { background: var(--black); min-height: 100vh; padding-top: 64px; }
@@ -13,19 +10,12 @@ const CSS = `
 .contact-hero-eyebrow { font-size: 11px; letter-spacing: 5px; text-transform: uppercase; color: var(--blit); font-weight: 600; margin-bottom: 16px; display: block; }
 .contact-hero-title { font-family: 'Bebas Neue', sans-serif; font-size: clamp(40px, 6vw, 72px); letter-spacing: .04em; color: var(--bone); line-height: 1; margin-bottom: 16px; }
 .contact-hero-sub { font-size: 16px; font-weight: 300; color: var(--mist); line-height: 1.7; max-width: 560px; }
-.contact-body { max-width: 1000px; margin: 0 auto; padding: 48px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
-.contact-card { background: var(--char); padding: 36px 32px; display: flex; flex-direction: column; gap: 10px; }
-.contact-card-label { font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: var(--stone); font-weight: 600; }
-.contact-card-value { font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: .05em; color: var(--bone); line-height: 1.1; text-decoration: none; }
-a.contact-card-value:hover { color: var(--blit); }
-.contact-card-note { font-size: 14px; font-weight: 300; color: var(--mist); line-height: 1.6; }
 .contact-meta { max-width: 1000px; margin: 0 auto; padding: 0 48px 72px; }
 .contact-meta-block { border: 1px solid var(--line); padding: 24px 28px; margin-top: 24px; }
 .contact-meta-title { font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: var(--stone); font-weight: 600; margin-bottom: 10px; }
 .contact-meta-text { font-size: 14px; font-weight: 300; color: var(--mist); line-height: 1.7; }
 @media (max-width: 700px) {
   .contact-hero { padding: 48px 24px 36px; }
-  .contact-body { padding: 24px; grid-template-columns: 1fr; }
   .contact-meta { padding: 0 24px 56px; }
 }
 `;
@@ -47,55 +37,7 @@ export default function ContactPage() {
           </p>
         </div>
 
-        <div className="contact-body">
-          <div className="contact-card">
-            <span className="contact-card-label">Email</span>
-            <a
-              className="contact-card-value"
-              href={`mailto:${EMAIL}`}
-              onClick={() => capture('contact_email_clicked')}
-            >
-              {EMAIL}
-            </a>
-            <p className="contact-card-note">
-              Orders, delivery, returns, product questions. Include your order
-              number if you have one.
-            </p>
-          </div>
-
-          {PHONE ? (
-            <div className="contact-card">
-              <span className="contact-card-label">Phone</span>
-              <a
-                className="contact-card-value"
-                href={`tel:${PHONE.replace(/\s/g, '')}`}
-                onClick={() => capture('contact_phone_clicked')}
-              >
-                {PHONE}
-              </a>
-              <p className="contact-card-note">
-                Monday to Friday, 9am to 5pm UK time. If we miss you, leave a
-                message and we call back.
-              </p>
-            </div>
-          ) : (
-            <div className="contact-card">
-              <span className="contact-card-label">Instagram</span>
-              <a
-                className="contact-card-value"
-                href="https://instagram.com/bysolum.body"
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => capture('contact_instagram_clicked')}
-              >
-                @bysolum.body
-              </a>
-              <p className="contact-card-note">
-                DMs open. Quick questions about the ritual land fastest here.
-              </p>
-            </div>
-          )}
-        </div>
+        <ContactMethods />
 
         <div className="contact-meta">
           <div className="contact-meta-block">

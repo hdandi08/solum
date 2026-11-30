@@ -4,10 +4,14 @@ const CAMPAIGN_PARAMS = [
   'fbclid', 'ttclid', 'gclid', 'wbraid', 'gbraid', 'awc', 'ref',
 ];
 
-export function guidedLandingEnabled({ hostname, pathname, hash }, localDevelopment = import.meta.env.DEV) {
-  if (pathname !== '/' || hash) return false;
+export function guidedLandingEnabled({ hostname, pathname }, localDevelopment = import.meta.env.DEV) {
+  if (pathname !== '/') return false;
   const environment = guidedEnvironment(hostname);
   return environment === 'dev' || (localDevelopment && environment === 'local');
+}
+
+export function storefrontSectionHref(hash, hostname = globalThis.window?.location.hostname) {
+  return `${guidedLandingEnabled({ hostname, pathname: '/' }) ? '/full' : '/'}${hash}`;
 }
 
 export function guidedEnvironment(hostname) {

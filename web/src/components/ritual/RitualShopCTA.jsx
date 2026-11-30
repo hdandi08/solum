@@ -1,3 +1,4 @@
+import { storefrontSectionHref } from '../../lib/guidedLanding.js';
 const CSS = `
 .rp-cta{background:var(--char);border-top:1px solid var(--lineb);padding:56px 48px;}
 .rp-cta-inner{max-width:1400px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:32px;flex-wrap:wrap;}
@@ -18,7 +19,7 @@ export default function RitualShopCTA() {
             <div className="rp-cta-title">Get the ritual.</div>
             <div className="rp-cta-sub">Every product above ships together in the RITUAL kit.</div>
           </div>
-          <a href="/#kits" className="rp-cta-btn">Shop the kit</a>
+          <a href={storefrontSectionHref('#kits')} className="rp-cta-btn">Shop the kit</a>
         </div>
       </div>
     </>

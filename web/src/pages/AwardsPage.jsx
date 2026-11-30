@@ -1,3 +1,4 @@
+import useStorefrontScroll from '../hooks/useStorefrontScroll.js';
 import Nav from '../components/Nav.jsx';
 import SolumFooter from '../components/SolumFooter.jsx';
 import PressSection from '../components/PressSection.jsx';
@@ -14,6 +15,7 @@ const CSS = `
 `;
 
 export default function AwardsPage() {
+  useStorefrontScroll();
   return (
     <>
       <style>{CSS}</style>

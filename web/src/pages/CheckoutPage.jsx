@@ -1,3 +1,4 @@
+import { storefrontSectionHref } from '../lib/guidedLanding.js';
 import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { loadStripe } from '@stripe/stripe-js';
@@ -378,7 +379,7 @@ export default function CheckoutPage() {
   }, [kit?.id]); // eslint-disable-line
 
   if (!kit || kit.comingSoon) {
-    navigate('/#kits');
+    navigate(storefrontSectionHref('#kits'));
     return null;
   }
 
@@ -699,7 +700,7 @@ export default function CheckoutPage() {
 
       <div className="co-page">
         <div className="co-left">
-          <a className="co-back" href="/#kits">← Choose a different kit</a>
+          <a className="co-back" href={storefrontSectionHref('#kits')}>← Choose a different kit</a>
           <div className="co-eyebrow">{kit.name} · £{kit.firstBoxPrice} first box</div>
 
           {inventoryAvailable !== false && <>

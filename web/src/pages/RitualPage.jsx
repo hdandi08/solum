@@ -1,3 +1,4 @@
+import useStorefrontScroll from '../hooks/useStorefrontScroll.js';
 import Nav from '../components/Nav';
 import SolumFooter from '../components/SolumFooter';
 import RitualVideoSelector from '../components/ritual/RitualVideoSelector';
@@ -27,6 +28,7 @@ const CSS = `
 `;
 
 export default function RitualPage() {
+  useStorefrontScroll();
   return (
     <>
       <style>{CSS}</style>

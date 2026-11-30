@@ -46,6 +46,7 @@ const AwardsPage = lazy(routeLoaders.awards);
 
 // Auth pages that handle their own session callbacks — do not redirect these.
 const AUTH_DESTINATIONS = ['/account'];
+const LEGACY_STOREFRONT_HASHES = new Set(['#home', '#what', '#kits', '#products', '#ritual', '#origins', '#subscription']);
 
 // Shown while a lazy route chunk downloads. Direct ad landings on /buy used
 // to sit on a blank screen here (fallback was null) — now they see the brand.
@@ -117,8 +118,9 @@ class GuidedLandingBoundary extends Component {
 }
 
 function HomeLanding() {
-  const { pathname, hash } = useLocation();
-  if (!guidedLandingEnabled({ pathname, hash, hostname: window.location.hostname })) return <FullSite />;
+  const { pathname, search, hash } = useLocation();
+  if (!guidedLandingEnabled({ pathname, hostname: window.location.hostname })) return <FullSite />;
+  if (LEGACY_STOREFRONT_HASHES.has(hash)) return <Navigate to={{ pathname: '/full', search, hash }} replace />;
   return <GuidedLandingBoundary><GuidedShowerPage /></GuidedLandingBoundary>;
 }
 
