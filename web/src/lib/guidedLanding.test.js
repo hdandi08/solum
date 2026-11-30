@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest';
+import { guidedLandingEnabled, guidedDestination } from './guidedLanding.js';
+
+describe('the dev shower guide', () => {
+  const dev = 'dev.d3pa095gzazg3c.amplifyapp.com';
+  it('opens as the dev homepage and preserves the full site and anchor links', () => {
+    expect(guidedLandingEnabled({ hostname: dev, pathname: '/' })).toBe(true);
+    expect(guidedLandingEnabled({ hostname: dev, pathname: '/full' })).toBe(false);
+    expect(guidedLandingEnabled({ hostname: dev, pathname: '/', hash: '#kits' })).toBe(false);
+  });
+
+  it('allows local development and keeps production on the full homepage', () => {
+    expect(guidedLandingEnabled({ hostname: '127.0.0.1', pathname: '/' }, true)).toBe(true);
+    expect(guidedLandingEnabled({ hostname: '127.0.0.1', pathname: '/' }, false)).toBe(false);
+    expect(guidedLandingEnabled({ hostname: 'www.bysolum.co.uk', pathname: '/' }, true)).toBe(false);
+  });
+
+  it('preserves campaign attribution without inheriting order state or email', () => {
+    const search = '?utm_source=meta&fbclid=example&source=aw&kit=ground&items=ground&email=test@example.com';
+    expect(guidedDestination('/full', search, { hash: '#what' })).toBe('/full?utm_source=meta&fbclid=example&source=aw#what');
+    expect(guidedDestination('/buy', search, { kit: 'ritual' })).toBe('/buy?utm_source=meta&fbclid=example&source=aw&kit=ritual');
+  });
+});

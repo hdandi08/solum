@@ -80,7 +80,7 @@ const NAV_LINKS = [
   ['/contact',      'Contact'],
 ];
 
-export default function Nav({ links = NAV_LINKS, ctaText, localSections = false } = {}) {
+export default function Nav({ links = NAV_LINKS, ctaText, ctaHref = '#kits', wordmarkHref, localSections = false } = {}) {
   const [activeNav, setActiveNav]   = useState('');
   const [menuOpen, setMenuOpen]     = useState(false);
   const [user, setUser]             = useState(null);
@@ -132,7 +132,7 @@ export default function Nav({ links = NAV_LINKS, ctaText, localSections = false 
     <>
       <style>{CSS}</style>
       <nav>
-        <SolumWordmark href={resolve('#home')} onClick={close} />
+        <SolumWordmark href={wordmarkHref ?? resolve('#home')} onClick={close} />
 
         {/* desktop links */}
         <ul className="nav-links">
@@ -159,7 +159,7 @@ export default function Nav({ links = NAV_LINKS, ctaText, localSections = false 
               <span>Account</span>
             )}
           </a>
-          <a href={resolve('#kits')} className="nav-cta">{ctaLabel}</a>
+          <a href={resolve(ctaHref)} className="nav-cta">{ctaLabel}</a>
         </div>
 
         {/* hamburger */}
@@ -199,7 +199,7 @@ export default function Nav({ links = NAV_LINKS, ctaText, localSections = false 
             {user ? (user.user_metadata?.first_name || user.email?.split('@')[0]) : 'Account'}
             {user && <div className="nav-dot" />}
           </a>
-          <a href={resolve('#kits')} className="nav-drawer-cta" onClick={close}>{ctaLabel}</a>
+          <a href={resolve(ctaHref)} className="nav-drawer-cta" onClick={close}>{ctaLabel}</a>
         </div>
       </div>
     </>

@@ -1,6 +1,7 @@
 import { routeLoaders } from './lib/routeLoaders.js';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
-import { lazy, Suspense, useEffect } from 'react';
+import { Component, lazy, Suspense, useEffect } from 'react';
+import { guidedLandingEnabled } from './lib/guidedLanding.js';
 import { initQualifiedVisitTracker } from './lib/qualifiedVisitTracker';
 import { capture, getTikTokIds } from './lib/analytics';
 import { captureAwinAttribution } from './lib/awinAttribution';
@@ -15,10 +16,13 @@ import './styles/global.css';
 const loadHomePage = routeLoaders.home;
 const loadBuyPage = routeLoaders.buy;
 const FullSite = lazy(loadHomePage);
+const GuidedShowerPage = lazy(routeLoaders.guided);
 // Begin route and Stripe downloads together, before React renders the route.
 if (window.location.pathname === '/buy') {
   void loadBuyPage().catch(() => {});
   void import('./lib/stripe.js').catch(() => {});
+} else if (guidedLandingEnabled(window.location)) {
+  void routeLoaders.guided().catch(() => {});
 } else if (['/', '/full'].includes(window.location.pathname)) {
   void loadHomePage().catch(() => {});
 }
@@ -99,6 +103,25 @@ function AwinMasterTagGate() {
   return null
 }
 
+// If the guided route cannot load, the existing site stays available.
+class GuidedLandingBoundary extends Component {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed ? <FullSite /> : this.props.children;
+  }
+}
+
+function HomeLanding() {
+  const { pathname, hash } = useLocation();
+  if (!guidedLandingEnabled({ pathname, hash, hostname: window.location.hostname })) return <FullSite />;
+  return <GuidedLandingBoundary><GuidedShowerPage /></GuidedLandingBoundary>;
+}
+
 export default function App() {
   useEffect(() => { initQualifiedVisitTracker(); }, []);
 
@@ -142,7 +165,7 @@ export default function App() {
       <AuthRedirectGuard />
       <Suspense fallback={<RouteFallback />}>
         <Routes>
-          <Route path="/" element={<FullSite />} />
+          <Route path="/" element={<HomeLanding />} />
           <Route path="/full" element={<FullSite />} />
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/buy" element={<BuyPage />} />
