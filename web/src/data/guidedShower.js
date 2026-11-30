@@ -4,6 +4,10 @@ const back = '/products/03/use-1.webp';
 const lotion = '/products/07/still@600.webp';
 const clay = '/products/05/still@600.webp';
 
+export const INTENT_QUESTION = 'Who are you shopping for?';
+export const INTENT_LABELS = { self: 'For myself', gift: 'As a gift' };
+export const UNSURE_PROBLEMS_LABEL = 'I’m not sure about their routine';
+
 export const SURVEY = {
   problems: {
     step: 2,

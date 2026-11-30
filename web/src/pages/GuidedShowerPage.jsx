@@ -4,7 +4,7 @@ import AwardProof from '../components/AwardProof.jsx';
 import Nav from '../components/Nav.jsx';
 import ProductPhotoSwitcher from '../components/ProductPhotoSwitcher.jsx';
 import { TruckIcon } from '../components/TrustBar.jsx';
-import { ARGAN_QUOTE, BENEFITS, KIT_SUMMARIES, SURVEY } from '../data/guidedShower.js';
+import { ARGAN_QUOTE, BENEFITS, INTENT_LABELS, INTENT_QUESTION, KIT_SUMMARIES, SURVEY, UNSURE_PROBLEMS_LABEL } from '../data/guidedShower.js';
 import { KITS } from '../data/kits.js';
 import { PRESS } from '../data/press.js';
 import { PRODUCTS } from '../data/products.js';
@@ -12,6 +12,7 @@ import { RITUALS } from '../data/ritualVideo.js';
 import { capture } from '../lib/analytics.js';
 import { guidedDestination } from '../lib/guidedLanding.js';
 import { jumpTop } from '../lib/scroll.js';
+import { createShowerGuideTracker } from '../lib/showerGuideTracking.js';
 import { ESQUIRE_AWARD_URL } from '../seo/metadata.js';
 import './GuidedShowerPage.css';
 
@@ -145,7 +146,7 @@ function SurveyQuestion({ question, headingRef, gift, selected, onChange, onNext
         </button>
         <button className="guided-primary" type="button" disabled={!selected.length} onClick={() => onNext(selected)}>Continue</button>
       </div>
-      {gift && step === 2 && <button className="guided-text" type="button" onClick={onUnknown}>I’m not sure about their routine</button>}
+      {gift && step === 2 && <button className="guided-text" type="button" onClick={onUnknown}>{UNSURE_PROBLEMS_LABEL}</button>}
     </>
   );
 }
@@ -206,8 +207,8 @@ export default function GuidedShowerPage() {
   const [answers, setAnswers] = useState({ problems: [], outcomes: [] });
   const [activeBenefit, setActiveBenefit] = useState(null);
   const [kit, setKit] = useState(null);
+  const [tracking] = useState(() => createShowerGuideTracker(capture));
   const headingRef = useRef(null);
-  const viewed = useRef(false);
   const screen = screens.at(-1);
   const gift = intent === 'gift';
   const nav = [
@@ -216,19 +217,19 @@ export default function GuidedShowerPage() {
   ];
 
   useEffect(() => {
-    if (viewed.current) return;
-    viewed.current = true;
-    capture('shower_guide_viewed', { variant: 'guided' });
-  }, []);
+    tracking.viewed();
+  }, [tracking]);
 
   useEffect(() => {
     if (screen !== 'intro') {
+      tracking.stepViewed(screen);
       jumpTop();
       headingRef.current?.focus({ preventScroll: true });
     }
-  }, [screen]);
+  }, [screen, tracking]);
 
   function go(next) {
+    if (next === 'kits') tracking.compareOpened(screen);
     setScreens((history) => [...history, next]);
   }
 
@@ -238,19 +239,19 @@ export default function GuidedShowerPage() {
       setActiveBenefit(null);
     }
     setIntent(value);
-    capture('shower_guide_answered', { question: 'intent', intent: value });
+    tracking.answered('intent', [value]);
     go('problems');
   }
 
   function submitAnswers(selected, unsure = false) {
     setAnswers({ ...answers, [screen]: selected });
     setActiveBenefit(null);
-    capture('shower_guide_answered', { question: screen, intent, answers: selected, ...(unsure ? { unsure: true } : {}) });
+    tracking.answered(screen, selected, { unsure });
     go(screen === 'problems' ? 'outcomes' : 'benefits');
   }
 
   function trackExit(destination) {
-    capture('shower_guide_exit', { step: screen, intent, destination, ...(destination === 'buy' && kit ? { kit: kit.id } : {}) });
+    tracking.exited(screen, destination, destination === 'buy' ? kit?.id : undefined);
   }
 
   const matchedBenefits = [
@@ -274,7 +275,7 @@ export default function GuidedShowerPage() {
               <div className="guided-split guided-hero">
                 <div className="guided-hero-copy">
                   <h1 ref={headingRef} tabIndex={-1}>Shower every day and still don’t feel properly clean?</h1>
-                  <p className="guided-proposition">An <strong>award-winning shower kit</strong> that guides you from scalp to toe, so you step out clean and confident.</p>
+                  <p className="guided-proposition">An <strong>award-winning shower kit</strong> that makes a scalp-to-toe clean an easy daily habit.</p>
                   <p className="guided-scent">
                     <svg className="guided-detail-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true" focusable="false">
                       <path d="M4 20 19 5M8 16l.5-5.5M8 16l5.5-.5M12 12l.5-5.5M12 12l5.5-.5M16 8l.5-4M16 8l4-.5" />
@@ -286,7 +287,7 @@ export default function GuidedShowerPage() {
                     <span><TruckIcon className="guided-detail-icon" />Free UK delivery</span>
                   </p>
                   <div className="guided-actions">
-                    <button className="guided-primary" type="button" onClick={() => { capture('shower_guide_started'); go('intent'); }}>Find the right kit</button>
+                    <button className="guided-primary" type="button" onClick={() => { tracking.started(); go('intent'); }}>Find the right kit</button>
                     <button className="guided-secondary" type="button" onClick={() => go('kits')}>Compare kits</button>
                   </div>
                   {import.meta.env.DEV && <p className="guided-preview-offer">10% off your first order</p>}
@@ -307,13 +308,13 @@ export default function GuidedShowerPage() {
           {screen === 'intent' && (
             <>
               <p className="guided-step">Question 1 of 3</p>
-              <h1 ref={headingRef} tabIndex={-1}>Who are you shopping for?</h1>
+              <h1 ref={headingRef} tabIndex={-1}>{INTENT_QUESTION}</h1>
               <div className="guided-intent">
                 <button className="guided-option" type="button" onClick={() => chooseIntent('self')}>
-                  <img src="/products/kit/daily-original-collage@900.webp" alt="" /><span>For myself</span>
+                  <img src="/products/kit/daily-original-collage@900.webp" alt="" /><span>{INTENT_LABELS.self}</span>
                 </button>
                 <button className="guided-option" type="button" onClick={() => chooseIntent('gift')}>
-                  <img src="/products/kit/holding-box@600.webp" alt="" /><span>As a gift</span>
+                  <img src="/products/kit/holding-box@600.webp" alt="" /><span>{INTENT_LABELS.gift}</span>
                 </button>
               </div>
             </>
@@ -362,7 +363,7 @@ export default function GuidedShowerPage() {
                     <div>
                       <h2>{item.name} · £{item.firstBoxPrice}</h2>
                       <p>{KIT_SUMMARIES[item.id]}</p>
-                      <button className="guided-primary" type="button" onClick={() => { setKit(item); go('kit'); capture('shower_guide_kit_viewed', { kit: item.id, intent }); }}>
+                      <button className="guided-primary" type="button" onClick={() => { setKit(item); tracking.kitViewed(item.id); go('kit'); }}>
                         View {item.name} kit
                       </button>
                     </div>

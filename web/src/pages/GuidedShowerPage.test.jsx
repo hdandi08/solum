@@ -27,7 +27,7 @@ it('leads with the award-winning kit and shows the open-box photo before the thr
   expect(why).toBeLessThan(publications);
   expect(html.slice(why, publications)).toContain('A daily shower and weekly reset, designed for men.');
   expect(html.slice(heroCopy, start)).toContain('An <strong>award-winning shower kit</strong>');
-  expect(html.slice(heroCopy, start)).toContain('so you step out clean and confident.');
+  expect(html.slice(heroCopy, start)).toContain('makes a scalp-to-toe clean an easy daily habit.');
   expect(html.slice(heroCopy, start).match(/class="guided-detail-icon"/g)).toHaveLength(2);
   for (const step of ['Cleanse', 'All-over care', 'Restore']) expect(html.slice(why, publications)).toContain(`>${step}<`);
   expect(html.slice(why, publications)).toContain('Long cloth for body and back. Textured mitt for deeper exfoliation. Soft cloth for intimate areas.');

@@ -6,7 +6,15 @@ const CAMPAIGN_PARAMS = [
 
 export function guidedLandingEnabled({ hostname, pathname, hash }, localDevelopment = import.meta.env.DEV) {
   if (pathname !== '/' || hash) return false;
-  return hostname === DEV_HOST || (localDevelopment && ['localhost', '127.0.0.1'].includes(hostname));
+  const environment = guidedEnvironment(hostname);
+  return environment === 'dev' || (localDevelopment && environment === 'local');
+}
+
+export function guidedEnvironment(hostname) {
+  if (hostname === DEV_HOST) return 'dev';
+  if (['localhost', '127.0.0.1'].includes(hostname)) return 'local';
+  if (/^(www\.)?bysolum\.(co\.uk|com)\.?$/.test(hostname ?? '')) return 'production';
+  return 'other';
 }
 
 export function guidedDestination(pathname, search, { hash = '', kit } = {}) {
