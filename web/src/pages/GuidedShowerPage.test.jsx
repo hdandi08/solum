@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import GuidedShowerPage from './GuidedShowerPage.jsx';
+import FullSite from './FullSite.jsx';
 
 vi.mock('../lib/analytics.js', () => ({ capture: () => {} }));
 await vi.hoisted(async () => { globalThis.React = (await import('react')).default; });
@@ -51,4 +52,24 @@ it('leads with the award-winning kit and shows the open-box photo before the thr
   for (const name of ['T3', 'Luxury Lifestyle Magazine', 'Carl Thompson', 'Men’s Fashion Magazine']) {
     expect(html.indexOf(`alt="${name}"`)).toBeGreaterThan(publications);
   }
+});
+
+it('keeps the guided menu inside the journey and labels the full-site exit explicitly', () => {
+  const html = renderToStaticMarkup(<MemoryRouter><GuidedShowerPage /></MemoryRouter>);
+  for (const label of ['Why SOLUM', 'Products', 'The Ritual', 'Awards &amp; Press']) {
+    expect(html).toContain(`class="nav-link-action">${label}</button>`);
+  }
+  expect(html.match(/<a[^>]+href="\/full[^" ]*"[^>]*>[^<]*<\/a>/g)).toEqual([
+    '<a class="guided-text guided-browse" href="/full">Browse full site</a>',
+  ]);
+});
+
+it('uses the guided hero on the full storefront with a link to its kit cards', () => {
+  const html = renderToStaticMarkup(<MemoryRouter initialEntries={['/full']}><FullSite /></MemoryRouter>);
+  const hero = html.match(/<section id="home"[^>]*>.*?<\/section>/s)?.[0];
+  expect(hero).toContain('Shower every day and still don’t feel properly clean?');
+  expect(hero).toContain('An <strong>award-winning shower kit</strong>');
+  expect(hero).toContain('src="/products/kit/still.webp"');
+  expect(hero).toContain('<a class="guided-primary" href="#kits">Shop the kits</a>');
+  expect(html).toContain('id="kits"');
 });

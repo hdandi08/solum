@@ -1,12 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import AwardProof from '../components/AwardProof.jsx';
+import ShowerHero, { ExpertQuote, KitPhoto } from '../components/ShowerHero.jsx';
 import Nav from '../components/Nav.jsx';
 import WelcomeOffer from '../components/metaPromo/WelcomeOffer.jsx';
 import GuidedWelcomeStep from '../components/metaPromo/GuidedWelcomeStep.jsx';
 import { useMetaPromo } from '../components/metaPromo/metaPromoContext.js';
 import ProductPhotoSwitcher from '../components/ProductPhotoSwitcher.jsx';
-import { TruckIcon } from '../components/TrustBar.jsx';
 import { AGE_RANGES, ARGAN_QUOTE, BARRIER_ALTERNATIVES, BENEFITS, INTENT_LABELS, INTENT_QUESTION, KIT_SUMMARIES, SURVEY } from '../data/guidedShower.js';
 import { KITS } from '../data/kits.js';
 import { PRESS } from '../data/press.js';
@@ -44,10 +43,10 @@ function EsquireAward() {
   );
 }
 
-function PressStrip() {
+function PressStrip({ pressRef }) {
   const [paused, setPaused] = useState(false);
   return (
-    <aside className="guided-press" aria-label="In the press">
+    <aside ref={pressRef} tabIndex={-1} className="guided-press" aria-label="In the press">
       <div className="guided-press-header">
         <h2>In the press</h2>
         <button className="guided-text guided-press-toggle" type="button" onClick={() => setPaused(!paused)}>
@@ -77,15 +76,6 @@ function PressStrip() {
   );
 }
 
-function ExpertQuote({ children }) {
-  return (
-    <figure className="guided-quote">
-      <blockquote>“{children}”</blockquote>
-      <figcaption>Dr Adil Sheraz, consultant dermatologist</figcaption>
-    </figure>
-  );
-}
-
 function ShowerBenefits() {
   return (
     <dl>
@@ -102,29 +92,6 @@ function ShowerBenefits() {
         <dd>Fast-absorbing lotion helps hold in moisture. Both kits pair a Korean bathhouse-inspired exfoliating mitt with Moroccan clay for a deeper weekly reset. RITUAL adds argan oil.</dd>
       </div>
     </dl>
-  );
-}
-
-function KitPhoto({ kit, hero = false }) {
-  const image = hero ? '/products/kit/still.webp' : kit.image;
-  const width = hero ? 1200 : kit.id === 'ground' ? 1664 : 1600;
-  return (
-    <figure className={`guided-kit-photo${hero ? ' guided-hero-photo' : ''}`}>
-      <div>
-        <img
-          src={image}
-          srcSet={`${image.replace('.webp', '@600.webp')} 600w, ${image} ${width}w`}
-          sizes={hero ? '(max-width: 670px) 100vw, 50vw' : '(max-width: 540px) 100vw, 50vw'}
-          width={width}
-          height={width * 5 / 4}
-          alt={`Inside the SOLUM ${kit.name} box with all included products and tools`}
-          loading={hero ? 'eager' : 'lazy'}
-          fetchPriority={hero ? 'high' : undefined}
-        />
-        {kit.id === 'ritual' && <AwardProof sealOnly />}
-      </div>
-      {hero && <figcaption>Inside {kit.name} · £{kit.firstBoxPrice}</figcaption>}
-    </figure>
   );
 }
 
@@ -181,12 +148,25 @@ function SurveyQuestion({ question, headingRef, gift, selected, onChange, onNext
   );
 }
 
-function ProductLinks({ numbers, href }) {
+function ProductDetails({ numbers }) {
   return (
     <ul className="guided-product-links">
       {numbers.map((number) => {
         const product = productByNumber[number];
-        return <li key={number}><a href={href(`/product/${product.slug}`)}><span>{number}</span> {product.name}</a></li>;
+        return (
+          <li key={number}>
+            <details>
+              <summary>{number} · {product.name}</summary>
+              <div className="guided-product-detail">
+                <img src={product.media.stillMobile} alt={product.fullName} width="600" height="600" loading="lazy" />
+                <div>
+                  <p>{product.tag}</p>
+                  <ul>{product.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}</ul>
+                </div>
+              </div>
+            </details>
+          </li>
+        );
       })}
     </ul>
   );
@@ -197,7 +177,7 @@ function kitPrice(kit, promo) {
   return `£${(kitOrder([{ kit_id: kit.id, quantity: 1 }], promo).amountPence / 100).toFixed(2)}`;
 }
 
-function KitDetails({ kit, gift, headingRef, href, onShop }) {
+function KitDetails({ kit, gift, headingRef, href, onShop, onOpenRoutine }) {
   const { promo } = useMetaPromo();
   const price = kitPrice(kit, promo);
   const isRitual = kit.id === 'ritual';
@@ -222,7 +202,7 @@ function KitDetails({ kit, gift, headingRef, href, onShop }) {
         </div>
         <div>
           <h2>Everything in the box</h2>
-          <ProductLinks numbers={kit.productNums} href={href} />
+          <ProductDetails numbers={kit.productNums} />
           {isRitual && <ExpertQuote>{ARGAN_QUOTE}</ExpertQuote>}
           <details className="guided-routine">
             <summary>See the daily and weekly steps</summary>
@@ -230,7 +210,7 @@ function KitDetails({ kit, gift, headingRef, href, onShop }) {
             <ol>{RITUALS.daily.products.map(({ num, name }) => <li key={num}>{name}</li>)}</ol>
             <h3>Weekly · 22 minutes</h3>
             <ol>{RITUALS.weekly.products.filter(({ num }) => kit.productNums.includes(num)).map(({ num, name }) => <li key={num}>{name}</li>)}</ol>
-            <a href={href('/ritual')}>Open the full ritual guide</a>
+            <button type="button" className="guided-text" onClick={onOpenRoutine}>See the shower routine</button>
           </details>
         </div>
       </div>
@@ -255,12 +235,15 @@ export default function GuidedShowerPage() {
   const [kit, setKit] = useState(incomingKit);
   const [tracking] = useState(() => createShowerGuideTracker(capture));
   const headingRef = useRef(null);
+  const pressRef = useRef(null);
   const trackedIncomingKit = useRef(false);
   const screen = screens.at(-1);
   const gift = intent === 'gift';
   const nav = [
-    [openWhy, 'Why SOLUM'], [href('/full', { hash: '#products' }), 'Products'],
-    [href('/ritual'), 'The Ritual'], [href('/guide'), 'Guide'], [href('/awards'), 'Awards & Press'], [href('/contact'), 'Contact'],
+    [openWhy, 'Why SOLUM'],
+    [() => go('products'), 'Products'],
+    [() => go('routine'), 'The Ritual'],
+    [openPress, 'Awards & Press'],
   ];
 
   useEffect(() => {
@@ -276,6 +259,7 @@ export default function GuidedShowerPage() {
   }, [screen, tracking]);
 
   function go(next) {
+    if (next === screen) return;
     if (next === 'kits') tracking.compareOpened(screen);
     setScreens((history) => [...history, next]);
   }
@@ -285,7 +269,19 @@ export default function GuidedShowerPage() {
   }
 
   function openWhy() {
-    if (screen !== 'why') go('why');
+    go('why');
+  }
+
+  function openPress() {
+    pressRef.current?.focus({ preventScroll: true });
+    pressRef.current?.scrollIntoView({ block: 'start' });
+  }
+
+  function openIntro(event) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    go('intro');
+    jumpTop();
   }
 
   function chooseIntent(value) {
@@ -368,7 +364,7 @@ export default function GuidedShowerPage() {
 
   return (
     <div className="guided-page">
-      <Nav links={nav} ctaText="Choose your kit" ctaAction={() => { if (screen !== 'kits') go('kits'); }} wordmarkHref={href('/')} />
+      <Nav links={nav} ctaText="Choose your kit" ctaAction={() => go('kits')} wordmarkHref={href('/')} onWordmarkClick={openIntro} />
       <main className="guided-main" data-track="guided-shower">
         {screen !== 'intro' && <EsquireAward />}
         <div className="guided-controls">
@@ -378,29 +374,10 @@ export default function GuidedShowerPage() {
         <div className={`guided-screen guided-screen-${screen}`}>
           {screen === 'intro' && (
             <>
-              <div className="guided-split guided-hero">
-                <div className="guided-hero-copy">
-                  <h1 ref={headingRef} tabIndex={-1}>Shower every day and still don’t feel properly clean?</h1>
-                  <p className="guided-proposition">An <strong>award-winning shower kit</strong> that makes a scalp-to-toe clean an easy daily habit.</p>
-                  <p className="guided-scent">
-                    <svg className="guided-detail-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true" focusable="false">
-                      <path d="M4 20 19 5M8 16l.5-5.5M8 16l5.5-.5M12 12l.5-5.5M12 12l5.5-.5M16 8l.5-4M16 8l4-.5" />
-                    </svg>
-                    <span>Signature scent: <strong>Cedarwood + Vetiver</strong></span>
-                  </p>
-                  <p className="guided-purchase-perks">
-                    <strong>Kits from £{ground.firstBoxPrice}</strong>
-                    <span><TruckIcon className="guided-detail-icon" />Free UK delivery</span>
-                  </p>
-                  <div className="guided-actions">
-                    <button className="guided-primary" type="button" onClick={() => { tracking.started(); go('intent'); }}>Find the right kit</button>
-                    <button className="guided-secondary" type="button" onClick={() => go('kits')}>Compare kits</button>
-                  </div>
-                  <WelcomeOffer />
-                </div>
-                <KitPhoto kit={ritual} hero />
-              </div>
-              <ExpertQuote>SOLUM turns the shower into a consistent habit</ExpertQuote>
+              <ShowerHero headingRef={headingRef}>
+                <button className="guided-primary" type="button" onClick={() => { tracking.started(); go('intent'); }}>Find the right kit</button>
+                <button className="guided-secondary" type="button" onClick={() => go('kits')}>Compare kits</button>
+              </ShowerHero>
               <section className="guided-why" aria-labelledby="guided-why-heading">
                 <h2 id="guided-why-heading">Why it works</h2>
                 <p className="guided-why-intro">A daily shower and weekly reset, designed for men.</p>
@@ -422,6 +399,22 @@ export default function GuidedShowerPage() {
               <div className="guided-actions">
                 <button className="guided-primary" type="button" onClick={goBack}>Back to the guide</button>
               </div>
+              <FilmDisclosure type="ritual" />
+            </>
+          )}
+          {screen === 'products' && (
+            <>
+              <h1 ref={headingRef} tabIndex={-1}>The products and tools</h1>
+              <ProductDetails numbers={ritual.productNums} />
+              <div className="guided-actions">
+                <button className="guided-primary" type="button" onClick={() => go('kits')}>Compare kits</button>
+              </div>
+            </>
+          )}
+          {screen === 'routine' && (
+            <>
+              <h1 ref={headingRef} tabIndex={-1}>The shower routine</h1>
+              <p>A 10-minute daily shower and a deeper weekly reset, with numbered steps to follow.</p>
               <FilmDisclosure type="ritual" />
             </>
           )}
@@ -481,7 +474,7 @@ export default function GuidedShowerPage() {
                 <div aria-live="polite">
                   <h2>{benefit.title}</h2>
                   <p>{benefit.copy}</p>
-                  <ProductLinks numbers={benefit.products} href={href} />
+                  <ProductDetails numbers={benefit.products} />
                   {benefit.quote && <ExpertQuote>{benefit.quote}</ExpertQuote>}
                 </div>
               </div>
@@ -523,7 +516,7 @@ export default function GuidedShowerPage() {
               <FilmDisclosure type="unboxing" />
             </>
           )}
-          {screen === 'kit' && <KitDetails kit={kit} gift={gift} headingRef={headingRef} href={href} onShop={selectKit} />}
+          {screen === 'kit' && <KitDetails kit={kit} gift={gift} headingRef={headingRef} href={href} onShop={selectKit} onOpenRoutine={() => go('routine')} />}
           {screen === 'welcome' && (
             <GuidedWelcomeStep
               kit={kit}
@@ -535,7 +528,7 @@ export default function GuidedShowerPage() {
             />
           )}
         </div>
-        <PressStrip />
+        <PressStrip pressRef={pressRef} />
       </main>
     </div>
   );

@@ -82,7 +82,7 @@ const NAV_LINKS = [
   ['/contact',      'Contact'],
 ];
 
-export default function Nav({ links = NAV_LINKS, ctaText, ctaHref = '#kits', ctaAction, wordmarkHref, localSections = false } = {}) {
+export default function Nav({ links = NAV_LINKS, ctaText, ctaHref = '#kits', ctaAction, wordmarkHref, onWordmarkClick, localSections = false } = {}) {
   const [activeNav, setActiveNav]   = useState('');
   const [menuOpen, setMenuOpen]     = useState(false);
   const [user, setUser]             = useState(null);
@@ -146,7 +146,7 @@ export default function Nav({ links = NAV_LINKS, ctaText, ctaHref = '#kits', cta
     <>
       <style>{CSS}</style>
       <nav>
-        <SolumWordmark href={wordmarkHref ?? resolve('#home')} onClick={close} />
+        <SolumWordmark href={wordmarkHref ?? resolve('#home')} onClick={(event) => { close(); onWordmarkClick?.(event); }} />
 
         {/* desktop links */}
         <ul className="nav-links">

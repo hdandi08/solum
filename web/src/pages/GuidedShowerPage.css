@@ -15,6 +15,9 @@
   font-weight: 300;
 }
 
+.full-site-hero.guided-page { min-height: 0; padding-top: 88px; }
+.full-site-hero .guided-main { padding-bottom: 24px; }
+
 .guided-main :focus-visible {
   outline: 2px solid var(--blit);
   outline-offset: 3px;
@@ -39,7 +42,7 @@
 .guided-esquire img { display: block; width: min(100%, 172px); height: auto; filter: brightness(0) invert(1); }
 .guided-esquire:hover span { text-decoration: underline; text-underline-offset: 3px; }
 
-.guided-press { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--guided-edge); }
+.guided-press { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--guided-edge); scroll-margin-top: 76px; }
 .guided-press-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
 .guided-press-header h2 { font-size: 22px; line-height: 1.1; }
 .guided-press .guided-press-toggle { font-size: 15px; }
@@ -214,19 +217,20 @@
 .guided-recommendation-heading { margin-top: 24px; }
 .guided-benefit > figure { align-self: start; border: 1px solid var(--guided-edge); }
 .guided-benefit img { max-height: 410px; object-fit: cover; }
-.guided-product-links { display: flex; flex-wrap: wrap; gap: 7px; list-style: none; margin: 9px 0; }
-.guided-product-links a {
-  display: inline-flex;
-  align-items: center;
+.guided-product-links { display: grid; gap: 7px; list-style: none; margin: 9px 0; }
+.guided-product-links details { border: 1px solid var(--guided-edge); }
+.guided-product-links summary {
   min-height: 44px;
   gap: 6px;
   padding: 6px 8px;
-  border: 1px solid var(--guided-edge);
   color: var(--bone);
-  text-decoration: none;
+  cursor: pointer;
 }
-.guided-product-links a:hover { border-color: var(--blit); }
-.guided-product-links span { color: var(--stone); }
+.guided-product-links details:hover { border-color: var(--blit); }
+.guided-product-detail { display: grid; grid-template-columns: minmax(64px, 104px) 1fr; gap: 12px; padding: 0 10px 10px; }
+.guided-product-detail img { width: 100%; height: auto; }
+.guided-product-detail ul { padding-left: 16px; }
+.guided-screen-products .guided-product-links { max-width: 660px; }
 .guided-quote { margin: 12px 0; padding: 4px 0 4px 12px; border-left: 2px solid var(--blit); }
 .guided-quote figcaption { font-size: 15px; color: var(--stone); }
 .guided-age-options {
