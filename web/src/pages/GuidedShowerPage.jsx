@@ -17,22 +17,53 @@ import './GuidedShowerPage.css';
 const UnboxingFilm = lazy(() => import('../components/UnboxingFilm.jsx'));
 const RitualVideoSelector = lazy(() => import('../components/ritual/RitualVideoSelector.jsx'));
 
-const T3 = PRESS.find((publication) => publication.name === 'T3');
+const publications = [
+  { name: 'Esquire', logo: '/press/esquire-logo.svg', url: ESQUIRE_AWARD_URL, caption: 'RITUAL · Best Grooming Kit 2026' },
+  ...PRESS.filter(({ tier }) => tier === 'lead'),
+  ...PRESS.filter(({ tier }) => tier !== 'lead'),
+];
 const availableKits = KITS.filter((kit) => kit.id in KIT_SUMMARIES);
 const [ground, ritual] = availableKits;
 const productByNumber = Object.fromEntries(PRODUCTS.map((product) => [product.num, product]));
 
-function PressStrip() {
+function EsquireAward() {
   return (
-    <aside className="guided-press" aria-label="Awards and press">
-      <a href={ESQUIRE_AWARD_URL} target="_blank" rel="noreferrer" className="guided-esquire">
-        <img src="/press/esquire-logo.svg" alt="Esquire" width="783" height="116" />
-        <span>RITUAL · Best Grooming Kit 2026</span>
-      </a>
-      <a href={T3.url} target="_blank" rel="noreferrer" className="guided-t3">
-        <img src={T3.logo} alt="T3" width="40" height="16" />
-        <span>Featured in T3</span>
-      </a>
+    <a href={ESQUIRE_AWARD_URL} target="_blank" rel="noreferrer" className="guided-esquire">
+      <img src="/press/esquire-logo.svg" alt="Esquire" width="783" height="116" />
+      <span>RITUAL · Best Grooming Kit 2026</span>
+    </a>
+  );
+}
+
+function PressStrip() {
+  const [paused, setPaused] = useState(false);
+  return (
+    <aside className="guided-press" aria-label="In the press">
+      <div className="guided-press-header">
+        <h2>In the press</h2>
+        <button className="guided-text guided-press-toggle" type="button" onClick={() => setPaused(!paused)}>
+          {paused ? 'Play press strip' : 'Pause press strip'}
+        </button>
+      </div>
+      <div className={`guided-press-window${paused ? ' guided-press-paused' : ''}`}>
+        <div className="guided-press-track">
+          {[false, true].map((duplicate) => (
+            <ul key={String(duplicate)} className="guided-press-group" aria-hidden={duplicate || undefined} inert={duplicate || undefined}>
+              {publications.map(({ name, logo, checkoutLogo, quote, caption, url }) => {
+                const Tag = duplicate ? 'div' : 'a';
+                return (
+                  <li key={name}>
+                    <Tag className="guided-press-item" {...(duplicate ? {} : { href: url, target: '_blank', rel: 'noreferrer' })}>
+                      <img className={name === 'Esquire' ? 'guided-press-esquire' : undefined} src={logo ?? checkoutLogo} alt={duplicate ? '' : name} width="112" height="40" loading="lazy" />
+                      <span>{caption ?? `“${quote}”`}</span>
+                    </Tag>
+                  </li>
+                );
+              })}
+            </ul>
+          ))}
+        </div>
+      </div>
     </aside>
   );
 }
@@ -47,13 +78,17 @@ function ExpertQuote({ children }) {
 }
 
 function KitPhoto({ kit, hero = false }) {
+  const image = hero ? '/products/kit/still.webp' : kit.image;
+  const width = hero ? 1200 : kit.id === 'ground' ? 1664 : 1600;
   return (
     <figure className={`guided-kit-photo${hero ? ' guided-hero-photo' : ''}`}>
       <div>
         <img
-          src={kit.image}
-          srcSet={`${kit.image.replace('.webp', '@600.webp')} 600w, ${kit.image} 1600w`}
+          src={image}
+          srcSet={`${image.replace('.webp', '@600.webp')} 600w, ${image} ${width}w`}
           sizes={hero ? '(max-width: 670px) 100vw, 50vw' : '(max-width: 540px) 100vw, 50vw'}
+          width={width}
+          height={width * 5 / 4}
           alt={`Inside the SOLUM ${kit.name} box with all included products and tools`}
           loading={hero ? 'eager' : 'lazy'}
           fetchPriority={hero ? 'high' : undefined}
@@ -217,37 +252,49 @@ export default function GuidedShowerPage() {
     capture('shower_guide_exit', { step: screen, intent, destination, ...(destination === 'buy' && kit ? { kit: kit.id } : {}) });
   }
 
-  const relevantBenefits = [...new Set([
+  const matchedBenefits = [
     ...SURVEY.problems.choices.filter(({ id }) => answers.problems.includes(id)).map(({ benefit }) => benefit),
     ...SURVEY.outcomes.choices.filter(({ id }) => answers.outcomes.includes(id)).map(({ benefit }) => benefit),
-    'guide', 'weekly',
-  ])];
-  const benefit = BENEFITS[activeBenefit ?? relevantBenefits[0]];
+  ];
+  const benefit = BENEFITS[activeBenefit ?? matchedBenefits[0] ?? 'wash'];
 
   return (
     <div className="guided-page">
       <Nav links={nav} ctaText="Shop kits" ctaHref={href('/buy')} wordmarkHref={href('/')} />
       <main className="guided-main" data-track="guided-shower">
-        <PressStrip />
+        {screen !== 'intro' && <EsquireAward />}
         <div className="guided-controls">
           {screens.length > 1 && <button className="guided-text" type="button" onClick={() => setScreens((history) => history.slice(0, -1))}>‹ Back</button>}
           <a className="guided-text guided-browse" href={href('/full')} onClick={() => trackExit('full')}>Browse full site</a>
         </div>
         <div className={`guided-screen guided-screen-${screen}`}>
           {screen === 'intro' && (
-            <div className="guided-split guided-hero">
-              <div className="guided-hero-copy">
-                <h1 ref={headingRef} tabIndex={-1}>Showered this morning. Still feel clean by lunch?</h1>
-                <h2>A guided 10-minute shower, from scalp to toe.</h2>
-                <p>Our award-winning kit includes sulphate-free body wash, tools for the spots you miss and fast-absorbing lotion.</p>
-                <p className="guided-scent"><strong>Cedarwood + Vetiver</strong> · Warm, woody and earthy.</p>
-                <div className="guided-actions">
-                  <button className="guided-primary" type="button" onClick={() => { capture('shower_guide_started'); go('intent'); }}>Find the right kit</button>
-                  <button className="guided-secondary" type="button" onClick={() => go('kits')}>See the kits</button>
+            <>
+              <div className="guided-split guided-hero">
+                <div className="guided-hero-copy">
+                  <h1 ref={headingRef} tabIndex={-1}>Shower every day and still don’t feel properly clean?</h1>
+                  <p className="guided-proposition">An <strong>award-winning shower kit</strong> with a step-by-step guide from scalp to toe.</p>
+                  <p className="guided-scent">Signature scent: <strong>Cedarwood + Vetiver</strong></p>
+                  <div className="guided-actions">
+                    <button className="guided-primary" type="button" onClick={() => { capture('shower_guide_started'); go('intent'); }}>Find the right kit</button>
+                    <button className="guided-secondary" type="button" onClick={() => go('kits')}>See the kits</button>
+                  </div>
+                  <p className="guided-purchase-perks">
+                    <span>Free UK delivery</span>
+                    {import.meta.env.DEV && <span>10% off your first order</span>}
+                  </p>
                 </div>
+                <KitPhoto kit={ritual} hero />
               </div>
-              <KitPhoto kit={ritual} hero />
-            </div>
+              <section className="guided-why" aria-labelledby="guided-why-heading">
+                <h2 id="guided-why-heading">Why it works</h2>
+                <dl>
+                  <div><dt>Cleanse</dt><dd>pH 4.5 sulphate-free wash and a South Korean silicone scalp massager.</dd></div>
+                  <div><dt>All-over care</dt><dd>Long cloth for body and back. Textured mitt for deeper exfoliation. Soft cloth for intimate areas.</dd></div>
+                  <div><dt>Restore</dt><dd>A spa-style Moroccan clay reset. RITUAL adds argan oil rich in fatty acids.</dd></div>
+                </dl>
+              </section>
+            </>
           )}
           {screen === 'intent' && (
             <>
@@ -274,9 +321,9 @@ export default function GuidedShowerPage() {
             <>
               <h1 ref={headingRef} tabIndex={-1}>How SOLUM helps</h1>
               <div className="guided-benefit-options" role="group" aria-label="Shower benefits">
-                {relevantBenefits.map((key) => (
-                  <button className="guided-option" type="button" key={key} aria-pressed={benefit === BENEFITS[key]} onClick={() => setActiveBenefit(key)}>
-                    {BENEFITS[key].label}
+                {Object.entries(BENEFITS).map(([key, item]) => (
+                  <button className="guided-option" type="button" key={key} aria-pressed={benefit === item} onClick={() => setActiveBenefit(key)}>
+                    {item.label}
                   </button>
                 ))}
               </div>
@@ -319,6 +366,7 @@ export default function GuidedShowerPage() {
           )}
           {screen === 'kit' && <KitDetails kit={kit} gift={gift} headingRef={headingRef} href={href} onShop={() => trackExit('buy')} />}
         </div>
+        <PressStrip />
       </main>
     </div>
   );
