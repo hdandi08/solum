@@ -1,7 +1,6 @@
 import { sharedOfferCode } from './sharedOffer.js';
-import { LEGACY_STOREFRONT_HASHES } from './storefrontPath.js';
+import { GUIDED_PREVIEW_HOST, LEGACY_STOREFRONT_HASHES } from './storefrontPath.js';
 
-const DEV_HOST = 'dev.d3pa095gzazg3c.amplifyapp.com';
 const CAMPAIGN_PARAMS = [
   'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id',
   'fbclid', 'ttclid', 'gclid', 'wbraid', 'gbraid', 'awc', 'ref',
@@ -31,14 +30,14 @@ export function storefrontSectionHref(hash, hostname = globalThis.window?.locati
 }
 
 export function guidedEnvironment(hostname) {
-  if (hostname === DEV_HOST) return 'dev';
+  if (hostname === GUIDED_PREVIEW_HOST) return 'dev';
   if (['localhost', '127.0.0.1'].includes(hostname)) return 'local';
   if (/^(www\.)?bysolum\.(co\.uk|com)\.?$/.test(hostname ?? '')) return 'production';
   return 'other';
 }
 
 export function guidedWelcomeKitDestination(search, kit, gift = false) {
-  const url = new URL(guidedDestination('/', search), `https://${DEV_HOST}`);
+  const url = new URL(guidedDestination('/', search), `https://${GUIDED_PREVIEW_HOST}`);
   url.searchParams.set('welcome_kit', kit);
   if (gift) url.searchParams.set('gift', '1');
   return url.pathname + url.search;

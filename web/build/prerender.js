@@ -1,10 +1,10 @@
-import { LEGACY_STOREFRONT_HASHES } from '../src/lib/storefrontPath.js';
+import { GUIDED_PREVIEW_HOST, LEGACY_STOREFRONT_HASHES } from '../src/lib/storefrontPath.js';
 
 // Pure document assembly shared by the build and its tests.
 export const SEO_START = '<!-- solum-seo:start -->';
 export const SEO_END = '<!-- solum-seo:end -->';
 
-export function assembleDocument(template, { head, body = '', styles = [], pathname, guidedHome = false }) {
+export function assembleDocument(template, { head, body = '', styles = [], pathname, guidedHome = false, productionGuide = guidedHome }) {
   if (!template.includes(SEO_START) || !template.includes(SEO_END)) throw new Error('Missing SEO template markers');
   if (!template.includes('<div id="root"></div>')) throw new Error('Missing empty app root');
   const stylesheetLinks = [...new Set(styles)].map(href => `<link rel="stylesheet" href="/${href}" />`).join('\n');
@@ -15,9 +15,10 @@ export function assembleDocument(template, { head, body = '', styles = [], pathn
   const path=location.pathname.replace(/\\/+$/,'')||'/';
   const root=document.documentElement;
   const guideEntry=typeof history!=='undefined'&&history.state?.usr?.showerGuide;
-  const legacy=${guidedHome}&&path==='/'&&${JSON.stringify(LEGACY_STOREFRONT_HASHES)}.includes(location.hash);
+  const guideOnHost=location.hostname===${JSON.stringify(GUIDED_PREVIEW_HOST)}||(${productionGuide}&&/^(www\\.)?bysolum\\.co\\.uk$/.test(location.hostname));
+  const otherHome=path==='/'&&(guideOnHost!==${guidedHome}||(guideOnHost&&${JSON.stringify(LEGACY_STOREFRONT_HASHES)}.includes(location.hash)));
   if(path==='/buy')root.dataset.openingCheckout='';
-  if(path!==${JSON.stringify(pathname)}||path==='/buy'||legacy||(guideEntry?.screen&&guideEntry.screen!=='intro'))root.dataset.hidePrerender='';
+  if(path!==${JSON.stringify(pathname)}||path==='/buy'||otherHome||(guideEntry?.screen&&guideEntry.screen!=='intro'))root.dataset.hidePrerender='';
 })();</script>
 <style>
   [data-solum-prerender] { display: contents; }

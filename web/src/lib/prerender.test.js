@@ -25,6 +25,19 @@ describe('public HTML generation', () => {
       expect(Object.hasOwn(dataset, 'openingCheckout')).toBe(pathname.startsWith('/buy'));
     }
   });
+  it('only shows the dev guide snapshot on its matching host and entry', () => {
+    const html = assembleDocument(template, { head: '<title>SOLUM</title>', body: '<h1>The shower guide</h1>', pathname: '/', guidedHome: true, productionGuide: false });
+    const guard = html.match(/<script id="solum-prerender-route">(.*?)<\/script>/s)[1];
+    for (const [hostname, hash, hidden] of [
+      ['dev.d3pa095gzazg3c.amplifyapp.com', '', false],
+      ['dev.d3pa095gzazg3c.amplifyapp.com', '#kits', true],
+      ['bysolum.co.uk', '', true],
+    ]) {
+      const dataset = {};
+      new Function('location', 'document', guard)({ pathname: '/', hostname, hash }, { documentElement: { dataset } });
+      expect(Object.hasOwn(dataset, 'hidePrerender')).toBe(hidden);
+    }
+  });
   it('includes route and shared CSS without downloading unrelated route CSS', () => {
     const manifest = {
       'src/main.jsx': { isEntry: true, css: ['main.css'] },
