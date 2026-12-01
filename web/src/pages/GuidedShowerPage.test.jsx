@@ -61,11 +61,12 @@ it('keeps the guided menu inside the journey and labels the full-site exit expli
   for (const label of ['Why SOLUM', 'Products', 'The Ritual', 'Awards &amp; Press', 'Contact']) {
     expect(html).toContain(`class="nav-link-action">${label}</button>`);
   }
-  expect([...html.matchAll(/<a[^>]+href="\/full[^" ]*"[^>]*>([^<]*)<\/a>/g)].map((match) => match[1])).toEqual(['Browse full site', 'Full site']);
+  expect([...html.matchAll(/<a[^>]+href="\/full[^" ]*"[^>]*>([^<]*)<\/a>/g)].map((match) => match[1])).toEqual(['Full site']);
   const footer = html.match(/<footer[^>]*>.*?<\/footer>/s)?.[0];
   expect(footer).toMatch(/<button[^>]*>Contact<\/button>/);
   expect(footer).toContain('href="/terms#s6"');
   expect(footer).toContain('href="/privacy"');
+  expect(footer).toContain('href="/full"');
 });
 
 it('uses the guided hero on the full storefront with a link to its kit cards', () => {
@@ -88,4 +89,24 @@ it('shows the regular and discounted prices as soon as an offer is applied', () 
   const kits = render(<FullSite />).match(/<section class="kits-section".*?<\/section>/s)?.[0];
   expect(kits).toMatch(/<s>.*£85.*<\/s>.*£76\.50/);
   expect(kits).toMatch(/<s>.*£65.*<\/s>.*£58\.50/);
+});
+
+it('shows the RITUAL price on the recommendation with or without an offer', () => {
+  const entry = { pathname: '/', state: { showerGuide: { screen: 'benefits' } } };
+  const renderPrice = (offer) => renderToStaticMarkup(<MemoryRouter initialEntries={[entry]}>
+    <MetaPromoContext.Provider value={offer}><GuidedShowerPage /></MetaPromoContext.Provider>
+  </MemoryRouter>).match(/<p class="guided-recommendation-price">(.*?)<\/p>/s)?.[1];
+
+  expect(renderPrice(null)).toBe('RITUAL · £85');
+  expect(renderPrice({ promo: { code: 'WELCOME20', discount_percent: 20, valid: true } })).toMatch(/RITUAL · .*<s>.*£85.*<\/s>.*£68\.00/);
+});
+
+it('only advertises a welcome offer the shopper can claim at checkout', () => {
+  const entry = { pathname: '/', state: { showerGuide: { screen: 'benefits' } } };
+  const render = (welcomeAvailable) => renderToStaticMarkup(<MemoryRouter initialEntries={[entry]}>
+    <MetaPromoContext.Provider value={{ welcomeAvailable }}><GuidedShowerPage /></MetaPromoContext.Provider>
+  </MemoryRouter>);
+
+  expect(render(false)).not.toContain('Your SOLUM welcome.');
+  expect(render(true)).toContain('Unlock 10% off your first order before checkout.');
 });

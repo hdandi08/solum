@@ -8,6 +8,7 @@ let initialPage;
 export const routeLoaders = {
   home: () => import('../pages/FullSite.jsx'),
   guided: () => import('../pages/GuidedShowerPage.jsx'),
+  welcome: () => import('../pages/WelcomePage.jsx'),
   buy: () => import('../pages/BuyPage.jsx'),
   gift: () => import('../pages/GiftPage.jsx'),
   checkout: () => import('../pages/checkout/CheckoutPage.jsx'),

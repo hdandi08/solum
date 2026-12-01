@@ -1,25 +1,38 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { META_PROMO_CONSENT } from '../../lib/metaPromo.js';
-import PromoCode from './PromoCode.jsx';
 import { useMetaPromo } from './metaPromoContext.js';
 
-export default function GuidedWelcomeStep({ kit, price, headingRef, checkoutHref, onCheckout, previewHref }) {
-  const { promo, submitClaim } = useMetaPromo();
-  const [email, setEmail] = useState(promo?.email ?? '');
+export default function GuidedWelcomeStep({ kit, headingRef, checkoutHref, onCheckout, onClaimed }) {
+  const { submitClaim } = useMetaPromo();
+  const [email, setEmail] = useState('');
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [recoveryNotice, setRecoveryNotice] = useState('');
+  const [recovery, setRecovery] = useState(null);
   const [code, setCode] = useState('');
+  const active = useRef(false);
+  const contactEmail = email.trim().toLowerCase();
+  const recoveryNotice = recovery?.email === contactEmail ? recovery.notice : '';
+
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
 
   async function claim(event) {
     event.preventDefault();
-    if (busy || previewHref) return;
+    if (busy) return;
     setBusy(true);
     setError('');
     try {
-      const result = await submitClaim({ email, kit: kit.id, consent, code: recoveryNotice ? code : undefined });
-      if (result?.recoveryNotice) setRecoveryNotice(result.recoveryNotice);
+      const result = await submitClaim({ email: contactEmail, kit: kit.id, consent, code: recoveryNotice ? code : undefined });
+      if (!active.current) return;
+      if (result?.recoveryNotice) {
+        setRecovery({ email: contactEmail, notice: result.recoveryNotice });
+        setCode('');
+        return;
+      }
+      onClaimed();
     } catch (cause) {
       setError(cause.message);
     } finally {
@@ -29,52 +42,33 @@ export default function GuidedWelcomeStep({ kit, price, headingRef, checkoutHref
 
   return (
     <section className="guided-welcome-step ph-no-capture" aria-labelledby="guided-welcome-title">
-      <h1 ref={headingRef} id="guided-welcome-title" tabIndex={-1}>Your SOLUM welcome</h1>
-      <p className="guided-note">Your selected kit · {kit.name} · {price}</p>
-      {promo?.valid ? (
-        <>
-          <h2>10% applied.</h2>
-          <p role="status">{promo.email_delivery === 'sent'
-            ? 'We’ve emailed a copy of your code.'
-            : 'Copy your code to keep it handy.'}</p>
-          <PromoCode code={promo.code} compact />
-          <div className="guided-actions">
-            <a className="guided-primary" href={checkoutHref} onClick={onCheckout}>Continue to checkout</a>
-          </div>
-        </>
-      ) : (
-        <>
-          <h2>10% off your first order</h2>
-          <p role={recoveryNotice ? 'status' : undefined}>{recoveryNotice || 'Enter your email to apply the saving and get a copy of your personal code.'}</p>
-          <form className="guided-welcome-form" onSubmit={claim}>
-            <label htmlFor="guided-welcome-email">Email address</label>
-            <input id="guided-welcome-email" required type="email" autoComplete="email" inputMode="email" value={email}
-              onChange={(event) => setEmail(event.target.value)} disabled={busy || Boolean(previewHref)} />
-            {previewHref ? (
-              <>
-                <p className="guided-note">Local preview. Use hosted dev to test the email claim.</p>
-                <a className="guided-primary" href={previewHref} target="_blank" rel="noreferrer">Open this step on dev</a>
-              </>
-            ) : (
-              <>
-                {recoveryNotice ? (
-                  <>
-                    <label htmlFor="guided-welcome-code">Welcome code</label>
-                    <input id="guided-welcome-code" required type="text" autoComplete="off" value={code}
-                      onChange={(event) => setCode(event.target.value)} disabled={busy} />
-                  </>
-                ) : <label className="meta-promo-consent">
-                  <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} disabled={busy} />
-                  <span>{META_PROMO_CONSENT} <small>(optional)</small></span>
-                </label>}
-                {error && <p className="meta-promo-error" role="alert">{error}</p>}
-                <button type="submit" className="guided-primary" disabled={busy}>{busy ? 'Checking your offer…' : recoveryNotice ? 'Apply my code' : 'Claim my welcome offer'}</button>
-              </>
-            )}
-          </form>
-          {!busy && <a className="guided-text" href={checkoutHref} onClick={onCheckout}>Continue without the offer</a>}
-        </>
-      )}
+      <h1 ref={headingRef} id="guided-welcome-title" tabIndex={-1}>Unlock 10% off your first order</h1>
+      <p className="guided-welcome-price"><span>{kit.name}</span> <strong>£{(kit.firstBoxPrice * 0.9).toFixed(2)}</strong> with the offer <span>· Regular price £{kit.firstBoxPrice}</span></p>
+      <form className="guided-welcome-form" onSubmit={claim}>
+        <label htmlFor="guided-welcome-email">Email address</label>
+        <input id="guided-welcome-email" required type="email" autoComplete="email" value={email}
+          aria-describedby="guided-welcome-hint" onChange={(event) => setEmail(event.target.value)} disabled={busy} />
+        <p id="guided-welcome-hint">Use the email you’ll pay with, including for express checkout.</p>
+        {recoveryNotice ? (
+          <>
+            <p role="status">{recoveryNotice}</p>
+            <label htmlFor="guided-welcome-code">Welcome code</label>
+            <input id="guided-welcome-code" required type="text" autoComplete="off" value={code}
+              onChange={(event) => setCode(event.target.value)} disabled={busy} />
+          </>
+        ) : (
+          <label className="meta-promo-consent">
+            <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} disabled={busy} />
+            <span>{META_PROMO_CONSENT} <small>(optional)</small></span>
+          </label>
+        )}
+        {error && <p className="meta-promo-error" role="alert">{error}</p>}
+        <button type="submit" className="guided-primary" disabled={busy}>
+          {busy ? 'Applying your offer…' : recoveryNotice ? 'Apply code and continue' : 'Apply 10% and continue'}
+        </button>
+      </form>
+      <a className="guided-secondary guided-welcome-skip" href={busy ? undefined : checkoutHref} onClick={busy ? undefined : onCheckout}
+        aria-disabled={busy || undefined}>Continue without the offer</a>
     </section>
   );
 }

@@ -5,16 +5,17 @@ export const BUY_FROM_SITE = Object.freeze({ checkoutEntry: 'site' });
 const BUY_HANDOFF = 'solum_buy_handoff';
 const BUY_HANDOFF_TIMEOUT = 120_000;
 
-export function navigateToBuy(navigate, href, state = BUY_FROM_SITE) {
+export function navigateToBuy(navigate, href, state = BUY_FROM_SITE, { replace = false } = {}) {
   const browser = globalThis.window;
   if (!hasAwinMasterTag(browser?.document)) {
-    navigate(href, { state });
+    navigate(href, replace ? { state, replace } : { state });
     return;
   }
   // Checkout needs its own document when Awin ran on the storefront. Keep the
   // selected funnel in this tab without appending tracking IDs to the URL.
   try { browser.sessionStorage.setItem(BUY_HANDOFF, JSON.stringify({ href, state, createdAt: Date.now() })); } catch { /* Checkout still opens. */ }
-  browser.location.assign(href);
+  if (replace) browser.location.replace(href);
+  else browser.location.assign(href);
 }
 
 export function restoreBuyHandoff(browser = globalThis.window) {

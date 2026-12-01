@@ -1469,12 +1469,7 @@ export default function BuyPage() {
 
               {step === 'details' && metaPromo.welcomeAvailable && !promo && !pendingRecovery && !quantityEditorOpen && (
                 <div className="meta-promo-inline">
-                  <strong>Your SOLUM welcome.</strong>
-                  <p>10% off your first order.</p>
-                  <div className="meta-promo-checkout-actions">
-                    <button type="button" disabled={checkoutBusy} onClick={() => metaPromo.reopen({kit:kitPickerOpen?undefined:selectedKit,email:form.email})}>Claim my welcome offer</button>
-                    <button type="button" disabled={checkoutBusy} onClick={() => metaPromo.reopen({kit:kitPickerOpen?undefined:selectedKit,email:form.email,useCode:true})}>Have a code?</button>
-                  </div>
+                  <button type="button" disabled={checkoutBusy} onClick={() => metaPromo.reopen({kit:kitPickerOpen?undefined:selectedKit,email:form.email,useCode:true})}>Have a code?</button>
                 </div>
               )}
 
@@ -1550,8 +1545,8 @@ export default function BuyPage() {
                   </div>
 
                   <div className="co-field">
-                    <label className="co-label">Email</label>
-                    <input className="co-input" type="email" value={form.email} onChange={onChange('email')} placeholder="james@example.com" autoComplete="email" data-testid="email" />
+                    <label className="co-label" htmlFor="buy-contact-email">Email</label>
+                    <input id="buy-contact-email" className="co-input" type="email" value={form.email} onChange={onChange('email')} placeholder="james@example.com" autoComplete="email" data-testid="email" />
                   </div>
 
                   <div className="co-field">

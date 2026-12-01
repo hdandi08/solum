@@ -9,6 +9,7 @@ it('preloads only the landing route and its shared dependencies, including style
   const bundle = {
     'home.js': chunk('home.js', 'pages/FullSite.jsx', ['shared.js']),
     'guided.js': chunk('guided.js', 'pages/GuidedShowerPage.jsx', ['shared.js'], { viteMetadata: { importedCss: new Set(['guided.css']) } }),
+    'welcome.js': chunk('welcome.js', 'pages/WelcomePage.jsx', ['shared.js'], { viteMetadata: { importedCss: new Set(['guided.css']) } }),
     'buy.js': chunk('buy.js', 'pages/BuyPage.jsx', ['shared.js', 'stripe.js'], { viteMetadata: { importedCss: new Set(['buy.css']) } }),
     'stripe.js': chunk('stripe.js', 'lib/stripe.js'),
     'shared.js': chunk('shared.js', 'shared.js', ['shared.js']),
@@ -20,6 +21,7 @@ it('preloads only the landing route and its shared dependencies, including style
   expect(routes['/'].map(a => a.href)).toEqual(['/home.js', '/shared.js']);
   expect(routes['/full']).toEqual(routes['/']);
   expect(routes['/buy'].map(a => a.href)).toEqual(['/buy.js', '/buy.css', '/shared.js', '/stripe.js']);
+  expect(routes['/welcome'].map(a => a.href)).toEqual(['/welcome.js', '/guided.css', '/shared.js']);
   expect(routes.guided.map(a => a.href)).toEqual(['/guided.js', '/guided.css', '/shared.js']);
   expect(Object.values(routes).flat().some(a => a.href === '/account.js')).toBe(false);
   expect(tag.children).toContain("link.crossOrigin='';document.head.appendChild(link)");
@@ -49,7 +51,7 @@ describe('landing build safety', () => {
 import { PUBLIC_PATHS } from '../seo/metadata.js';
 import { initialRouteLoader, routeLoaders } from './routeLoaders.js';
 it('preloads the right interactive component for every public HTML landing', () => {
-  for (const path of [...PUBLIC_PATHS, '/full']) {
+  for (const path of [...PUBLIC_PATHS, '/full', '/welcome']) {
     expect(initialRouteLoader(path)).not.toBe(routeLoaders.notFound);
     expect(initialRouteLoader(path + '/')).toBe(initialRouteLoader(path));
   }

@@ -3,7 +3,8 @@ const weekly = '/products/kit/weekly-original-collage@900.webp';
 const wash = '/products/01/still@600.webp';
 const back = '/products/03/use-1.webp';
 const lotion = '/products/07/still@600.webp';
-export const SHOWER_OUTCOME_PORTRAIT = '/products/01/use-1.webp';
+const SHOWER_OUTCOME_PORTRAIT = '/products/01/use-1.webp';
+export const RITUAL_OUTCOME_PORTRAIT = '/products/06/use-1.webp';
 
 export const ROUTINE_PREVIEWS = [
   { title: 'Daily · 10 minutes', image: daily, alt: 'The five products and tools used in the daily shower', copy: 'Scalp massage, all-over cleansing and fast-absorbing lotion.' },
@@ -80,11 +81,11 @@ export const BENEFITS = {
   },
   finish: {
     label: 'Restore',
-    title: 'Finish with fast-absorbing lotion',
-    copy: 'Apply the lotion just after towelling to leave skin feeling comfortable. It shares the body wash’s signature cedarwood and vetiver scent.',
+    title: 'Help your skin hold on to moisture',
+    copy: 'Fast-absorbing cedarwood and vetiver lotion leaves skin feeling comfortable after your daily shower. RITUAL adds organic argan oil to help skin hold on to moisture after your weekly reset.',
     image: lotion,
     alt: 'SOLUM body lotion',
-    products: ['07'],
+    products: ['07', '06'],
     quote: 'Moisturising straight after the shower is the step most men skip.',
   },
   guide: {
@@ -102,7 +103,7 @@ export const BENEFITS = {
     copy: 'Both kits include Moroccan clay and an exfoliating mitt for a slower weekly shower. RITUAL adds organic argan oil, rich in fatty acids, and a mixing bowl.',
     image: weekly,
     alt: 'The products and tools used in the weekly shower reset',
-    products: ['05', '02'],
+    products: ['05', '02', '06'],
   },
 };
 

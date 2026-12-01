@@ -26,10 +26,11 @@ export function routePreload({ productionGuide = false } = {}) {
         };
         const home = find('/src/pages/FullSite.jsx');
         const guided = find('/src/pages/GuidedShowerPage.jsx');
+        const welcome = find('/src/pages/WelcomePage.jsx');
         const buy = find('/src/pages/BuyPage.jsx');
         const stripe = find('/src/lib/stripe.js');
-        if (!home || !guided || !buy || !stripe) throw new Error('Missing landing page preload chunks');
-        const routes = { '/': collect(home), '/full': collect(home), '/buy': collect(buy), guided: collect(guided) };
+        if (!home || !guided || !welcome || !buy || !stripe) throw new Error('Missing landing page preload chunks');
+        const routes = { '/': collect(home), '/full': collect(home), '/welcome': collect(welcome), '/buy': collect(buy), guided: collect(guided) };
         const launch = productionGuide ? '||/^(www\\.)?bysolum\\.co\\.uk$/.test(location.hostname)' : '';
         const route = `location.pathname==='/'&&!location.hash&&(location.hostname==='dev.d3pa095gzazg3c.amplifyapp.com'${launch})?'guided':location.pathname`;
         return [{

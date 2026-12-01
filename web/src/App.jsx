@@ -23,6 +23,7 @@ function lazyRoute(load) {
 
 const FullSite = lazyRoute(routeLoaders.home);
 const GuidedShowerPage = lazyRoute(routeLoaders.guided);
+const WelcomePage = lazyRoute(routeLoaders.welcome);
 const CheckoutPage = lazyRoute(routeLoaders.checkout);
 const SuccessPage = lazyRoute(routeLoaders.success);
 const AccountPage = lazyRoute(routeLoaders.account);
@@ -156,6 +157,7 @@ export default function App() {
           <Route path="/" element={<HomeLanding />} />
           <Route path="/full" element={<FullSite />} />
           <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/welcome" element={<WelcomePage />} />
           <Route path="/buy" element={<BuyPage />} />
           <Route path="/gift" element={<GiftPage />} />
           <Route path="/awards" element={<AwardsPage />} />

@@ -44,7 +44,7 @@ export function KitPhoto({ kit, hero = false, promo }) {
   );
 }
 
-export default function ShowerHero({ headingRef, children }) {
+export default function ShowerHero({ headingRef, actionsRef, children }) {
   const { promo } = useMetaPromo();
   const startingPrice = kitDisplayPrice(ground, promo);
   return (
@@ -63,7 +63,7 @@ export default function ShowerHero({ headingRef, children }) {
             <strong>Kits from <PriceComparison {...startingPrice} /></strong>
             <span><TruckIcon className="guided-detail-icon" />Free UK delivery</span>
           </p>
-          <div className="guided-actions">{children}</div>
+          <div className="guided-actions" ref={actionsRef}>{children}</div>
           <WelcomeOffer />
         </div>
         <KitPhoto kit={ritual} hero promo={promo} />

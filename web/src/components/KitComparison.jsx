@@ -1,12 +1,12 @@
 import { useState, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { navigateToBuy } from '../lib/buyLanding.js';
+import { BUY_FROM_SITE, navigateToBuy } from '../lib/buyLanding.js';
 import { KITS, kitWorth } from '../data/kits.js';
 import { PRODUCTS } from '../data/products.js';
 import { capture } from '../lib/analytics.js';
 import { trackAddToCart } from '../lib/addToCartTracker.js';
 import { markOfferReached } from '../lib/qualifiedVisitTracker.js';
-import { guidedWelcomeKitDestination } from '../lib/guidedLanding.js';
+import { guidedDestination } from '../lib/guidedLanding.js';
 import WelcomeOffer from './metaPromo/WelcomeOffer.jsx';
 import { useMetaPromo } from './metaPromo/metaPromoContext.js';
 import PriceComparison from './PriceComparison.jsx';
@@ -214,8 +214,10 @@ export default function KitComparison({
   checkoutParams = {},
 } = {}) {
   const navigate = useNavigate();
-  const { pathname, search } = useLocation();
+  const { search } = useLocation();
   const { welcome, welcomeAvailable, promo } = useMetaPromo();
+  const showWelcome = welcomeAvailable && !promo?.valid;
+  const campaignParams = Object.fromEntries(new URLSearchParams(guidedDestination('/buy', search).split('?')[1]));
   const kits = KITS.filter(k => !k.hidden);
   if (welcome || import.meta.env.DEV) {
     kits.sort((left, right) => Number(right.id === 'ritual') - Number(left.id === 'ritual'));
@@ -253,7 +255,7 @@ export default function KitComparison({
             {kits.map(kit => {
               const prices = kitDisplayPrice(kit, promo);
               const products = PRODUCTS.filter(p => kit.productNums.includes(p.num));
-              const buyHref = `/buy?${new URLSearchParams({ ...checkoutParams, kit: kit.id })}`;
+              const buyHref = `${showWelcome ? '/welcome' : '/buy'}?${new URLSearchParams({ ...campaignParams, ...checkoutParams, kit: kit.id })}`;
               const isSovereign = kit.id === 'sovereign';
               const decision = KIT_DECISIONS[kit.id];
               const productSlides = products.filter(p => !p.comingSoon && p.media?.still).map((p) => ({
@@ -302,12 +304,9 @@ export default function KitComparison({
                         data-buy-cta={buyHref}
                         onClick={() => {
                           capture('kit_cta_clicked', { kit: kit.id, kit_name: kit.name });
-                          if ((welcomeAvailable && !promo?.valid) || (import.meta.env.DEV && !welcome)) {
-                            navigate(guidedWelcomeKitDestination(search, kit.id, pathname === '/gift'));
-                            return;
-                          }
                           trackAddToCart(kit.id);
-                          navigateToBuy(navigate, buyHref);
+                          if (showWelcome) navigate(buyHref, { state: BUY_FROM_SITE });
+                          else navigateToBuy(navigate, buyHref);
                         }}
                       >
                         {ctaVerb} {kit.name}
