@@ -28,7 +28,8 @@ export function collectCss(manifest, pageSource) {
   return [...css];
 }
 
-export function pageSource(pathname) {
+export function pageSource(pathname, { guidedHome = false } = {}) {
+  if (pathname === '/' && guidedHome) return 'src/pages/GuidedShowerPage.jsx';
   if (pathname.startsWith('/guide/')) return 'src/pages/GuideArticle.jsx';
   if (pathname.startsWith('/product/')) return 'src/pages/ProductPage.jsx';
   const pages = { '/': 'FullSite', '/buy': 'BuyPage', '/gift': 'GiftPage', '/ritual': 'RitualPage', '/guide': 'GuidePage', '/awards': 'AwardsPage', '/contact': 'ContactPage', '/terms': 'TermsPage', '/privacy': 'PrivacyPage' };

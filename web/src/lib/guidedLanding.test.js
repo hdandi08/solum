@@ -11,6 +11,13 @@ describe('the dev shower guide', () => {
     expect(storefrontSectionHref('#kits', 'www.bysolum.co.uk')).toBe('/#kits');
   });
 
+  it('enables the production guide and full-site links only with the launch flag', () => {
+    expect(guidedLandingEnabled({ hostname: 'bysolum.co.uk', pathname: '/' }, false, true)).toBe(true);
+    expect(guidedLandingEnabled({ hostname: 'www.bysolum.co.uk', pathname: '/full' }, false, true)).toBe(false);
+    expect(guidedLandingEnabled({ hostname: 'preview.example.com', pathname: '/' }, false, true)).toBe(false);
+    expect(storefrontSectionHref('#kits', 'www.bysolum.co.uk', true)).toBe('/full#kits');
+  });
+
   it('allows local development and keeps production on the full homepage', () => {
     expect(guidedLandingEnabled({ hostname: '127.0.0.1', pathname: '/' }, true)).toBe(true);
     expect(guidedLandingEnabled({ hostname: '127.0.0.1', pathname: '/' }, false)).toBe(false);

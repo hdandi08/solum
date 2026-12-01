@@ -6,14 +6,20 @@ const CAMPAIGN_PARAMS = [
   'fbclid', 'ttclid', 'gclid', 'wbraid', 'gbraid', 'awc', 'ref',
 ];
 
-export function guidedLandingEnabled({ hostname, pathname }, localDevelopment = import.meta.env.DEV) {
-  if (pathname !== '/') return false;
-  const environment = guidedEnvironment(hostname);
-  return environment === 'dev' || (localDevelopment && environment === 'local');
+const productionGuideEnabled = import.meta.env.VITE_GUIDED_LANDING_ENABLED === 'true';
+
+export function isCanonicalStorefrontHost(hostname) {
+  return /^(www\.)?bysolum\.co\.uk$/.test(hostname ?? '');
 }
 
-export function storefrontSectionHref(hash, hostname = globalThis.window?.location.hostname) {
-  return `${guidedLandingEnabled({ hostname, pathname: '/' }) ? '/full' : '/'}${hash}`;
+export function guidedLandingEnabled({ hostname, pathname }, localDevelopment = import.meta.env.DEV, productionEnabled = productionGuideEnabled) {
+  if (pathname !== '/') return false;
+  const environment = guidedEnvironment(hostname);
+  return environment === 'dev' || (localDevelopment && environment === 'local') || (productionEnabled && isCanonicalStorefrontHost(hostname));
+}
+
+export function storefrontSectionHref(hash, hostname = globalThis.window?.location.hostname, productionEnabled = productionGuideEnabled) {
+  return `${guidedLandingEnabled({ hostname, pathname: '/' }, import.meta.env.DEV, productionEnabled) ? '/full' : '/'}${hash}`;
 }
 
 export function guidedEnvironment(hostname) {

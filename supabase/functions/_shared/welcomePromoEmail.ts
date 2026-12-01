@@ -1,3 +1,5 @@
+import { welcomeStorefrontOrigin } from "./metaPromo.ts";
+
 type WelcomeClaim = {
   id: string;
   email: string;
@@ -12,6 +14,7 @@ export async function sendWelcomePromoEmail(
   resendKey: string | undefined,
   send = fetch,
   now = Date.now(),
+  storefrontOrigin = welcomeStorefrontOrigin(),
 ): Promise<"sent" | "onscreen" | "failed"> {
   if (claim.email_sent_at) return "sent";
   if (!resendKey) return "onscreen";
@@ -19,7 +22,7 @@ export async function sendWelcomePromoEmail(
   if (!(now - Date.parse(claim.created_at) < 23 * 60 * 60 * 1000)) {
     return "failed";
   }
-  const url = new URL("/buy", "https://dev.d3pa095gzazg3c.amplifyapp.com");
+  const url = new URL("/buy", storefrontOrigin);
   if (claim.email_kit === "ground" || claim.email_kit === "ritual") {
     url.searchParams.set("kit", claim.email_kit);
   }

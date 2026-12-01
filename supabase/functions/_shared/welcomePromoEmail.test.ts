@@ -1,5 +1,6 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { sendWelcomePromoEmail } from "./welcomePromoEmail.ts";
+import { welcomeStorefrontOrigin } from "./metaPromo.ts";
 
 const now = Date.parse("2026-11-30T21:00:00Z");
 const claim = {
@@ -63,4 +64,14 @@ Deno.test("welcome email retries use the same key and contain a private code and
     "onscreen",
   );
   assertEquals(count, 2);
+});
+
+Deno.test("the production welcome email points to the live kit checkout", async () => {
+  const origin = welcomeStorefrontOrigin((key) => key === "SUPABASE_URL" ? "https://gvfptmjluxpngfjendbi.supabase.co" : undefined);
+  const send: typeof fetch = async (_input, init) => {
+    const mail = JSON.parse(String(init?.body));
+    assertEquals(mail.text.includes("https://bysolum.co.uk/buy?kit=ritual"), true);
+    return Response.json({ id: "email-id" });
+  };
+  assertEquals(await sendWelcomePromoEmail(claim, "resend-key", send, now, origin), "sent");
 });

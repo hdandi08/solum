@@ -8,6 +8,7 @@ const chunk = (fileName, source, imports = [], extra = {}) => ({
 it('preloads only the landing route and its shared dependencies, including styles', () => {
   const bundle = {
     'home.js': chunk('home.js', 'pages/FullSite.jsx', ['shared.js']),
+    'guided.js': chunk('guided.js', 'pages/GuidedShowerPage.jsx', ['shared.js'], { viteMetadata: { importedCss: new Set(['guided.css']) } }),
     'buy.js': chunk('buy.js', 'pages/BuyPage.jsx', ['shared.js', 'stripe.js'], { viteMetadata: { importedCss: new Set(['buy.css']) } }),
     'stripe.js': chunk('stripe.js', 'lib/stripe.js'),
     'shared.js': chunk('shared.js', 'shared.js', ['shared.js']),
@@ -15,13 +16,26 @@ it('preloads only the landing route and its shared dependencies, including style
   };
   const [tag] = routePreload().transformIndexHtml.handler('', { bundle });
   expect(tag.injectTo).toBe('head');
-  const routes = JSON.parse(tag.children.match(/const routes=(.*?);for/)[1]);
+  const routes = JSON.parse(tag.children.match(/const routes=(.*?);const route=/)[1]);
   expect(routes['/'].map(a => a.href)).toEqual(['/home.js', '/shared.js']);
   expect(routes['/full']).toEqual(routes['/']);
   expect(routes['/buy'].map(a => a.href)).toEqual(['/buy.js', '/buy.css', '/shared.js', '/stripe.js']);
+  expect(routes.guided.map(a => a.href)).toEqual(['/guided.js', '/guided.css', '/shared.js']);
   expect(Object.values(routes).flat().some(a => a.href === '/account.js')).toBe(false);
   expect(tag.children).toContain("link.crossOrigin='';document.head.appendChild(link)");
   expect(tag.children).toContain("if(location.pathname==='/buy')import(\"/stripe.js\")");
+
+  const preload = ({ hostname, pathname = '/', hash = '' }, productionGuide) => {
+    const [script] = routePreload({ productionGuide }).transformIndexHtml.handler('', { bundle });
+    const links = [];
+    const document = { createElement: () => ({}), head: { appendChild: link => links.push(link.href) } };
+    new Function('location', 'document', script.children)({ hostname, pathname, hash }, document);
+    return links;
+  };
+  expect(preload({ hostname: 'bysolum.co.uk' }, true)).toEqual(['/guided.js', '/guided.css', '/shared.js']);
+  expect(preload({ hostname: 'bysolum.co.uk', pathname: '/full' }, true)).toEqual(['/home.js', '/shared.js']);
+  expect(preload({ hostname: 'bysolum.co.uk', hash: '#kits' }, true)).toEqual(['/home.js', '/shared.js']);
+  expect(preload({ hostname: 'bysolum.co.uk' }, false)).toEqual(['/home.js', '/shared.js']);
 });
 
 describe('landing build safety', () => {

@@ -1,6 +1,6 @@
 // Static hosting serves the same HTML for every route. Preload only the current
 // landing page's chunk graph while the main app is downloading.
-export function routePreload() {
+export function routePreload({ productionGuide = false } = {}) {
   return {
     name: 'solum-route-preload',
     apply: 'build',
@@ -25,15 +25,18 @@ export function routePreload() {
           return assets;
         };
         const home = find('/src/pages/FullSite.jsx');
+        const guided = find('/src/pages/GuidedShowerPage.jsx');
         const buy = find('/src/pages/BuyPage.jsx');
         const stripe = find('/src/lib/stripe.js');
-        if (!home || !buy || !stripe) throw new Error('Missing landing page preload chunks');
-        const routes = { '/': collect(home), '/full': collect(home), '/buy': collect(buy) };
+        if (!home || !guided || !buy || !stripe) throw new Error('Missing landing page preload chunks');
+        const routes = { '/': collect(home), '/full': collect(home), '/buy': collect(buy), guided: collect(guided) };
+        const launch = productionGuide ? '||/^(www\\.)?bysolum\\.co\\.uk$/.test(location.hostname)' : '';
+        const route = `location.pathname==='/'&&!location.hash&&(location.hostname==='dev.d3pa095gzazg3c.amplifyapp.com'${launch})?'guided':location.pathname`;
         return [{
           tag: 'script',
           attrs: { id: 'solum-route-preload' },
           injectTo: 'head',
-          children: `(()=>{const routes=${JSON.stringify(routes)};for(const asset of routes[location.pathname]||[]){const link=document.createElement('link');Object.assign(link,asset);link.crossOrigin='';document.head.appendChild(link);}if(location.pathname==='/buy')import(${JSON.stringify('/' + stripe.fileName)}).catch(()=>{});})();`,
+          children: `(()=>{const routes=${JSON.stringify(routes)};const route=${route};for(const asset of routes[route]||[]){const link=document.createElement('link');Object.assign(link,asset);link.crossOrigin='';document.head.appendChild(link);}if(location.pathname==='/buy')import(${JSON.stringify('/' + stripe.fileName)}).catch(()=>{});})();`,
         }];
       },
     },

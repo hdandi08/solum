@@ -10,6 +10,14 @@ export const META_PROMO_ENDS_AT = "2026-12-01T00:00:00Z";
 export const META_PROMO_CONSENT_TEXT = "Send me SOLUM news and offers";
 export const META_PROMO_CONSENT_VERSION = "black-friday-2026-v1";
 const getEnv = (key: string) => Deno.env.get(key);
+const WELCOME_PROD_ORIGIN = "https://bysolum.co.uk";
+const WELCOME_DEV_ORIGIN = "https://dev.d3pa095gzazg3c.amplifyapp.com";
+
+export function welcomeStorefrontOrigin(env = getEnv): string {
+  return env("SUPABASE_URL") === "https://gvfptmjluxpngfjendbi.supabase.co"
+    ? WELCOME_PROD_ORIGIN
+    : WELCOME_DEV_ORIGIN;
+}
 
 export function isSharedOfferCode(value: unknown): value is string {
   return typeof value === "string" && /^[A-Z0-9][A-Z0-9-]{2,31}$/.test(value) &&
@@ -30,8 +38,7 @@ export function metaPromoEnabled(env = getEnv): boolean {
     env("META_PROMO_ENABLED") === "true" && !!env("META_PROMO_ENTRY_SECRET");
 }
 export function welcomePromoEnabled(env = getEnv): boolean {
-  return env("SUPABASE_URL") === "https://rodvvmfzkyjsqbufkjbc.supabase.co" &&
-    multiKitCheckoutEnabled(env) && env("WELCOME_PROMO_ENABLED") === "true" &&
+  return multiKitCheckoutEnabled(env) && env("WELCOME_PROMO_ENABLED") === "true" &&
     !!env("META_PROMO_ENTRY_SECRET");
 }
 export async function signMetaPromoEntry(secret: string): Promise<string> {
@@ -88,6 +95,7 @@ export async function metaPromoAdmission(
   _secret: string,
   now = Date.now,
   welcome = false,
+  env = getEnv,
 ): Promise<{ eligible: boolean; blocked: boolean }> {
   if (promoAffiliateEvidence(body)) return { eligible: false, blocked: true };
   if (
@@ -99,12 +107,9 @@ export async function metaPromoAdmission(
     // Direct, organic and ad visits share the offer on supported storefronts.
     // A checked affiliate bridge and the sticky server ledger still take priority.
     const allowedOrigins = welcome
-      ? [
-        "https://dev.d3pa095gzazg3c.amplifyapp.com",
-        "https://dev.bysolum.co.uk",
-        "http://127.0.0.1:4768",
-        "http://127.0.0.1:4771",
-      ]
+      ? welcomeStorefrontOrigin(env) === WELCOME_PROD_ORIGIN
+        ? [WELCOME_PROD_ORIGIN, "https://www.bysolum.co.uk"]
+        : [WELCOME_DEV_ORIGIN, "https://dev.bysolum.co.uk", "http://127.0.0.1:4768", "http://127.0.0.1:4771"]
       : [
         "https://bysolum.co.uk",
         "https://www.bysolum.co.uk",
@@ -150,13 +155,14 @@ export function promoResponse(attempt: any) {
     discount_pence: attempt.discount_pence,
   };
 }
-export async function recordPromoVisit(db: any, body: any, env = getEnv) {
+export async function recordPromoVisit(db: any, body: any, env = getEnv, now = Date.now) {
   const welcome = welcomePromoEnabled(env);
   const admission = await metaPromoAdmission(
     body,
     env("META_PROMO_ENTRY_SECRET") ?? "",
-    Date.now,
+    now,
     welcome,
+    env,
   );
   const { data, error } = await db.rpc(
     welcome ? "record_welcome_promo_visit" : "record_meta_promo_visit",

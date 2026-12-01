@@ -26,6 +26,8 @@ describe('public HTML generation', () => {
     expect(() => collectCss(manifest, 'missing')).toThrow('Missing built page');
   });
   it('uses the real component for detail routes and rejects unknown public routes', () => {
+    expect(pageSource('/', { guidedHome: true })).toBe('src/pages/GuidedShowerPage.jsx');
+    expect(pageSource('/')).toBe('src/pages/FullSite.jsx');
     expect(pageSource('/product/08-cleansing-cloth')).toBe('src/pages/ProductPage.jsx');
     expect(pageSource('/guide/mens-shower-routine')).toBe('src/pages/GuideArticle.jsx');
     expect(() => pageSource('/account')).toThrow('No public renderer');
