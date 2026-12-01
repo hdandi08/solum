@@ -178,7 +178,7 @@ function KitGallery({ name, slides, comparison, awardWinner = false }) {
             )}
             {i === 0 && awardWinner && (
               <span className="kit-award-image">
-                <img src="/awards/esquire-grooming-awards-2026-winner.png" alt="RITUAL: The Best Grooming Kit, Esquire Grooming Awards 2026 Winner" width="1632" height="1612" loading="lazy" />
+                <img src="/awards/esquire-grooming-awards-2026-winner.webp" alt="RITUAL: The Best Grooming Kit, Esquire Grooming Awards 2026 Winner" width="480" height="475" loading="lazy" />
               </span>
             )}
             <div className="kit-slide-label">

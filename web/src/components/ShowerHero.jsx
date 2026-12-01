@@ -21,13 +21,16 @@ export function ExpertQuote({ children }) {
 export function KitPhoto({ kit, hero = false, promo }) {
   const image = hero ? '/products/kit/still.webp' : kit.image;
   const width = hero ? 1200 : kit.id === 'ground' ? 1664 : 1600;
+  const sources = hero
+    ? '/products/kit/still@600.webp 600w, /products/kit/still@800.webp 800w, /products/kit/still.webp 1200w'
+    : `${image.replace('.webp', '@600.webp')} 600w, ${image} ${width}w`;
   return (
     <figure className={`guided-kit-photo${hero ? ' guided-hero-photo' : ''}`}>
       <div>
         <img
           src={image}
-          srcSet={`${image.replace('.webp', '@600.webp')} 600w, ${image} ${width}w`}
-          sizes={hero ? '(max-width: 670px) 100vw, 50vw' : '(max-width: 540px) 100vw, 50vw'}
+          srcSet={sources}
+          sizes={hero ? '(max-width: 670px) calc(100vw - 28px), (max-width: 1092px) calc(48vw - 16px), 503px' : '(max-width: 540px) 100vw, 50vw'}
           width={width}
           height={width * 5 / 4}
           alt={`Inside the SOLUM ${kit.name} box with all included products and tools`}

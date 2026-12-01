@@ -46,6 +46,7 @@ it('leads with the award-winning kit and shows the open-box photo before the thr
   expect(scent).toBeLessThan(start);
   expect(html.slice(heroCopy, start)).not.toContain('alt="Esquire"');
   expect(html).toContain('src="/products/kit/still.webp"');
+  expect(html).toContain('/products/kit/still@800.webp 800w');
   expect(kitPhoto).toBeGreaterThan(start);
   expect(seal).toBeGreaterThan(kitPhoto);
   expect(esquire).toBeGreaterThan(publications);
