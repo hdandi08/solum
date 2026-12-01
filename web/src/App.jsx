@@ -44,16 +44,6 @@ const AwardsPage = lazyRoute(routeLoaders.awards);
 // Auth pages that handle their own session callbacks — do not redirect these.
 const AUTH_DESTINATIONS = ['/account'];
 
-// Shown while a lazy route chunk downloads. Direct ad landings on /buy used
-// to sit on a blank screen here (fallback was null) — now they see the brand.
-function RouteFallback() {
-  return (
-    <div style={{ minHeight: '100vh', background: '#08090b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <img src="/solum-wordmark-clean.svg" alt="SOLUM" style={{ height: 22, opacity: 0.65 }} />
-    </div>
-  );
-}
-
 // Old kit URLs (/kit/ground, /kit/ritual) still live in past ad destinations and
 // bio links; they hit the * catch-all and soft-404. Redirect them to /buy,
 // keeping any attribution params (utm_*, fbclid) the old link carried.
@@ -95,7 +85,7 @@ function AwinMasterTagGate({ children }) {
     })) ensureAwinMasterTag(document)
   }, [isolate, pathname])
 
-  return isolate ? <RouteFallback /> : children
+  return isolate ? null : children
 }
 
 // If the guided route cannot load, the existing site stays available.
@@ -161,7 +151,7 @@ export default function App() {
       <RouteMetadata />
       <OfferBar />
       <AuthRedirectGuard />
-      <Suspense fallback={<RouteFallback />}>
+      <Suspense fallback={null}>
         <Routes>
           <Route path="/" element={<HomeLanding />} />
           <Route path="/full" element={<FullSite />} />

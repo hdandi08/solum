@@ -1,37 +1,8 @@
-/* ── Checkout nav (logo bar, fixed top) ──────────────────────────────────── */
-
-.co-checkout-nav {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 64px;
-  background: #08090B;
-  border-bottom: 1px solid rgba(240,236,226,0.08);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 48px;
-  z-index: 200;
-}
-
 /* When the in-app-browser banner is present, it pins above the nav; push the
    nav and page content down by its measured height (--iab-h, set in JS). */
-:root.iab-on .co-checkout-nav { top: var(--iab-h, 0px); }
 :root.iab-on .co-page { padding-top: calc(64px + var(--iab-h, 0px)); }
 :root.iab-on .co-soldout-page { padding-top: calc(64px + var(--iab-h, 0px)); }
 
-
-.co-checkout-nav-lock {
-  font-size: 11px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: rgba(168,180,188,0.8);
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
 
 /* ── Layout ──────────────────────────────────────────────────────────────── */
 
@@ -1338,10 +1309,6 @@ select.co-input option {
     padding: 24px 16px 112px;
     border-right: none;
   }
-
-  /* Checkout nav: tighter padding on mobile, hide lock text */
-  .co-checkout-nav { padding: 0 16px; }
-  .co-checkout-nav-lock { display: none; }
 
   /* MobileHeader: sticky bar fixed to bottom of viewport */
   .co-mobile-header {

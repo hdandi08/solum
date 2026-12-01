@@ -14,15 +14,20 @@ const server = await createServer({ root, mode: 'production', logLevel: 'error',
 try {
   const productionGuide = server.config.env.VITE_GUIDED_LANDING_ENABLED === 'true';
   const storefront = { guidedHome: productionGuide || process.env.AWS_BRANCH === 'dev', productionGuide };
-  const { renderPublicPage } = await server.ssrLoadModule('/src/seo/entry-server.jsx');
+  const { renderCheckoutHeader, renderPublicPage } = await server.ssrLoadModule('/src/seo/entry-server.jsx');
+  const checkoutHeader = renderCheckoutHeader();
   const fallbackPage = { ...getPageSeo('/'), title: 'SOLUM | Men’s Body Care', robots: 'noindex, nofollow' };
   const fallbackHead = renderSeoHead(fallbackPage).replace(/<link rel="canonical"[^>]*>\n?/, '');
   await writeFile(resolve(dist, 'app.html'), assembleDocument(template, { head: fallbackHead }));
-  for (const pathname of PUBLIC_PATHS) {
+  for (const pathname of [...PUBLIC_PATHS, '/full']) {
     const body = renderPublicPage(pathname, storefront);
     if (!body.includes('<h1')) throw new Error(`Missing public content heading: ${pathname}`);
     const head = renderSeoHead(getPageSeo(pathname));
-    const html = assembleDocument(template, { head, body, pathname, ...storefront, styles: collectCss(manifest, pageSource(pathname, storefront)) });
+    const html = assembleDocument(template, {
+      head, body, pathname, ...storefront,
+      checkoutHeader: ['/', '/buy'].includes(pathname) ? checkoutHeader : '',
+      styles: collectCss(manifest, pageSource(pathname, storefront)),
+    });
     const file = pathname === '/' ? resolve(dist, 'index.html') : resolve(dist, pathname.slice(1), 'index.html');
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, html);

@@ -27,7 +27,7 @@ import { readCheckoutInventory, saveStockWaitlist } from '../lib/checkoutStock.j
 import { buildFirstBoxPaymentIntentBody } from '../lib/firstBoxPaymentIntent.js';
 import { expressElementsOptions } from '../lib/expressCheckout.js';
 import { nextStickyPriceVisibility, shouldShowIabGate } from '../lib/inAppBrowser.js';
-import SolumWordmark from '../components/SolumWordmark.jsx';
+import CheckoutNav from '../components/CheckoutNav.jsx';
 import FounderChat from '../components/FounderChat.jsx';
 import BuyIntroduction from '../components/BuyIntroduction.jsx';
 import BuyKitConfirmation from '../components/BuyKitConfirmation.jsx';
@@ -458,23 +458,6 @@ function BuyMobileHeader({ kit, order, price, dispatch, arrival, onCta, hideUnti
         </div>
       )}
     </div>
-  );
-}
-
-// ── Checkout nav (SOLUM wordmark, fixed top) ─────────────────────────────────
-
-function BuyCheckoutNav() {
-  return (
-    <nav className="co-checkout-nav">
-      <SolumWordmark />
-      <span className="co-checkout-nav-lock">
-        <svg width="11" height="13" viewBox="0 0 11 13" fill="none" aria-hidden="true">
-          <rect x="0.75" y="5.75" width="9.5" height="6.5" rx="0.75" stroke="currentColor" strokeWidth="1.5"/>
-          <path d="M3 5.5V3.5a2.5 2.5 0 015 0v2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-        </svg>
-        Secure Checkout
-      </span>
-    </nav>
   );
 }
 
@@ -1237,7 +1220,7 @@ export default function BuyPage() {
     return (
       <>
         <style>{CSS}</style>
-        <BuyCheckoutNav />
+        <CheckoutNav />
         <InAppBrowserBanner />
         <div className="by-soldout-page">
           {/* Left — apology */}
@@ -1324,7 +1307,7 @@ export default function BuyPage() {
     return (
       <>
         <style>{CSS}</style>
-        <BuyCheckoutNav />
+        <CheckoutNav />
         <InAppBrowserBanner />
         <Elements stripe={stripePromise} options={{ clientSecret, appearance: stripeAppearance }}>
           <div className="co-page">
@@ -1359,7 +1342,7 @@ export default function BuyPage() {
   return (
     <>
       <style>{CSS}</style>
-      <BuyCheckoutNav />
+      <CheckoutNav />
       <div className="co-page">
         <div className="co-left">
           <BuyMobileHeader

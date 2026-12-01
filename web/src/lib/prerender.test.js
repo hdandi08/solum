@@ -16,7 +16,10 @@ describe('public HTML generation', () => {
     expect(() => assembleDocument(template.replace('<div id="root"></div>', ''), { head: '' })).toThrow('empty app root');
   });
   it('can suppress prerendered homepage content when a host serves it on checkout', () => {
-    const html = assembleDocument(template, { head: '<title>SOLUM</title>', body: '<h1>The shower guide</h1>', pathname: '/' });
+    const checkoutHeader = '<nav class="co-checkout-nav">Secure Checkout</nav>';
+    const html = assembleDocument(template, { head: '<title>SOLUM</title>', body: '<h1>The shower guide</h1>', pathname: '/', checkoutHeader });
+    expect(html).toContain(checkoutHeader);
+    expect(html).not.toContain('Opening checkout');
     const guard = html.match(/<script id="solum-prerender-route">(.*?)<\/script>/s)[1];
     for (const [pathname, hidden] of [['/', false], ['/buy', true], ['/buy/', true], ['/account', true]]) {
       const dataset = {};
@@ -51,6 +54,7 @@ describe('public HTML generation', () => {
   it('uses the real component for detail routes and rejects unknown public routes', () => {
     expect(pageSource('/', { guidedHome: true })).toBe('src/pages/GuidedShowerPage.jsx');
     expect(pageSource('/')).toBe('src/pages/FullSite.jsx');
+    expect(pageSource('/full', { guidedHome: true })).toBe('src/pages/FullSite.jsx');
     expect(pageSource('/product/08-cleansing-cloth')).toBe('src/pages/ProductPage.jsx');
     expect(pageSource('/guide/mens-shower-routine')).toBe('src/pages/GuideArticle.jsx');
     expect(() => pageSource('/account')).toThrow('No public renderer');

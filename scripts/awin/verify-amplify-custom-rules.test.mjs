@@ -33,8 +33,8 @@ test('known public routes and trailing slash variants resolve before the SPA fal
     assert.deepEqual(rules.find(rule => rule.source === pathname), { source: pathname, target, status: '200' })
     if (pathname !== '/') assert.deepEqual(rules.find(rule => rule.source === `${pathname}/`), { source: `${pathname}/`, target, status: '200' })
   }
-  assert.deepEqual(rules.find(rule => rule.source === '/full'), { source: '/full', target: '/index.html', status: '200' })
-  assert.deepEqual(rules.find(rule => rule.source === '/full/'), { source: '/full/', target: '/index.html', status: '200' })
+  assert.deepEqual(rules.find(rule => rule.source === '/full'), { source: '/full', target: '/full/index.html', status: '200' })
+  assert.deepEqual(rules.find(rule => rule.source === '/full/'), { source: '/full/', target: '/full/index.html', status: '200' })
   assert.equal(rules.at(-1).target, '/app.html')
   assert.doesNotThrow(() => delivery.assertSolumWebCustomRules(rules, PUBLIC_PATHS))
 })
@@ -63,13 +63,13 @@ async function makeDist(t) {
   await mkdir(join(distDirectory, 'assets'), { recursive: true })
   await writeFile(join(distDirectory, 'assets/index-a.js'), 'export {};')
   await writeFile(join(distDirectory, 'assets/index-a.css'), 'body{}')
-  await writeFile(join(distDirectory, 'sitemap.xml'), '<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>')
-  await writeFile(join(distDirectory, 'robots.txt'), 'User-agent: *\nAllow: /\n')
+  await writeFile(join(distDirectory, 'sitemap.xml'), `<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${PUBLIC_PATHS.map(path => `<url><loc>https://bysolum.co.uk${path}</loc></url>`).join('')}</urlset>`)
+  await writeFile(join(distDirectory, 'robots.txt'), 'User-agent: *\nAllow: /\nSitemap: https://bysolum.co.uk/sitemap.xml\n')
   await writeFile(join(distDirectory, 'app.html'), '<!doctype html><html><head><meta name="robots" content="noindex, nofollow"></head><body><div id="root"></div></body></html>')
-  for (const path of PUBLIC_PATHS) {
+  for (const path of [...PUBLIC_PATHS, '/full']) {
     const dir = path === '/' ? distDirectory : join(distDirectory, path.slice(1))
     await mkdir(dir, { recursive: true })
-    await writeFile(join(dir, 'index.html'), '<!doctype html><html><head><link rel="stylesheet" href="/assets/index-a.css"><script type="module" src="/assets/index-a.js"></script></head><body><div id="root"><h1>SOLUM</h1></div></body></html>')
+    await writeFile(join(dir, 'index.html'), `<!doctype html><html><head><link rel="canonical" href="https://bysolum.co.uk${path === '/full' ? '/' : path}"><link rel="stylesheet" href="/assets/index-a.css"><script type="module" src="/assets/index-a.js"></script></head><body><div id="root"><h1>SOLUM</h1></div></body></html>`)
   }
   const rules = delivery.createSolumWebCustomRules(PUBLIC_PATHS)
   await writeFile(join(distDirectory, 'seo-amplify-rules.json'), JSON.stringify(rules))
@@ -85,6 +85,12 @@ test('built delivery rejects omitted nested route HTML', async t => {
   const fixture = await makeDist(t)
   await rm(join(fixture.distDirectory, 'guide/mens-body-care-routine/index.html'))
   await assert.rejects(() => delivery.verifySolumWebDelivery(fixture), /missing prerendered HTML.*guide\/mens-body-care-routine/i)
+})
+
+test('built delivery rejects homepage HTML in place of a public page', async t => {
+  const fixture = await makeDist(t)
+  await writeFile(join(fixture.distDirectory, 'guide/index.html'), '<html><head><link rel="canonical" href="https://bysolum.co.uk/"></head><body><div id="root"><h1>SOLUM home</h1></div></body></html>')
+  await assert.rejects(() => delivery.verifySolumWebDelivery(fixture), /canonical.*\/guide/i)
 })
 
 test('built delivery rejects omitted hashed assets', async t => {

@@ -256,12 +256,12 @@
   },
   {
     "source": "/full",
-    "target": "/index.html",
+    "target": "/full/index.html",
     "status": "200"
   },
   {
     "source": "/full/",
-    "target": "/index.html",
+    "target": "/full/index.html",
     "status": "200"
   },
   {

@@ -13,6 +13,11 @@ import TermsPage from '../pages/TermsPage.jsx';
 import PrivacyPage from '../pages/PrivacyPage.jsx';
 import AwardsPage from '../pages/AwardsPage.jsx';
 import OfferBar from '../components/OfferBar.jsx';
+import CheckoutNav from '../components/CheckoutNav.jsx';
+
+export function renderCheckoutHeader() {
+  return renderToString(<CheckoutNav />);
+}
 
 // Actual page components, rendered without effects, network requests or user state.
 // React mounts the same interactive site once the client bundle is available.
@@ -23,6 +28,7 @@ export function renderPublicPage(pathname, { guidedHome = false } = {}) {
       <OfferBar />
       <Routes>
         <Route path="/" element={<Homepage />} />
+        <Route path="/full" element={<FullSite />} />
         <Route path="/gift" element={<GiftPage />} />
         <Route path="/buy" element={<>
           <noscript><p>Enable JavaScript to use the secure checkout. You can still explore SOLUM kits and products.</p></noscript>

@@ -4,7 +4,7 @@ import { GUIDED_PREVIEW_HOST, LEGACY_STOREFRONT_HASHES } from '../src/lib/storef
 export const SEO_START = '<!-- solum-seo:start -->';
 export const SEO_END = '<!-- solum-seo:end -->';
 
-export function assembleDocument(template, { head, body = '', styles = [], pathname, guidedHome = false, productionGuide = guidedHome }) {
+export function assembleDocument(template, { head, body = '', styles = [], pathname, guidedHome = false, productionGuide = guidedHome, checkoutHeader = '' }) {
   if (!template.includes(SEO_START) || !template.includes(SEO_END)) throw new Error('Missing SEO template markers');
   if (!template.includes('<div id="root"></div>')) throw new Error('Missing empty app root');
   const stylesheetLinks = [...new Set(styles)].map(href => `<link rel="stylesheet" href="/${href}" />`).join('\n');
@@ -23,10 +23,11 @@ export function assembleDocument(template, { head, body = '', styles = [], pathn
 <style>
   [data-solum-prerender] { display: contents; }
   [data-hide-prerender] [data-solum-prerender] { display: none; }
-  .solum-checkout-start { display: none; }
-  [data-opening-checkout] .solum-checkout-start { display: grid; min-height: 70vh; place-items: center; color: #f0ece2; }
+  .solum-checkout-header { display: none; }
+  [data-opening-checkout] .solum-checkout-header { display: contents; }
 </style>` : '';
-  const markup = startup ? `<div data-solum-prerender>${body}</div><div class="solum-checkout-start" role="status">Opening checkout…</div>` : body;
+  const headerMarkup = checkoutHeader ? `<div class="solum-checkout-header">${checkoutHeader}</div>` : '';
+  const markup = startup ? `<div data-solum-prerender>${body}</div>${headerMarkup}` : body;
   return template.replace(/<!-- solum-seo:start -->[\s\S]*?<!-- solum-seo:end -->/, `${SEO_START}\n${head}\n${SEO_END}`)
     .replace('</head>', () => `${stylesheetLinks}${startup}\n</head>`)
     .replace('<div id="root"></div>', () => `<div id="root">${markup}</div>`);
@@ -53,7 +54,7 @@ export function pageSource(pathname, { guidedHome = false } = {}) {
   if (pathname === '/' && guidedHome) return 'src/pages/GuidedShowerPage.jsx';
   if (pathname.startsWith('/guide/')) return 'src/pages/GuideArticle.jsx';
   if (pathname.startsWith('/product/')) return 'src/pages/ProductPage.jsx';
-  const pages = { '/': 'FullSite', '/buy': 'BuyPage', '/gift': 'GiftPage', '/ritual': 'RitualPage', '/guide': 'GuidePage', '/awards': 'AwardsPage', '/contact': 'ContactPage', '/terms': 'TermsPage', '/privacy': 'PrivacyPage' };
+  const pages = { '/': 'FullSite', '/full': 'FullSite', '/buy': 'BuyPage', '/gift': 'GiftPage', '/ritual': 'RitualPage', '/guide': 'GuidePage', '/awards': 'AwardsPage', '/contact': 'ContactPage', '/terms': 'TermsPage', '/privacy': 'PrivacyPage' };
   if (!pages[pathname]) throw new Error(`No public renderer for ${pathname}`);
   return `src/pages/${pages[pathname]}.jsx`;
 }

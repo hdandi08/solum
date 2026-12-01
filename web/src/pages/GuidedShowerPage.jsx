@@ -589,6 +589,7 @@ export default function GuidedShowerPage() {
           <button className="guided-text" type="button" onClick={() => go('contact')}>Contact</button>
           <Link className="guided-text" to={href('/terms', { hash: '#s6' })}>Delivery &amp; returns</Link>
           <Link className="guided-text" to={href('/privacy')}>Privacy</Link>
+          <Link className="guided-text" to={href('/guide')}>Shower guides</Link>
           <Link className="guided-text" to={fullHref} onClick={() => trackExit('full')}>Full site</Link>
         </footer>
       </main>
