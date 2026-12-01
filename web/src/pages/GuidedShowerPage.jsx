@@ -30,7 +30,7 @@ const UnboxingFilm = lazy(() => import('../components/UnboxingFilm.jsx'));
 const RitualVideoSelector = lazy(() => import('../components/ritual/RitualVideoSelector.jsx'));
 
 const publications = [
-  { name: 'Esquire', logo: '/press/esquire-logo.svg', url: ESQUIRE_AWARD_URL, caption: 'RITUAL · Best Grooming Kit 2026' },
+  { name: 'Esquire', logo: '/press/esquire-logo.svg', darkLogo: true, url: ESQUIRE_AWARD_URL, caption: 'RITUAL · Best Grooming Kit 2026' },
   ...PRESS.filter(({ tier }) => tier === 'lead'),
   ...PRESS.filter(({ tier }) => tier !== 'lead'),
 ];
@@ -62,12 +62,12 @@ function PressStrip({ pressRef }) {
         <div className="guided-press-track">
           {[false, true].map((duplicate) => (
             <ul key={String(duplicate)} className="guided-press-group" aria-hidden={duplicate || undefined} inert={duplicate || undefined}>
-              {publications.map(({ name, logo, checkoutLogo, quote, caption, url }) => {
+              {publications.map(({ name, logo, checkoutLogo, darkLogo, quote, caption, url }) => {
                 const Tag = duplicate ? 'div' : 'a';
                 return (
                   <li key={name}>
                     <Tag className="guided-press-item" {...(duplicate ? {} : { href: url, target: '_blank', rel: 'noreferrer' })}>
-                      <img className={name === 'Esquire' ? 'guided-press-esquire' : undefined} src={logo ?? checkoutLogo} alt={duplicate ? '' : name} width="112" height="40" loading="lazy" />
+                      <img className={darkLogo ? 'guided-press-dark-logo' : undefined} src={logo ?? checkoutLogo} alt={duplicate ? '' : name} width="112" height="40" loading="lazy" />
                       <span>{caption ?? `“${quote}”`}</span>
                     </Tag>
                   </li>
