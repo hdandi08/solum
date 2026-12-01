@@ -28,7 +28,7 @@ export async function readSharedOffer(db: any, code: unknown) {
   if (!isSharedOfferCode(code)) return null;
   const { data, error } = await db.rpc("read_shared_offer", { p_code: code });
   if (error) throw new ReservationError("promo_unavailable", 409);
-  return data;
+  return data && [10, 15, 20].includes(data.discount_percent) ? data : null;
 }
 export function metaPromoEnvironmentAllowed(env = getEnv) {
   return multiKitEnvironmentAllowed(env);
@@ -133,24 +133,25 @@ export async function metaPromoAdmission(
     return { eligible: false, blocked: false };
   }
 }
-export function discountedKitSelection(selection: KitSelection) {
+export function discountedKitSelection(selection: KitSelection, discountPercent = 10) {
+  const payablePercent = 100 - discountPercent;
   const items = selection.items.map((item) => ({
     ...item,
-    unit_amount_pence: item.unit_amount_pence * 9 / 10,
-    line_amount_pence: item.line_amount_pence * 9 / 10,
+    unit_amount_pence: item.unit_amount_pence * payablePercent / 100,
+    line_amount_pence: item.line_amount_pence * payablePercent / 100,
   }));
   return {
     ...selection,
     items,
     subtotal_pence: selection.amount_pence,
-    discount_pence: selection.amount_pence / 10,
-    amount_pence: selection.amount_pence * 9 / 10,
+    discount_pence: selection.amount_pence * discountPercent / 100,
+    amount_pence: selection.amount_pence * payablePercent / 100,
   };
 }
 export function promoResponse(attempt: any) {
   return {
     code: attempt.promo_code,
-    discount_percent: 10,
+    discount_percent: attempt.discount_pence * 100 / attempt.subtotal_pence,
     subtotal_pence: attempt.subtotal_pence,
     discount_pence: attempt.discount_pence,
   };
@@ -188,7 +189,7 @@ export async function validatePromoPayment(
   db: any,
   body: any,
   env = getEnv,
-): Promise<void> {
+): Promise<number> {
   const welcome = welcomePromoEnabled(env);
   if (
     !(welcome || metaPromoEnabled(env)) ||
@@ -213,15 +214,19 @@ export async function validatePromoPayment(
     error || !data?.eligible || data.blocked ||
     body.attribution_checked !== true || promoAffiliateEvidence(body)
   ) throw new ReservationError("promo_unavailable", 409);
-  if (welcome && isSharedOfferCode(body.promo_code) && !await readSharedOffer(db, body.promo_code)) {
-    throw new ReservationError("promo_unavailable", 409);
+  if (welcome && isSharedOfferCode(body.promo_code)) {
+    const offer = await readSharedOffer(db, body.promo_code);
+    if (!offer) throw new ReservationError("promo_unavailable", 409);
+    return offer.discount_percent;
   }
+  return 10;
 }
 export async function preparePromoAttempt(
   db: any,
   body: any,
   selection: KitSelection,
   customer: string,
+  discountPercent = 10,
 ): Promise<any> {
   if (
     !/^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i.test(
@@ -251,6 +256,7 @@ export async function preparePromoAttempt(
         quantity: item.quantity,
       })),
     ),
+    discountPercent,
   );
   const returned = (data.items ?? []).map((item: any) => ({
     kit_id: item.kit_id,
@@ -285,7 +291,7 @@ export function promoEmailFinancials(
   return promo
     ? `Original subtotal: £${
       (promo.subtotal_pence / 100).toFixed(2)
-    }<br>${campaign} saving (10%): £${
+    }<br>${campaign} saving (${promo.discount_pence * 100 / promo.subtotal_pence}%): £${
       (promo.discount_pence / 100).toFixed(2)
     }<br>`
     : "";

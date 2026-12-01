@@ -1,5 +1,5 @@
 import { isCanonicalStorefrontHost } from './guidedLanding.js';
-import {multiKitCheckoutEnabled, multiKitEnvironmentAllowed} from './kitOrder.js';
+import {isOfferPercent, multiKitCheckoutEnabled, multiKitEnvironmentAllowed} from './kitOrder.js';
 
 export const META_PROMO_STORAGE_KEY = 'solum_meta_black_friday_2026';
 export const WELCOME_PROMO_STORAGE_KEY = 'solum_first_order_welcome';
@@ -22,7 +22,8 @@ export function shouldAutoShowPromo(state, {visibleMs, browsed, now = Date.now()
 }
 export function promoPaymentFields(promo, email) {
   if (!promo) return {};
-  if (!promo.valid || !promo.visitor_token || promo.discount_percent !== 10 || !promo.code || !(Date.parse(promo.ends_at) > Date.now())) throw Error('Your offer needs checking. Return to your details to review it before paying.');
+  const validPercent = promo.shared ? isOfferPercent(promo.discount_percent) : promo.discount_percent === 10;
+  if (!promo.valid || !promo.visitor_token || !validPercent || !promo.code || !(Date.parse(promo.ends_at) > Date.now())) throw Error('Your offer needs checking. Return to your details to review it before paying.');
   if (!promo.shared && String(email).trim().toLowerCase() !== promo.email) throw Error(`Use ${promo.email} for your personal offer, or remove the offer before paying. Your wallet email must match too.`);
   return {promo_code:promo.code,promo_visitor_token:promo.visitor_token};
 }

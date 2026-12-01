@@ -5,8 +5,13 @@ const code = 'WELCOME-ABCDEF1234567890';
 const email = 'buyer@example.test';
 const checkout = '/buy?kit=ritual';
 const ends_at = '9999-12-31T00:00:00Z';
+const sharedQuotes = [
+  { code: 'WELCOME10', discount_percent: 10, groundPrice: '£58.50', ritualPrice: '£76.50' },
+  { code: 'WELCOME15', discount_percent: 15, groundPrice: '£55.25', ritualPrice: '£72.25' },
+  { code: 'WELCOME20', discount_percent: 20, groundPrice: '£52.00', ritualPrice: '£68.00' },
+];
 
-async function mockWelcome(page: Page, delivery = 'sent', failFirstVisit = false) {
+async function mockWelcome(page: Page, delivery = 'sent', failFirstVisit = false, requiresRecovery = false) {
   await setup(page);
   const claims: Record<string, unknown>[] = [];
   let claimed = false;
@@ -28,15 +33,19 @@ async function mockWelcome(page: Page, delivery = 'sent', failFirstVisit = false
         failFirstVisit = false;
         return route.fulfill({ status: 503, json: { error: 'Please try again.' } });
       }
+      const offer = sharedQuotes.find(quote => quote.code === body.offer);
       return route.fulfill({ json: {
         ...visit,
         ...(claimed && { claimed: promo }),
-        ...(body.offer === 'WELCOME10' && { shared_offer: { code: 'WELCOME10', discount_percent: 10, ends_at } }),
+        ...(offer && { shared_offer: { code: offer.code, discount_percent: offer.discount_percent, ends_at } }),
       } });
     }
     claims.push(body);
     if (body.email !== email || (body.code && body.code.toUpperCase() !== code)) {
       return route.fulfill({ status: 409, json: { error: 'Check your code and email address.' } });
+    }
+    if (requiresRecovery && !body.code) {
+      return route.fulfill({ json: { recovery_required: true, email_delivery: delivery } });
     }
     claimed = true;
     return route.fulfill({ json: {
@@ -50,29 +59,36 @@ async function mockWelcome(page: Page, delivery = 'sent', failFirstVisit = false
 const invitation = (page: Page) => page.getByRole('dialog', { name: 'Your SOLUM welcome.' });
 const guideOffer = (page: Page) => page.getByRole('region', { name: 'Your SOLUM welcome' });
 
-test('a shared offer shows both prices beside short purchase labels', async ({ page }) => {
-  const claims = await mockWelcome(page);
-  await page.goto('/?offer=WELCOME10');
-  const hero = page.locator('.guided-purchase-perks');
-  await expect(hero).toContainText('Kits from');
-  await expect(hero.locator('s')).toContainText('£65');
-  await expect(hero).toContainText('£58.50');
-  const featuredKit = page.locator('.guided-hero-photo figcaption');
-  await expect(featuredKit.locator('s')).toContainText('£85');
-  await expect(featuredKit).toContainText('£76.50');
-  await page.getByRole('button', { name: 'Compare kits' }).click();
-  const ritual = page.locator('.guided-kits article').first();
-  const ground = page.locator('.guided-kits article').last();
-  await expect(ritual.locator('h2')).toContainText('£76.50');
-  await expect(ritual.locator('h2 s')).toContainText('£85');
-  await expect(ground.locator('h2')).toContainText('£58.50');
-  await expect(ground.locator('h2 s')).toContainText('£65');
-  await ritual.getByRole('link', { name: 'Buy RITUAL', exact: true }).click();
-  const selection = page.getByTestId('kit-confirm');
-  await expect(selection.locator('s')).toContainText('£85');
-  await expect(selection).toContainText('£76.50');
-  expect(claims).toHaveLength(0);
-});
+for (const offer of sharedQuotes) {
+  test(`${offer.code} shows the correct kit prices and skips separate email capture`, async ({ page }) => {
+    const claims = await mockWelcome(page);
+    await page.goto(`/?offer=${offer.code}`);
+    const hero = page.locator('.guided-purchase-perks');
+    await expect(hero).toContainText('Kits from');
+    await expect(hero.locator('s')).toContainText('£65');
+    await expect(hero).toContainText(offer.groundPrice);
+    const featuredKit = page.locator('.guided-hero-photo figcaption');
+    await expect(featuredKit.locator('s')).toContainText('£85');
+    await expect(featuredKit).toContainText(offer.ritualPrice);
+    await page.getByRole('button', { name: 'Compare kits' }).click();
+    const ritual = page.locator('.guided-kits article').first();
+    const ground = page.locator('.guided-kits article').last();
+    await expect(ritual.locator('h2')).toContainText(offer.ritualPrice);
+    await expect(ritual.locator('h2 s')).toContainText('£85');
+    await expect(ground.locator('h2')).toContainText(offer.groundPrice);
+    await expect(ground.locator('h2 s')).toContainText('£65');
+    await ritual.getByRole('link', { name: 'Buy RITUAL', exact: true }).click();
+    const selection = page.getByTestId('kit-confirm');
+    await expect(selection.locator('s')).toContainText('£85');
+    await expect(selection).toContainText(offer.ritualPrice);
+    const applied = page.getByTestId('meta-promo-applied');
+    await expect(applied).toContainText(`${offer.discount_percent}% first-order saving applied`);
+    await expect(applied).toContainText(`Order total ${offer.ritualPrice}`);
+    await expect(page.getByTestId('email')).toHaveValue('');
+    await expect(guideOffer(page)).toHaveCount(0);
+    expect(claims).toHaveLength(0);
+  });
+}
 
 test('specific kit view qualifies, claiming from the guide records a lead and carries the saving to checkout', async ({ page }) => {
   const claims = await mockWelcome(page);
@@ -116,6 +132,24 @@ test('the emailed code can apply at checkout with the existing contact email', a
   await dialog.getByRole('button', { name: 'Continue to checkout' }).click();
   await expect(page.getByTestId('meta-promo-applied')).toContainText('Order total £76.50');
   expect(claims.at(-1)).toMatchObject({ email, code: code.toLowerCase(), marketing_consent: false });
+});
+
+test('a repeat signup can apply the re-emailed code without leaving the guide', async ({ page }) => {
+  const claims = await mockWelcome(page, 'sent', false, true);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Compare kits' }).click();
+  await page.getByRole('link', { name: 'Buy RITUAL', exact: true }).click();
+  const offer = guideOffer(page);
+  await offer.getByLabel('Email address').fill(email);
+  await offer.getByRole('button', { name: 'Claim my welcome offer' }).click();
+  await expect(offer.getByRole('status')).toContainText('Check your inbox');
+  await expect(offer.getByText(code, { exact: true })).toHaveCount(0);
+  await offer.getByLabel('Welcome code').fill(code);
+  await offer.getByRole('button', { name: 'Apply my code' }).click();
+  await offer.getByRole('link', { name: 'Continue to checkout' }).click();
+  await expect(page.getByTestId('meta-promo-applied')).toContainText('Order total £76.50');
+  expect(claims).toHaveLength(2);
+  expect(claims[1]).toMatchObject({ email, code, marketing_consent: false });
 });
 
 test('checkout keeps the discount when email delivery fails', async ({ page }) => {

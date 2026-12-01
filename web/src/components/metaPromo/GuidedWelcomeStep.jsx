@@ -9,6 +9,8 @@ export default function GuidedWelcomeStep({ kit, price, headingRef, checkoutHref
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [recoveryNotice, setRecoveryNotice] = useState('');
+  const [code, setCode] = useState('');
 
   async function claim(event) {
     event.preventDefault();
@@ -16,7 +18,8 @@ export default function GuidedWelcomeStep({ kit, price, headingRef, checkoutHref
     setBusy(true);
     setError('');
     try {
-      await submitClaim({ email, kit: kit.id, consent });
+      const result = await submitClaim({ email, kit: kit.id, consent, code: recoveryNotice ? code : undefined });
+      if (result?.recoveryNotice) setRecoveryNotice(result.recoveryNotice);
     } catch (cause) {
       setError(cause.message);
     } finally {
@@ -42,7 +45,7 @@ export default function GuidedWelcomeStep({ kit, price, headingRef, checkoutHref
       ) : (
         <>
           <h2>10% off your first order</h2>
-          <p>Enter your email to apply the saving and get a copy of your personal code.</p>
+          <p role={recoveryNotice ? 'status' : undefined}>{recoveryNotice || 'Enter your email to apply the saving and get a copy of your personal code.'}</p>
           <form className="guided-welcome-form" onSubmit={claim}>
             <label htmlFor="guided-welcome-email">Email address</label>
             <input id="guided-welcome-email" required type="email" autoComplete="email" inputMode="email" value={email}
@@ -54,12 +57,18 @@ export default function GuidedWelcomeStep({ kit, price, headingRef, checkoutHref
               </>
             ) : (
               <>
-                <label className="meta-promo-consent">
+                {recoveryNotice ? (
+                  <>
+                    <label htmlFor="guided-welcome-code">Welcome code</label>
+                    <input id="guided-welcome-code" required type="text" autoComplete="off" value={code}
+                      onChange={(event) => setCode(event.target.value)} disabled={busy} />
+                  </>
+                ) : <label className="meta-promo-consent">
                   <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} disabled={busy} />
                   <span>{META_PROMO_CONSENT} <small>(optional)</small></span>
-                </label>
+                </label>}
                 {error && <p className="meta-promo-error" role="alert">{error}</p>}
-                <button type="submit" className="guided-primary" disabled={busy}>{busy ? 'Checking your offer…' : 'Claim my welcome offer'}</button>
+                <button type="submit" className="guided-primary" disabled={busy}>{busy ? 'Checking your offer…' : recoveryNotice ? 'Apply my code' : 'Claim my welcome offer'}</button>
               </>
             )}
           </form>

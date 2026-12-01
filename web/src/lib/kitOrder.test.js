@@ -83,3 +83,23 @@ describe('personal Meta offer accounting', () => {
     expect(()=>paymentKitOrder({...response,promo:{...response.promo,code:'OTHER'}},items,promo)).toThrow();
   });
 });
+
+it.each([
+  [15, 5525, 7225, 19975, 3525],
+  [20, 5200, 6800, 18800, 4700],
+])('calculates and verifies a %i%% shared offer on mixed kits', (discount_percent, ground, ritual, total, saving) => {
+  const promo = { code: `WELCOME${discount_percent}`, discount_percent };
+  const items = [{ kit_id: 'ground', quantity: 1 }, { kit_id: 'ritual', quantity: 2 }];
+  const lines = [
+    { ...items[0], unit_amount_pence: ground, line_amount_pence: ground },
+    { ...items[1], unit_amount_pence: ritual, line_amount_pence: 2 * ritual },
+  ];
+  const payment = {
+    checkout_flow: 'multi_kit_v1', order_items: lines, total_quantity: 3, amount_pence: total,
+    promo: { ...promo, subtotal_pence: 23500, discount_pence: saving },
+  };
+  const expected = { items: lines, promo, subtotalPence: 23500, amountPence: total, discountPence: saving };
+  expect(kitOrder(items, promo)).toMatchObject(expected);
+  expect(paymentKitOrder(payment, items, promo)).toMatchObject(expected);
+  expect(() => paymentKitOrder(payment, items, { ...promo, discount_percent: 10 })).toThrow();
+});

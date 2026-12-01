@@ -279,7 +279,7 @@
 .guided-welcome-step { max-width: 540px; margin-inline: auto; }
 .guided-welcome-step h2 { margin-top: 20px; }
 .guided-welcome-form { display: grid; justify-items: start; gap: 8px; margin: 16px 0 8px; }
-.guided-welcome-form input[type='email'] {
+.guided-welcome-form input:is([type='email'], [type='text']) {
   width: 100%;
   min-height: 46px;
   padding: 8px 12px;
@@ -288,7 +288,7 @@
   color: var(--bone);
   font: inherit;
 }
-.guided-welcome-form input[type='email']:disabled { opacity: .55; }
+.guided-welcome-form input:is([type='email'], [type='text']):disabled { opacity: .55; }
 .guided-offer-panel {
   display: flex;
   flex-wrap: wrap;

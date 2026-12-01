@@ -8,6 +8,8 @@ declare
  returning_buyer text:='shared-paid-'||suffix||'@example.test';
  items jsonb:='[{"kit_id":"ritual","quantity":1}]';
  attempt jsonb; other_attempt jsonb; retry jsonb; personal jsonb;
+ offer record; discounted_buyer text; discounted_customer uuid; payment text; settled jsonb;
+ address jsonb:='{"name":"Offer Fixture","line1":"1 Fixture Road","city":"London","postcode":"SW1A 1AA","country":"GB"}';
 begin
  if has_function_privilege('anon','public.read_shared_offer(text)','execute') or
     has_table_privilege('authenticated','public.shared_offer_codes','select')
@@ -57,6 +59,40 @@ begin
  exception when raise_exception then
   if sqlerrm<>'shared_offer_ineligible' then raise; end if;
  end;
+
+ for offer in select * from (values
+   ('WELCOME15',15,5525,7225,19975,3525),
+   ('WELCOME20',20,5200,6800,18800,4700)
+ ) as rates(code,percent,ground,ritual,net,saving) loop
+  update public.shared_offer_codes set enabled=true where code=offer.code;
+  if public.read_shared_offer(offer.code)->>'discount_percent' is distinct from offer.percent::text
+  then raise exception 'incorrect quote for %',offer.code; end if;
+
+  discounted_buyer:=lower(offer.code)||'-'||suffix||'@example.test';
+  payment:='pi_shared_'||offer.percent||'_'||suffix;
+  items:='[{"kit_id":"ritual","quantity":2},{"kit_id":"ground","quantity":1}]';
+  attempt:=public.prepare_meta_promo_attempt(payment,items,'cus_'||payment,offer.code,visitor,discounted_buyer);
+  retry:=public.prepare_meta_promo_attempt(payment,items,'cus_'||payment,offer.code,visitor,discounted_buyer);
+  if retry is distinct from attempt or attempt->>'amount_pence' is distinct from offer.net::text or
+     attempt->>'discount_pence' is distinct from offer.saving::text or attempt->>'subtotal_pence' is distinct from '23500' or
+     attempt->'items'->0->>'unit_amount_pence' is distinct from offer.ground::text or
+     attempt->'items'->1->>'unit_amount_pence' is distinct from offer.ritual::text
+  then raise exception 'incorrect payment snapshot for %',offer.code; end if;
+
+  perform public.bind_meta_promo_payment((attempt->>'id')::uuid,payment);
+  update public.kit_inventory set available_count=greatest(available_count,2) where kit_id in ('ground','ritual');
+  if public.reserve_multi_kit_stock((attempt->>'id')::uuid,payment)->>'state' is distinct from 'held'
+  then raise exception 'failed to hold stock for %',offer.code; end if;
+  insert into public.customers(email,stripe_customer_id) values(discounted_buyer,'cus_'||payment) returning id into discounted_customer;
+  update public.shared_offer_codes set enabled=false where code=offer.code;
+  settled:=public.finalise_multi_kit_order((attempt->>'id')::uuid,payment,discounted_customer,offer.net,address,'first_batch');
+  if settled->'promo'->>'code' is distinct from offer.code or
+     settled->'promo'->>'discount_percent' is distinct from offer.percent::text or
+     settled->'promo'->>'discount_pence' is distinct from offer.saving::text or not exists (
+      select 1 from public.orders where stripe_payment_id=payment and amount_pence=offer.net and discount_pence=offer.saving
+     )
+  then raise exception 'incorrect paid order snapshot for %',offer.code; end if;
+ end loop;
 end
 $fixture$;
 rollback;

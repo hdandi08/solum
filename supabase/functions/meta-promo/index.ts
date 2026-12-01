@@ -114,7 +114,9 @@ Deno.serve(async (req) => {
           p_kit: typeof body.kit === "string" ? body.kit : null,
         },
       );
-      if (claimError || !claim?.id) {
+      const recovery = claim?.recovery_required === true;
+      const emailClaim = recovery ? claim.email_claim : claim;
+      if (claimError || !emailClaim?.id) {
         return json({
           error:
             "We couldn’t apply the offer. Check your details or continue at the regular price.",
@@ -125,13 +127,17 @@ Deno.serve(async (req) => {
         !code && Deno.env.get("WELCOME_PROMO_EMAIL_ENABLED") === "true"
           ? Deno.env.get("RESEND_API_KEY")
           : undefined;
-      const delivery = await sendWelcomePromoEmail(claim, resendKey);
-      if (delivery === "sent" && !claim.email_sent_at) {
-        const { error: emailError } = await db.from("meta_promo_claims")
+      const delivery = await sendWelcomePromoEmail(emailClaim, resendKey);
+      if (delivery === "sent" && !emailClaim.email_sent_at) {
+        const delivered = db.from("meta_promo_claims")
           .update({ welcome_email_sent_at: new Date().toISOString() })
-          .eq("id", claim.id).is("welcome_email_sent_at", null);
+          .eq("id", emailClaim.id);
+        const { error: emailError } = await (emailClaim.email_dispatch_id
+          ? delivered.eq("welcome_email_dispatch_id", emailClaim.email_dispatch_id)
+          : delivered.is("welcome_email_dispatch_id", null));
         if (emailError) console.error("WELCOME_EMAIL_STATUS_WRITE_FAILED");
       }
+      if (recovery) return json({ recovery_required: true, email_delivery: delivery });
       return json({
         visitor_token: claim.visitor_token,
         code: claim.code,

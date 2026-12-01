@@ -2,7 +2,7 @@ begin;
 do $fixture$
 declare
  v uuid; other_visitor uuid; affiliate uuid; returning_customer uuid; late_customer uuid;
- claim jsonb; restored jsonb; attempt jsonb; again jsonb; late_claim jsonb;
+ claim jsonb; recovery jsonb; restored jsonb; attempt jsonb; again jsonb; late_claim jsonb;
  suffix text := replace(gen_random_uuid()::text,'-','');
  buyer text := 'welcome-new-'||suffix||'@example.test';
  returning_buyer text := 'welcome-returning-'||suffix||'@example.test';
@@ -22,12 +22,17 @@ begin
  if (select marketing_consent from public.meta_promo_claims where id=(claim->>'id')::uuid)
  then raise exception 'retry changed marketing consent'; end if;
 
- begin
-  perform public.claim_welcome_promo(other_visitor,buyer,null,false,null);
-  raise exception 'cross-device email alone recovered a claim';
- exception when raise_exception then
-  if sqlerrm<>'promo_unavailable' then raise; end if;
- end;
+ update public.meta_promo_claims set welcome_email_sent_at=now()-interval '1 day' where id=(claim->>'id')::uuid;
+ recovery:=public.claim_welcome_promo(other_visitor,buyer,null,false,null);
+ again:=public.claim_welcome_promo(other_visitor,buyer,null,true,'ground');
+ if recovery->>'recovery_required' is distinct from 'true' or recovery ? 'code' or recovery ? 'visitor_token' or
+    recovery->'email_claim'->>'code' is distinct from claim->>'code' or recovery->'email_claim'->>'email_dispatch_id' is null or
+    again is distinct from recovery
+ then raise exception 'repeat email did not preserve the private claim and stable dispatch key'; end if;
+ update public.meta_promo_claims set welcome_email_sent_at=now() where id=(claim->>'id')::uuid;
+ again:=public.claim_welcome_promo(other_visitor,buyer,null,false,null);
+ if again->'email_claim'->>'email_sent_at' is null or (select count(*) from public.meta_promo_claims where campaign_id='first-order-welcome' and email=buyer)<>1
+ then raise exception 'recent delivery was discarded or repeat signup duplicated the claim'; end if;
  restored:=public.claim_welcome_promo(other_visitor,buyer,claim->>'code',false,null);
  if restored->>'visitor_token'<>v::text or restored->>'code'<>claim->>'code'
  then raise exception 'code cannot restore its original claim'; end if;

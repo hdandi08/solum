@@ -100,3 +100,57 @@ Deno.test("invalid consent, unknown action and affiliate claim cannot acquire gr
   assertEquals(claim, false);
   assertEquals((await submit({ action: "unknown" })).status, 400);
 });
+
+Deno.test("repeat welcome signup emails the existing code without exposing it to a new browser", async () => {
+  const visitor = "11111111-1111-4111-8111-111111111111";
+  const code = "WELCOME-ABCDEF1234567890";
+  const email = "fixture@example.test";
+  let deliveries = 0;
+  Deno.env.set("WELCOME_PROMO_ENABLED", "true");
+  Deno.env.set("WELCOME_PROMO_EMAIL_ENABLED", "true");
+  Deno.env.set("RESEND_API_KEY", "fixture-resend-key");
+  transport = async (input, init) => {
+    const req = new Request(input, init);
+    const url = new URL(req.url);
+    if (url.pathname.endsWith("/rpc/rate_limit_meta_promo")) return Response.json(true);
+    if (url.pathname.endsWith("/rpc/record_welcome_promo_visit")) {
+      return Response.json({ visitor_token: visitor, eligible: true, blocked: false });
+    }
+    if (url.pathname.endsWith("/rpc/claim_welcome_promo")) {
+      const body = await req.json();
+      assertEquals(body.p_email, email);
+      assertEquals(body.p_code, null);
+      return Response.json({
+        recovery_required: true,
+        email_claim: {
+          id: "existing-claim", code, email, email_kit: "ritual", email_sent_at: null,
+          created_at: "2026-11-20T00:00:00Z", email_dispatch_id: "new-delivery", email_dispatch_at: new Date().toISOString(),
+        },
+      });
+    }
+    if (url.hostname === "api.resend.com") {
+      const mail = await req.json();
+      assertEquals(mail.to, [email]);
+      assertEquals(mail.text.includes(code), true);
+      assertEquals(req.headers.get("Idempotency-Key"), "welcome-offer/new-delivery");
+      deliveries++;
+      return Response.json({ id: "resend-fixture" });
+    }
+    if (req.method === "PATCH" && url.pathname.endsWith("/meta_promo_claims")) {
+      assertEquals(url.searchParams.get("welcome_email_dispatch_id"), "eq.new-delivery");
+      return new Response(null, { status: 204 });
+    }
+    throw Error(`Unexpected outbound ${url.hostname}${url.pathname}`);
+  };
+  try {
+    const response = await submit({
+      action: "claim", visitor_token: visitor, email, marketing_consent: false,
+      attribution_checked: true, landing_url: "https://dev.bysolum.co.uk/",
+    });
+    assertEquals(response.status, 200);
+    assertEquals(await response.json(), { recovery_required: true, email_delivery: "sent" });
+    assertEquals(deliveries, 1);
+  } finally {
+    for (const key of ["WELCOME_PROMO_ENABLED", "WELCOME_PROMO_EMAIL_ENABLED", "RESEND_API_KEY"]) Deno.env.delete(key);
+  }
+});

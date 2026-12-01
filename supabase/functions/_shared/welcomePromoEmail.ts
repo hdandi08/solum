@@ -7,6 +7,8 @@ type WelcomeClaim = {
   created_at: string;
   email_kit: string | null;
   email_sent_at: string | null;
+  email_dispatch_id?: string | null;
+  email_dispatch_at?: string | null;
 };
 
 export async function sendWelcomePromoEmail(
@@ -19,7 +21,7 @@ export async function sendWelcomePromoEmail(
   if (claim.email_sent_at) return "sent";
   if (!resendKey) return "onscreen";
   // Resend keeps idempotency keys for 24 hours, including a lost response.
-  if (!(now - Date.parse(claim.created_at) < 23 * 60 * 60 * 1000)) {
+  if (!(now - Date.parse(claim.email_dispatch_at ?? claim.created_at) < 23 * 60 * 60 * 1000)) {
     return "failed";
   }
   const url = new URL("/buy", storefrontOrigin);
@@ -35,7 +37,7 @@ export async function sendWelcomePromoEmail(
       headers: {
         Authorization: `Bearer ${resendKey}`,
         "Content-Type": "application/json",
-        "Idempotency-Key": `welcome-offer/${claim.id}`,
+        "Idempotency-Key": `welcome-offer/${claim.email_dispatch_id ?? claim.id}`,
       },
       body: JSON.stringify({
         from: "SOLUM <no-reply@orders.bysolum.co.uk>",

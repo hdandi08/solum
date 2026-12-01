@@ -4,6 +4,7 @@ import {assertReservationEditable} from '../../lib/reservation.js';
 import {captureAwinAttribution} from '../../lib/awinAttribution.js';
 import {resolveAwcAttribution} from '../../lib/awinCookieBridge.js';
 import {guidedLandingEnabled} from '../../lib/guidedLanding.js';
+import {isOfferPercent} from '../../lib/kitOrder.js';
 import {readSharedOfferCode,saveSharedOfferCode,sharedOfferCode} from '../../lib/sharedOffer.js';
 import {capture, fbLead} from '../../lib/analytics.js';
 import {META_PROMO_STORAGE_KEY, WELCOME_PROMO_STORAGE_KEY, metaPromoEnabled, welcomePromoEnabled, promoIsEligible, shouldAutoShowPromo, META_PROMO_CONSENT} from '../../lib/metaPromo.js';
@@ -42,6 +43,7 @@ export default function MetaPromoProvider({children}){
  const [code,setCode]=useState('');
  const [consent,setConsent]=useState(false);
  const [error,setError]=useState('');
+ const [recoveryNotice,setRecoveryNotice]=useState('');
  const [now,setNow]=useState(Date.now());
  const [suppressed,setSuppressed]=useState(false);
  const visibleMs=useRef(0),browsed=useRef(false),autoShown=useRef(false);
@@ -104,7 +106,7 @@ export default function MetaPromoProvider({children}){
  const welcomeAvailable=welcome&&!activeOffer&&!state.blocked&&!state.redeemed;
  const quote=sharedCheck?.code===activeOffer?sharedCheck.offer:null;
  const sharedOffer=activeOffer?{code:activeOffer,pending:sharedCheck?.code!==activeOffer}:null;
- const sharedPromo=quote?.discount_percent===10&&quote.visitor_token&&!state.blocked&&Date.parse(quote.ends_at)>now
+ const sharedPromo=isOfferPercent(quote?.discount_percent)&&quote.visitor_token&&!state.blocked&&Date.parse(quote.ends_at)>now
   ?{...quote,valid:true,shared:true}:null;
  const personalPromo=enabled&&state.claimed?{...state.claimed,visitor_token:state.visitor_token,ends_at:state.ends_at,valid:eligible}:null;
  const promo=sharedOffer?sharedPromo:personalPromo;
@@ -146,6 +148,11 @@ export default function MetaPromoProvider({children}){
     email:normalizedEmail,marketing_consent:code===undefined&&consent,
     ...(welcome && {kit,code}),
    });
+   if(welcome && data.recovery_required===true) return {
+    recoveryNotice:data.email_delivery==='sent'
+     ? 'Check your inbox for your existing welcome code, then enter it below.'
+     : 'We couldn’t send your code. If you have your original welcome email, enter the code below.',
+   };
    if(data.discount_percent!==10||!data.code||data.email!==normalizedEmail||!(Date.parse(data.ends_at)>Date.now()))throw Error('We could not verify your invitation. Please try again.');
    const next={
     ...stateRef.current,eligible:version===revision.current&&!stateRef.current.blocked,
@@ -164,7 +171,8 @@ export default function MetaPromoProvider({children}){
  async function claim(e){
   e.preventDefault();if(busy)return;setBusy(true);setError('');
   try{
-   await submitClaim({email,kit,code:useCode?code:undefined,consent});
+   const result=await submitClaim({email,kit,code:useCode?code:undefined,consent});
+   if(result?.recoveryNotice){setRecoveryNotice(result.recoveryNotice);setUseCode(true);}
   }catch(cause){setError(cause.message);}finally{setBusy(false);}
  }
  async function remove(){
@@ -184,7 +192,7 @@ export default function MetaPromoProvider({children}){
  function reopen(options={}){
   if(!(welcome?welcomeAvailable:eligible)||guard.current?.suppressed||(!guard.current&&pendingCheckout())||modalForbidden.current||document.querySelector('[aria-modal="true"],dialog[open]'))return false;
   if(welcome){
-   setKit(options.kit);setUseCode(options.useCode===true);setCode('');
+   setKit(options.kit);setUseCode(options.useCode===true);setCode('');setRecoveryNotice('');
    setEmail(options.email ?? promo?.email ?? '');setConsent(false);
   }
   setError('');setOpen(true);
@@ -205,7 +213,7 @@ export default function MetaPromoProvider({children}){
       {welcome&&state.claimed.email_delivery==='failed'&&<p role="status">Your offer is ready. Copy the code above to keep it handy.</p>}
       <button type="button" className="meta-promo-submit" onClick={close}>{welcome&&location.pathname==='/buy'?'Continue to checkout':'Continue shopping'}</button></>:<>
       <h2><span>10% off</span> {welcome?'your first order.':'your entire order.'}</h2>
-      <p className="meta-promo-intro">{welcome?(useCode?'Enter the email address you used to claim your code.':'Enter your email to claim your personal code.') : <>A daily ritual. A weekly reset.<br/>Yours for a little less.</>}</p>
+      <p className="meta-promo-intro" role={recoveryNotice?'status':undefined}>{welcome?(recoveryNotice||(useCode?'Enter the email address you used to claim your code.':'Enter your email to claim your personal code.')) : <>A daily ritual. A weekly reset.<br/>Yours for a little less.</>}</p>
       <form onSubmit={claim}>
        <label className="meta-promo-label" htmlFor="meta-promo-email">Email address</label>
        <input ref={emailInput} id="meta-promo-email" type="email" autoComplete="email" inputMode="email" required value={email} onChange={e=>setEmail(e.target.value)} disabled={busy}/>
@@ -223,7 +231,7 @@ export default function MetaPromoProvider({children}){
 }
 export function MetaPromoSummary({order}){
  if(!order?.promo)return null;
- return <div className="meta-promo-saving" data-testid="meta-promo-summary"><span>Subtotal <s>£{(order.subtotalPence/100).toFixed(2)}</s></span><strong>10% applied · You save £{(order.discountPence/100).toFixed(2)}</strong></div>;
+ return <div className="meta-promo-saving" data-testid="meta-promo-summary"><span>Subtotal <s>£{(order.subtotalPence/100).toFixed(2)}</s></span><strong>{order.promo.discount_percent}% applied · You save £{(order.discountPence/100).toFixed(2)}</strong></div>;
 }
 export function PromoAvailability(){
  if(welcome)return null;

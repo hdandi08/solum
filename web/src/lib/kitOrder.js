@@ -24,12 +24,21 @@ export function normalizeKitItems(items) {
   return Object.keys(quantities).sort().map(kit_id => ({ kit_id, quantity: quantities[kit_id] }));
 }
 
+export function isOfferPercent(percent) {
+  return [10, 15, 20].includes(percent);
+}
+
 export function kitOrder(selection, promo) {
-  if (promo && (promo.discount_percent !== 10 || typeof promo.code !== 'string' || !promo.code.trim())) throw Error('The offer could not be verified. Please try again.');
-  const items = normalizeKitItems(selection).map(item => ({ ...item, unit_amount_pence: KIT_UNIT_PENCE[item.kit_id] * (promo ? 0.9 : 1), line_amount_pence: item.quantity * KIT_UNIT_PENCE[item.kit_id] * (promo ? 0.9 : 1) }));
+  if (promo && (!isOfferPercent(promo.discount_percent) || typeof promo.code !== 'string' || !promo.code.trim())) throw Error('The offer could not be verified. Please try again.');
+  const percent = promo?.discount_percent ?? 0;
+  const items = normalizeKitItems(selection).map(item => {
+    const unit = KIT_UNIT_PENCE[item.kit_id] * (100 - percent) / 100;
+    return { ...item, unit_amount_pence: unit, line_amount_pence: item.quantity * unit };
+  });
   const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
   const subtotalPence = items.reduce((sum, item) => sum + item.quantity * KIT_UNIT_PENCE[item.kit_id], 0);
-  return { items, totalQuantity, ...(promo ? {subtotalPence, discountPence: subtotalPence / 10, promo: {code: promo.code, discount_percent: 10}} : {}), amountPence: items.reduce((sum, item) => sum + item.line_amount_pence, 0), label: totalQuantity > 1 ? `${totalQuantity} kits` : items[0].kit_id.toUpperCase() };
+  const amountPence = items.reduce((sum, item) => sum + item.line_amount_pence, 0);
+  return { items, totalQuantity, ...(promo ? {subtotalPence, discountPence: subtotalPence - amountPence, promo: {code: promo.code, discount_percent: percent}} : {}), amountPence, label: totalQuantity > 1 ? `${totalQuantity} kits` : items[0].kit_id.toUpperCase() };
 }
 
 export function kitDisplayPrice(kit, promo) {
@@ -66,7 +75,7 @@ export function paymentKitOrder(payInfo, expectedItems, expectedPromo) {
   // payment boundary callers also supply the claimed code to prevent fallback.
   const promo = expectedPromo ?? payInfo?.promo;
   const expected = kitOrder(expectedItems, promo);
-  if (promo && (!payInfo?.promo || payInfo.promo.code !== promo.code || payInfo.promo.discount_percent !== 10
+  if (promo && (!payInfo?.promo || payInfo.promo.code !== promo.code || payInfo.promo.discount_percent !== promo.discount_percent
     || payInfo.promo.subtotal_pence !== expected.subtotalPence || payInfo.promo.discount_pence !== expected.discountPence)) throw Error('The offer total could not be verified. Please try again.');
   if (!promo && expected.totalQuantity === 1 && payInfo?.checkout_flow !== 'multi_kit_v1') {
     if (!Number.isSafeInteger(payInfo?.amount_pence) || payInfo.amount_pence !== expected.amountPence) throw Error('The payment total could not be verified. Please try again.');
@@ -76,10 +85,12 @@ export function paymentKitOrder(payInfo, expectedItems, expectedPromo) {
   if (payInfo?.checkout_flow !== 'multi_kit_v1' || !Array.isArray(items) || items.length !== expected.items.length
     || JSON.stringify(normalizeKitItems(items)) !== JSON.stringify(normalizeKitItems(expectedItems))
     || payInfo.total_quantity !== expected.totalQuantity
-    || !Number.isSafeInteger(payInfo.amount_pence)
-    || items.some(item => item.unit_amount_pence !== KIT_UNIT_PENCE[item.kit_id] * (promo ? 0.9 : 1) || !Number.isSafeInteger(item.line_amount_pence) || item.line_amount_pence !== item.quantity * item.unit_amount_pence)
-    || payInfo.amount_pence !== items.reduce((sum, item) => sum + item.line_amount_pence, 0)) throw Error('The payment total could not be verified. Please try again.');
-  return { ...expected, items: [...items].sort((a, b) => a.kit_id.localeCompare(b.kit_id)), amountPence: payInfo.amount_pence };
+    || payInfo.amount_pence !== expected.amountPence
+    || items.some(item => {
+      const line = expected.items.find(line => line.kit_id === item.kit_id);
+      return item.unit_amount_pence !== line.unit_amount_pence || item.line_amount_pence !== line.line_amount_pence;
+    })) throw Error('The payment total could not be verified. Please try again.');
+  return { ...expected, items: [...items].sort((a, b) => a.kit_id.localeCompare(b.kit_id)) };
 }
 
 function browserStorage() { try { return globalThis.sessionStorage; } catch { return undefined; } }
