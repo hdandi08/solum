@@ -3,7 +3,8 @@ import { guidedEnvironment } from './guidedLanding.js';
 import { newEventId } from './metaCapi.js';
 
 export function createShowerGuideTracker(record, {
-  visitId = newEventId(),
+  previous,
+  visitId = previous?.visitId ?? newEventId(),
   hostname = globalThis.window?.location?.hostname,
 } = {}) {
   const context = {
@@ -12,10 +13,10 @@ export function createShowerGuideTracker(record, {
     guide_tracking_version: 1,
     variant: 'guided',
   };
-  const viewed = new Set();
-  let intent;
-  let attempt = 0;
-  let revision = 0;
+  const viewed = new Set(previous?.viewed);
+  let intent = previous?.intent;
+  let attempt = previous?.attempt ?? 0;
+  let revision = previous?.revision ?? 0;
 
   function emit(action, properties) {
     try {
@@ -84,6 +85,7 @@ export function createShowerGuideTracker(record, {
     },
     compareOpened: (step) => emit('compare_opened', { step }),
     kitViewed: (kit) => once(`kit:${kit}`, 'kit_viewed', { kit }),
+    snapshot: () => ({ visitId, viewed: [...viewed], intent, attempt, revision }),
     checkoutAttribution: () => ({ ...context }),
     exited: (step, destination, kit) => emit('exit', { step, destination, ...(kit && { kit }) }),
   };

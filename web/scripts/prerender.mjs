@@ -21,7 +21,7 @@ try {
     const body = renderPublicPage(pathname, storefront);
     if (!body.includes('<h1')) throw new Error(`Missing public content heading: ${pathname}`);
     const head = renderSeoHead(getPageSeo(pathname));
-    const html = assembleDocument(template, { head, body, styles: collectCss(manifest, pageSource(pathname, storefront)) });
+    const html = assembleDocument(template, { head, body, pathname, ...storefront, styles: collectCss(manifest, pageSource(pathname, storefront)) });
     const file = pathname === '/' ? resolve(dist, 'index.html') : resolve(dist, pathname.slice(1), 'index.html');
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, html);

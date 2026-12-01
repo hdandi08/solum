@@ -15,6 +15,16 @@ describe('public HTML generation', () => {
     expect(() => assembleDocument('<html></html>', { head: '' })).toThrow('SEO template markers');
     expect(() => assembleDocument(template.replace('<div id="root"></div>', ''), { head: '' })).toThrow('empty app root');
   });
+  it('can suppress prerendered homepage content when a host serves it on checkout', () => {
+    const html = assembleDocument(template, { head: '<title>SOLUM</title>', body: '<h1>The shower guide</h1>', pathname: '/' });
+    const guard = html.match(/<script id="solum-prerender-route">(.*?)<\/script>/s)[1];
+    for (const [pathname, hidden] of [['/', false], ['/buy', true], ['/buy/', true], ['/account', true]]) {
+      const dataset = {};
+      new Function('location', 'document', guard)({ pathname }, { documentElement: { dataset } });
+      expect(Object.hasOwn(dataset, 'hidePrerender')).toBe(hidden);
+      expect(Object.hasOwn(dataset, 'openingCheckout')).toBe(pathname.startsWith('/buy'));
+    }
+  });
   it('includes route and shared CSS without downloading unrelated route CSS', () => {
     const manifest = {
       'src/main.jsx': { isEntry: true, css: ['main.css'] },

@@ -1,15 +1,17 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
-import { initialRouteLoader } from './lib/routeLoaders.js'
+import { loadInitialRoute } from './lib/routeLoaders.js'
+import { restoreBuyHandoff } from './lib/buyLanding.js'
+import { legacyStorefrontHref } from './lib/guidedLanding.js'
 import { initAnalytics } from './lib/analytics.js'
 
 initAnalytics();
 
 const root = document.getElementById('root')
+const legacyHref = legacyStorefrontHref(window.location)
+if (legacyHref) window.history.replaceState(window.history.state, '', legacyHref)
+restoreBuyHandoff()
+if (window.location.pathname === '/buy') void import('./lib/stripe.js').catch(() => {})
 const mount = () => createRoot(root).render(<StrictMode><App /></StrictMode>)
-if (root.hasChildNodes()) {
-  initialRouteLoader(window.location.pathname)().then(mount, mount)
-} else {
-  mount()
-}
+loadInitialRoute(window.location.pathname).then(mount, mount)

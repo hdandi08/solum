@@ -1,5 +1,8 @@
 import { guidedLandingEnabled } from './guidedLanding.js';
 
+let initialLoad;
+let initialPage;
+
 // Share initial-page preloading and React.lazy's loader to keep useful static
 // HTML on screen while its interactive route chunk downloads.
 export const routeLoaders = {
@@ -30,4 +33,13 @@ export function initialRouteLoader(pathname, location = globalThis.window?.locat
   if (pathname.startsWith('/guide/')) return routeLoaders.guideArticle;
   if (pathname.startsWith('/product/')) return routeLoaders.product;
   return routeLoaders[pathname.replace(/^\//, '').replace(/\/$/, '')] || routeLoaders.notFound;
+}
+
+export async function loadInitialRoute(pathname) {
+  initialLoad = initialRouteLoader(pathname);
+  initialPage = (await initialLoad()).default;
+}
+
+export function initialRouteComponent(load) {
+  return load === initialLoad ? initialPage : undefined;
 }

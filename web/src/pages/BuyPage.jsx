@@ -11,7 +11,7 @@ import { guidedCheckoutAttribution, resolveBuyKit } from '../lib/buyLanding.js';
 import { rememberPaymentResult, rememberPaymentOrder } from '../lib/purchaseConfirmation.js';
 import ReservationTimer, { useReservationDeadline } from '../components/ReservationTimer.jsx';
 import {restorePendingPromoAttempt, assertReservationEditable, localiseReservation, canConfirmReservation, withReservationAttempt, clearReservationAttempt, releaseReservation } from '../lib/reservation.js';
-import { useState, useEffect, useRef, Fragment } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, Fragment } from 'react';
 import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { stripePromise } from '../lib/stripe.js';
 import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
@@ -729,6 +729,7 @@ export default function BuyPage() {
   const offerPending = metaPromo.sharedOffer?.pending === true;
   const [params, setParams] = useSearchParams();
   const { state: entryState } = useLocation();
+  const navigate = useNavigate();
 
   const landingViewed = useRef(false);
   const source    = normalizeCheckoutSource(params.get('source'));
@@ -739,7 +740,8 @@ export default function BuyPage() {
   // React Router's history writes an idx into history.state; 0 means /buy is
   // the first entry in this tab (ad click / direct landing) — a "Back to kits"
   // link would point at a page the visitor has never seen.
-  const isDirectLanding = typeof window === 'undefined' || (window.history.state?.idx ?? 0) === 0;
+  const fromStorefront = entryState?.checkoutEntry === 'site';
+  const isDirectLanding = !fromStorefront && (typeof window === 'undefined' || (window.history.state?.idx ?? 0) === 0);
 
   // Intro length is determined by explicit on-site navigation state, never
   // by a kit query parameter: ad links may also preselect a kit.
@@ -834,7 +836,7 @@ export default function BuyPage() {
   }, []); // eslint-disable-line
 
   // Always open the buy flow at the top, regardless of the scroll position it was clicked from.
-  useEffect(() => { jumpTop(); }, []);
+  useLayoutEffect(() => { jumpTop(); }, []);
 
   useEffect(() => {
     if (landingViewed.current) return;
@@ -1367,7 +1369,11 @@ export default function BuyPage() {
             suppressed={step === 'details' && iabGate}
           />
           {!isDirectLanding && (
-            <a className="co-back-btn" href={storefrontSectionHref('#kits')} style={{ marginTop: 0, marginBottom: 20 }}>
+            <a className="co-back-btn" href={storefrontSectionHref('#kits')} style={{ marginTop: 0, marginBottom: 20 }} onClick={fromStorefront ? (event) => {
+              if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              navigate(-1);
+            } : undefined}>
               ← Back to kits
             </a>
           )}

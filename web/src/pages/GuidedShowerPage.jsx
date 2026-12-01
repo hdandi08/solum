@@ -16,6 +16,7 @@ import { RITUALS } from '../data/ritualVideo.js';
 import { capture, fbViewContent, ttqViewContent } from '../lib/analytics.js';
 import { buyClick } from '../lib/addToCartTracker.js';
 import { BUY_FROM_SITE } from '../lib/buyLanding.js';
+import { hasAwinMasterTag } from '../lib/awinMasterTag.js';
 import { guidedDestination, guidedWelcomeKitDestination } from '../lib/guidedLanding.js';
 import { kitDisplayPrice } from '../lib/kitOrder.js';
 import { jumpTop } from '../lib/scroll.js';
@@ -229,8 +230,8 @@ export default function GuidedShowerPage() {
   const entry = state?.showerGuide;
   const visitKey = entry?.visitKey ?? key;
   const [visit] = useState(() => guideVisits.get(visitKey) ?? {
-    tracking: createShowerGuideTracker(capture),
-    draft: {
+    tracking: createShowerGuideTracker(capture, { previous: entry?.tracking }),
+    draft: entry?.draft ?? {
       intent: incomingKit && new URLSearchParams(search).get('gift') === '1' ? 'gift' : null,
       answers: { problems: [], outcomes: [] },
       activeBenefit: null,
@@ -347,9 +348,20 @@ export default function GuidedShowerPage() {
   function shopKit(event, destination, item = kit) {
     trackKitViewed(item);
     tracking.exited(screen, 'buy', item.id);
+    const attribution = tracking.checkoutAttribution();
+    if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && hasAwinMasterTag()) {
+      // A document navigation may discard the in-memory guide. Keep this
+      // entry's choices available when the shopper returns to it.
+      const history = window.history;
+      try {
+        history.replaceState({ ...history.state, usr: { ...state, showerGuide: {
+          visitKey, screen, kitId: kit?.id, depth, draft, tracking: tracking.snapshot(),
+        } } }, '');
+      } catch { /* The kit and checkout still open. */ }
+    }
     buyClick(event, navigate, destination, item.id, {
       ...BUY_FROM_SITE,
-      guidedCheckout: { kit: item.id, attribution: tracking.checkoutAttribution() },
+      guidedCheckout: { kit: item.id, attribution },
     });
   }
 

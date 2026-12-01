@@ -1,4 +1,5 @@
 import { sharedOfferCode } from './sharedOffer.js';
+import { LEGACY_STOREFRONT_HASHES } from './storefrontPath.js';
 
 const DEV_HOST = 'dev.d3pa095gzazg3c.amplifyapp.com';
 const CAMPAIGN_PARAMS = [
@@ -16,6 +17,13 @@ export function guidedLandingEnabled({ hostname, pathname }, localDevelopment = 
   if (pathname !== '/') return false;
   const environment = guidedEnvironment(hostname);
   return environment === 'dev' || (localDevelopment && environment === 'local') || (productionEnabled && isCanonicalStorefrontHost(hostname));
+}
+
+export function legacyStorefrontHref(location) {
+  if (guidedLandingEnabled(location) && LEGACY_STOREFRONT_HASHES.includes(location.hash)) {
+    return `/full${location.search}${location.hash}`;
+  }
+  return null;
 }
 
 export function storefrontSectionHref(hash, hostname = globalThis.window?.location.hostname, productionEnabled = productionGuideEnabled) {
