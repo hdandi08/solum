@@ -1,7 +1,6 @@
-import { useEffect } from 'react';
 import Nav from '../components/Nav';
 import SolumFooter from '../components/SolumFooter';
-import { jumpTop } from '../lib/scroll.js';
+import useStorefrontScroll from '../hooks/useStorefrontScroll.js';
 import ContactMethods from '../components/ContactMethods.jsx';
 
 const CSS = `
@@ -20,43 +19,48 @@ const CSS = `
 }
 `;
 
-export default function ContactPage() {
-  useEffect(() => { jumpTop(); }, []);
-
+export function ContactContent({ headingRef } = {}) {
   return (
     <>
       <style>{CSS}</style>
-      <Nav />
-      <div className="contact-page">
-        <div className="contact-hero">
-          <span className="contact-hero-eyebrow">We answer fast.</span>
-          <h1 className="contact-hero-title">Contact SOLUM.</h1>
-          <p className="contact-hero-sub">
-            Question about your order, the ritual, or which kit to start with?
-            Reach us directly. A real person replies, usually within one working day.
+      <div className="contact-hero">
+        <span className="contact-hero-eyebrow">We answer fast.</span>
+        <h1 className="contact-hero-title" ref={headingRef} tabIndex={headingRef ? -1 : undefined}>Contact SOLUM.</h1>
+        <p className="contact-hero-sub">
+          Question about your order, the ritual, or which kit to start with?
+          Reach us directly. A real person replies, usually within one working day.
+        </p>
+      </div>
+
+      <ContactMethods />
+
+      <div className="contact-meta">
+        <div className="contact-meta-block">
+          <div className="contact-meta-title">Returns &amp; Refunds</div>
+          <p className="contact-meta-text">
+            14-day returns on unopened products. Email us with your order
+            number and we'll send instructions. Full policy in our{' '}
+            <a href="/terms#s7" style={{ color: 'var(--blit)' }}>Terms</a>.
           </p>
         </div>
-
-        <ContactMethods />
-
-        <div className="contact-meta">
-          <div className="contact-meta-block">
-            <div className="contact-meta-title">Returns &amp; Refunds</div>
-            <p className="contact-meta-text">
-              14-day returns on unopened products. Email us with your order
-              number and we'll send instructions. Full policy in our{' '}
-              <a href="/terms#s7" style={{ color: 'var(--blit)' }}>Terms</a>.
-            </p>
-          </div>
-          <div className="contact-meta-block">
-            <div className="contact-meta-title">Company</div>
-            <p className="contact-meta-text">
-              Bysolum Limited · Company No. 17117056 · Registered in England and Wales<br />
-              Gerrards Cross, Buckinghamshire, SL9 7HW · bysolum.co.uk
-            </p>
-          </div>
+        <div className="contact-meta-block">
+          <div className="contact-meta-title">Company</div>
+          <p className="contact-meta-text">
+            Bysolum Limited · Company No. 17117056 · Registered in England and Wales<br />
+            Gerrards Cross, Buckinghamshire, SL9 7HW · bysolum.co.uk
+          </p>
         </div>
       </div>
+    </>
+  );
+}
+
+export default function ContactPage() {
+  useStorefrontScroll();
+  return (
+    <>
+      <Nav clientNavigation />
+      <main className="contact-page"><ContactContent /></main>
       <SolumFooter />
     </>
   );

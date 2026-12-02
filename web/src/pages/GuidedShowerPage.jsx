@@ -2,12 +2,11 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import ShowerHero, { ExpertQuote, KitPhoto } from '../components/ShowerHero.jsx';
 import Nav from '../components/Nav.jsx';
-import ContactMethods from '../components/ContactMethods.jsx';
 import PriceComparison from '../components/PriceComparison.jsx';
 import WelcomeOffer from '../components/metaPromo/WelcomeOffer.jsx';
 import { useMetaPromo } from '../components/metaPromo/metaPromoContext.js';
 import ProductPhotoSwitcher from '../components/ProductPhotoSwitcher.jsx';
-import { ARGAN_QUOTE, BARRIER_ALTERNATIVES, BENEFITS, INTENT_LABELS, INTENT_QUESTION, KIT_SUMMARIES, RITUAL_OUTCOME_PORTRAIT, ROUTINE_PREVIEWS, SURVEY } from '../data/guidedShower.js';
+import { ARGAN_QUOTE, BARRIER_ALTERNATIVES, BENEFITS, INTENT_LABELS, INTENT_QUESTION, KIT_SUMMARIES, RITUAL_OUTCOME_PORTRAIT, SURVEY } from '../data/guidedShower.js';
 import { KITS } from '../data/kits.js';
 import { PRESS } from '../data/press.js';
 import { PRODUCTS } from '../data/products.js';
@@ -27,6 +26,9 @@ import './GuidedShowerPage.css';
 
 const UnboxingFilm = lazy(() => import('../components/UnboxingFilm.jsx'));
 const RitualVideoSelector = lazy(() => import('../components/ritual/RitualVideoSelector.jsx'));
+const AwardsContent = lazy(() => import('./AwardsPage.jsx').then(({ AwardsContent }) => ({ default: AwardsContent })));
+const ContactContent = lazy(() => import('./ContactPage.jsx').then(({ ContactContent }) => ({ default: ContactContent })));
+const RitualContent = lazy(() => import('./RitualPage.jsx').then(({ RitualContent }) => ({ default: RitualContent })));
 
 const featuredPress = [
   { name: 'Esquire', logo: '/press/esquire-logo.svg', darkLogo: true, url: ESQUIRE_AWARD_URL, caption: 'RITUAL · Best Grooming Kit 2026' },
@@ -250,9 +252,15 @@ export default function GuidedShowerPage() {
   const depth = entry?.depth ?? 0;
   const restoredScreen = { age: 'benefits', welcome: 'kit' }[entry?.screen] ?? entry?.screen;
   const screen = restoredScreen ?? (incomingKit ? 'kit' : 'intro');
+  const hasSharedContent = ['press', 'routine', 'contact'].includes(screen);
   const kit = availableKits.find(({ id }) => id === (entry?.kitId ?? incomingKit?.id));
   const headingRef = useRef(null);
   const actionsRef = useRef(null);
+  const [sharedHeading, setSharedHeading] = useState(null);
+  const registerSharedHeading = useCallback((heading) => {
+    setSharedHeading(heading);
+    heading?.focus({ preventScroll: true });
+  }, []);
   const [scrolledActionsKey, setScrolledActionsKey] = useState(null);
   const showScrollActions = scrollActionScreens.has(screen) && scrolledActionsKey === key;
   const gift = intent === 'gift';
@@ -269,7 +277,7 @@ export default function GuidedShowerPage() {
   useStorefrontScroll();
 
   useEffect(() => {
-    const anchor = actionsRef.current ?? headingRef.current;
+    const anchor = actionsRef.current ?? headingRef.current ?? sharedHeading;
     if (!scrollActionScreens.has(screen) || !anchor || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(([entry]) => {
       const aboveHeader = entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 64);
@@ -277,7 +285,7 @@ export default function GuidedShowerPage() {
     }, { rootMargin: '-64px 0px 0px 0px' });
     observer.observe(anchor);
     return () => observer.disconnect();
-  }, [key, screen]);
+  }, [key, screen, sharedHeading]);
 
   useLayoutEffect(() => {
     guideVisits.set(visitKey, { draft, tracking });
@@ -427,7 +435,7 @@ export default function GuidedShowerPage() {
       <Nav links={nav} ctaText="Choose your kit" ctaAction={() => go('kits')} wordmarkHref={href('/')} onWordmarkClick={openIntro} />
       <main className="guided-main" data-track="guided-shower">
         {canGoBack && <div className="guided-controls"><button className="guided-text" type="button" onClick={goBack}>‹ Back</button></div>}
-        <div className={`guided-screen guided-screen-${screen}`}>
+        <div className={hasSharedContent ? undefined : `guided-screen guided-screen-${screen}`}>
           {screen === 'intro' && (
             <>
               <ShowerHero headingRef={headingRef} actionsRef={actionsRef}>
@@ -459,7 +467,16 @@ export default function GuidedShowerPage() {
               <FilmDisclosure type="ritual" />
             </>
           )}
-          {screen === 'press' && <h1 ref={headingRef} tabIndex={-1}>Awards &amp; Press</h1>}
+          {screen === 'press' && (
+            <Suspense fallback={<p role="status">Loading awards and press…</p>}>
+              <AwardsContent headingRef={registerSharedHeading} kitHref={buyHref(ritual)} onShop={(event) => shopKit(event, buyHref(ritual), ritual)}
+                ritualHref={href('/ritual')} onRitual={(event) => {
+                  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  go('routine');
+                }} />
+            </Suspense>
+          )}
           {screen === 'products' && (
             <>
               <h1 ref={headingRef} tabIndex={-1}>The products and tools</h1>
@@ -470,34 +487,14 @@ export default function GuidedShowerPage() {
             </>
           )}
           {screen === 'routine' && (
-            <>
-              <h1 ref={headingRef} tabIndex={-1}>The shower routine</h1>
-              <div className="guided-routine-previews">
-                {ROUTINE_PREVIEWS.map(({ title, image, alt, copy }) => (
-                  <figure key={title}>
-                    <img src={image} alt={alt} width="900" height="500" />
-                    <figcaption>
-                      <h2>{title}</h2>
-                      <p>{copy}</p>
-                    </figcaption>
-                  </figure>
-                ))}
-              </div>
-              <FilmDisclosure type="ritual" />
-              <div className="guided-actions">
-                <button className="guided-primary" type="button" onClick={() => go('kits')}>Compare kits</button>
-              </div>
-            </>
+            <Suspense fallback={<p role="status">Loading the ritual…</p>}>
+              <RitualContent headingRef={registerSharedHeading} onShop={() => go('kits')} />
+            </Suspense>
           )}
           {screen === 'contact' && (
-            <>
-              <h1 ref={headingRef} tabIndex={-1}>Contact SOLUM</h1>
-              <p>Questions about kits, delivery or your order? We usually reply within one working day.</p>
-              <ContactMethods />
-              <div className="guided-actions">
-                <button className="guided-primary" type="button" onClick={goBack}>Back to the guide</button>
-              </div>
-            </>
+            <Suspense fallback={<p role="status">Loading contact details…</p>}>
+              <ContactContent headingRef={registerSharedHeading} />
+            </Suspense>
           )}
           {screen === 'intent' && (
             <>
@@ -605,7 +602,7 @@ export default function GuidedShowerPage() {
           )}
           {screen === 'kit' && <KitDetails kit={kit} gift={gift} headingRef={headingRef} actionsRef={actionsRef} buyHref={buyHref(kit)} onShop={shopKit} onOpenRoutine={() => go('routine')} />}
         </div>
-        {screen === 'intro' || screen === 'press' ? <PressStrip /> : !pressByKit.has(screen) && <MiniPress />}
+        {screen === 'intro' ? <PressStrip /> : !pressByKit.has(screen) && screen !== 'press' && <MiniPress />}
         <footer className="guided-footer" role="contentinfo" aria-label="SOLUM support">
           <button className="guided-text" type="button" onClick={() => go('contact')}>Contact</button>
           <Link className="guided-text" to={href('/terms', { hash: '#s6' })}>Delivery &amp; returns</Link>

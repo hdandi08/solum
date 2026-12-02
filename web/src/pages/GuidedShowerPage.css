@@ -88,9 +88,6 @@
 
 .guided-controls { display: flex; align-items: center; min-height: 44px; }
 .guided-footer { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 24px; border-top: 1px solid var(--guided-edge); font-size: 15px; }
-.guided-screen-contact .contact-body { max-width: 700px; margin: 16px 0 0; padding: 0; }
-.guided-screen-contact .contact-card { padding: 18px; }
-.guided-screen-contact .contact-card-note { margin: 0; }
 
 .guided-screen { padding-top: clamp(4px, 2vh, 20px); }
 .guided-screen-intent,
@@ -259,11 +256,6 @@ html:has(.guided-survey-actions), body:has(.guided-survey-actions) { overflow-x:
 .guided-recommendation-next { grid-area: next; align-self: start; }
 .guided-recommendation-price { font-size: 24px; font-weight: 600; }
 .guided-recommendation-heading { margin-top: 24px; }
-.guided-routine-previews { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
-.guided-routine-previews figure { border: 1px solid var(--guided-edge); background: var(--char); }
-.guided-routine-previews img { display: block; width: 100%; height: auto; }
-.guided-routine-previews figcaption { padding: 10px 12px; }
-.guided-routine-previews figcaption p { margin: 4px 0 0; color: var(--mist); }
 .guided-benefit > figure { align-self: start; border: 1px solid var(--guided-edge); }
 .guided-benefit img { max-height: 410px; object-fit: cover; }
 .guided-product-links { display: grid; gap: 7px; list-style: none; margin: 9px 0; }
@@ -358,9 +350,6 @@ html:has(.guided-survey-actions), body:has(.guided-survey-actions) { overflow-x:
   .guided-recommendation-photo { aspect-ratio: 2 / 3; }
   .guided-answer-grid .guided-option { font-size: 16px; }
   .guided-answer-grid img { width: 42px; height: 42px; }
-  .guided-routine-previews { gap: 8px; }
-  .guided-routine-previews figcaption { padding: 8px; }
-  .guided-routine-previews figcaption p { font-size: 16px; }
 }
 
 @media (max-width: 540px) {

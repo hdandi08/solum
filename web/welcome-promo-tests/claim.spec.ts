@@ -143,7 +143,7 @@ test('scrolling keeps the next kit action reachable without leaving the guide', 
   expect(claims).toHaveLength(0);
 });
 
-test('questions use compact press logos and the awards menu opens the full strip inside the guide', async ({ page }) => {
+test('questions use compact press logos and the awards menu opens the complete coverage inside the guide', async ({ page }) => {
   await mockWelcome(page);
   await page.goto('/');
   const fullPress = page.getByRole('complementary', { name: 'In the press' });
@@ -160,9 +160,51 @@ test('questions use compact press logos and the awards menu opens the full strip
   const menu = page.getByRole('button', { name: 'Open menu' });
   if (await menu.isVisible()) await menu.click();
   await page.getByRole('button', { name: 'Awards & Press', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Awards & Press' })).toBeVisible();
-  await expect(fullPress).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: 'SOLUM RITUAL wins Best Grooming Kit.' })).toBeFocused();
+  await expect(page.getByRole('link', { name: /Read the official Esquire award announcement/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Best Grooming Kit', exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
+});
+
+test('both storefronts share the same awards, contact and ritual content and the guide retains its answers', async ({ page }) => {
+  await mockWelcome(page);
+  const viewport = page.viewportSize()!;
+  if (viewport.width < 500) await page.setViewportSize({ ...viewport, width: 320 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Find the right kit' }).click();
+  await page.getByRole('button', { name: 'For myself' }).click();
+  const answer = page.locator('.guided-answer-grid button').first();
+  await answer.click();
+  const menu = page.getByRole('button', { name: 'Open menu' });
+  const nav = page.locator('.nav-links, #nav-mobile-menu');
+  for (const { label, heading, proof, path } of [
+    { label: 'Awards & Press', heading: 'SOLUM RITUAL wins Best Grooming Kit.', proof: 'Grooming Awards 2026', path: '/awards' },
+    { label: 'Contact', heading: 'Contact SOLUM.', proof: 'Returns & Refunds', path: '/contact' },
+    { label: 'The Ritual', heading: 'The Ritual.', proof: 'The Two-Tier System', path: '/ritual' },
+  ]) {
+    if (await menu.isVisible()) await menu.click();
+    await nav.getByRole('button', { name: label, exact: true }).click();
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeFocused();
+    await expect(page.getByText(proof, { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
+    await expect(page).toHaveURL(/\/$/);
+    await page.getByRole('button', { name: '‹ Back', exact: true }).click();
+    await expect(answer).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeEnabled();
+
+    const full = await page.context().newPage();
+    await full.setViewportSize(page.viewportSize()!);
+    await mockWelcome(full);
+    await full.goto('/full');
+    await full.getByRole('link', { name: 'Shop the kits', exact: true }).waitFor();
+    const fullMenu = full.getByRole('button', { name: 'Open menu' });
+    if (await fullMenu.isVisible()) await fullMenu.click();
+    await full.locator('.nav-links, #nav-mobile-menu').getByRole('link', { name: label, exact: true }).click();
+    await expect(full).toHaveURL(new RegExp(path + '$'));
+    await expect(full.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+    await expect(full.getByText(proof, { exact: true })).toBeVisible();
+    await full.close();
+  }
 });
 
 test('the survey keeps Continue in view on short screens', async ({ page }) => {

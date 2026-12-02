@@ -6,11 +6,6 @@ const lotion = '/products/07/still@600.webp';
 const SHOWER_OUTCOME_PORTRAIT = '/products/01/use-1.webp';
 export const RITUAL_OUTCOME_PORTRAIT = '/products/06/use-1.webp';
 
-export const ROUTINE_PREVIEWS = [
-  { title: 'Daily · 10 minutes', image: daily, alt: 'The five products and tools used in the daily shower', copy: 'Scalp massage, all-over cleansing and fast-absorbing lotion.' },
-  { title: 'Weekly reset', image: weekly, alt: 'Moroccan clay, argan oil, mixing bowl and exfoliating mitt', copy: 'Moroccan clay and a deeper exfoliation. RITUAL finishes with argan oil.' },
-];
-
 export const INTENT_QUESTION = 'Who are you shopping for?';
 export const INTENT_LABELS = { self: 'For myself', gift: 'As a gift' };
 export const BARRIER_ALTERNATIVES = {

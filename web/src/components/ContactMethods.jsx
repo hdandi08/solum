@@ -11,7 +11,9 @@ const CSS = `
 a.contact-card-value:hover { color: var(--blit); }
 .contact-card-note { font-size: 14px; font-weight: 300; color: var(--mist); line-height: 1.6; }
 @media (max-width: 700px) {
-  .contact-body { padding: 24px; grid-template-columns: 1fr; }
+  .contact-body { padding: 16px; grid-template-columns: minmax(0, 1fr); }
+  .contact-card { padding: 24px 20px; }
+  .contact-card-value { font-size: clamp(23px, 6.5vw, 28px); overflow-wrap: anywhere; }
 }
 `;
 

@@ -1,4 +1,4 @@
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { storefrontSectionHref } from '../lib/guidedLanding.js';
 
 const CSS = `
@@ -40,7 +40,7 @@ export default function SolumFooter() {
             <ul className="footer-links">
               <li><a href={sectionHref('kits')}>Choose Your Kit</a></li>
               <li><a href={sectionHref('products')}>The Products</a></li>
-              <li><a href={sectionHref('ritual')}>The Ritual</a></li>
+              <li><Link to="/ritual">The Ritual</Link></li>
               <li><a href={sectionHref('subscription')}>Refills coming soon</a></li>
             </ul>
           </div>
@@ -50,14 +50,14 @@ export default function SolumFooter() {
               <li><a href={sectionHref('what')}>Why SOLUM</a></li>
               <li><a href={sectionHref('origins')}>Where It's From</a></li>
               <li><a href="/guide">The Guide</a></li>
-              <li><a href="/awards">Awards &amp; Press</a></li>
+              <li><Link to="/awards">Awards &amp; Press</Link></li>
               <li><a href="/creators">Create With Us</a></li>
             </ul>
           </div>
           <div>
             <div className="footer-col-title">Contact</div>
             <ul className="footer-links">
-              <li><a href="/contact">Contact Us</a></li>
+              <li><Link to="/contact">Contact Us</Link></li>
               <li><a href="mailto:contact@bysolum.com">contact@bysolum.com</a></li>
               <li><a href="https://bysolum.co.uk">bysolum.co.uk</a></li>
               <li>
