@@ -4,6 +4,9 @@ import { evaluateQualified } from './qualifiedVisit';
 const base = { productDetailViewed: false, ritualVideoPct: 0, unboxingVideoPct: 0, scrollPct: 0, dwellMs: 0 };
 
 describe('evaluateQualified', () => {
+  it('qualifies when a specific guided kit is opened', () => {
+    expect(evaluateQualified({ guidedKitViewed: true })).toBe('guided_kit_view');
+  });
   it('returns null for a bouncer', () => {
     expect(evaluateQualified({ ...base, scrollPct: 10, dwellMs: 3000 })).toBe(null);
   });

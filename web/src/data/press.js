@@ -16,6 +16,7 @@ export const PRESS = [
   {
     name: 'Carl Thompson',
     checkoutLogo: '/press/carl-thompson.webp',
+    darkLogo: true,
     quote: 'Essentially, it removes the guesswork.',
     url: 'https://www.carlthompson.co.uk/further-reading-blogs/2026/8/24/solum-the-new-mens-grooming-brand-rethinking-body-care',
     tier: 'support',

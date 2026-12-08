@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import posthog from 'posthog-js';
 import {
   buildAndroidIntentUrl,
   buildBreakoutUrl,
@@ -7,7 +6,7 @@ import {
   IAB_CHECKOUT_EVENTS,
   isInAppBrowser,
 } from '../lib/inAppBrowser.js';
-import { capture, getMetaIds, getTikTokIds } from '../lib/analytics.js';
+import { capture, getMetaIds, getPostHogDistinctId, getTikTokIds } from '../lib/analytics.js';
 import { captureAwinAttribution } from '../lib/awinAttribution.js';
 import './InAppBrowserBanner.css';
 
@@ -57,7 +56,7 @@ export default function InAppBrowserBanner({ variant = 'fixed' }) {
 
   function onOpen() {
     capture(IAB_CHECKOUT_EVENTS.bannerClicked, { platform, placement: variant });
-    const distinctId = posthog.__loaded ? posthog.get_distinct_id() : undefined;
+    const distinctId = getPostHogDistinctId();
     const breakoutUrl = buildBreakoutUrl(distinctId, undefined, {
       awin: captureAwinAttribution(),
       meta: getMetaIds(),

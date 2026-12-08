@@ -1,6 +1,8 @@
+import useStorefrontScroll from '../hooks/useStorefrontScroll.js';
 import Nav from '../components/Nav.jsx';
 import SolumFooter from '../components/SolumFooter.jsx';
 import PressSection from '../components/PressSection.jsx';
+import { ESQUIRE_AWARD_URL } from '../seo/metadata.js';
 
 const CSS = `
 .awards-page{background:var(--black);padding-top:64px;color:var(--bone);}
@@ -13,22 +15,29 @@ const CSS = `
 @media(max-width:760px){.awards-intro{padding:44px 24px 24px;}.awards-intro p{font-size:17px;}}
 `;
 
-export default function AwardsPage() {
+export function AwardsContent({ headingRef, kitHref = '/buy?kit=ritual', onShop, ritualHref = '/ritual', onRitual } = {}) {
   return (
     <>
       <style>{CSS}</style>
-      <Nav />
-      <main className="awards-page">
-        <div className="awards-intro">
-          <div className="awards-kicker">SOLUM · Men's body care · United Kingdom</div>
-          <h1>SOLUM RITUAL wins Best Grooming Kit.</h1>
-          <p>The SOLUM RITUAL Kit won Best Grooming Kit in the Esquire Grooming Awards 2026. The award was published in Esquire UK’s winners feature on 17 November 2026.</p>
-          <p><a href="https://www.esquire.com/uk/style/grooming/g74246520/esquire-grooming-awards-2026/" target="_blank" rel="noreferrer">Read the official Esquire award announcement ↗</a></p>
-          <p>SOLUM is the UK men’s body-care brand founded by Harsha Dandi. Its GROUND and RITUAL kits combine body-care products, tools and step-by-step guidance for a 10-minute daily routine and a 22-minute weekly reset. The signature fragrance is cedarwood and vetiver.</p>
-          <p><a href="/buy?kit=ritual">Explore the award-winning RITUAL Kit</a> · <a href="/ritual">Watch the body-care rituals</a></p>
-        </div>
-        <PressSection showPublicationLogos />
-      </main>
+      <div className="awards-intro">
+        <div className="awards-kicker">SOLUM · Men's body care · United Kingdom</div>
+        <h1 ref={headingRef} tabIndex={headingRef ? -1 : undefined}>SOLUM RITUAL wins Best Grooming Kit.</h1>
+        <p>The SOLUM RITUAL Kit won Best Grooming Kit in the Esquire Grooming Awards 2026. The award was published in Esquire UK’s winners feature on 17 November 2026.</p>
+        <p><a href={ESQUIRE_AWARD_URL} target="_blank" rel="noreferrer">Read the official Esquire award announcement ↗</a></p>
+        <p>SOLUM is the UK men’s body-care brand founded by Harsha Dandi. Its GROUND and RITUAL kits combine body-care products, tools and step-by-step guidance for a 10-minute daily routine and a 22-minute weekly reset. The signature fragrance is cedarwood and vetiver.</p>
+        <p><a href={kitHref} onClick={onShop}>Explore the award-winning RITUAL Kit</a> · <a href={ritualHref} onClick={onRitual}>Watch the body-care rituals</a></p>
+      </div>
+      <PressSection showPublicationLogos />
+    </>
+  );
+}
+
+export default function AwardsPage() {
+  useStorefrontScroll();
+  return (
+    <>
+      <Nav clientNavigation />
+      <main className="awards-page"><AwardsContent /></main>
       <SolumFooter />
     </>
   );

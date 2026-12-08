@@ -1,3 +1,4 @@
+import { storefrontSectionHref } from '../../lib/guidedLanding.js';
 import {localiseReservation,withReservationAttempt,clearReservationAttempt,releaseReservation} from '../../lib/reservation.js';
 import { useState, useEffect, useRef, Fragment } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
@@ -11,7 +12,7 @@ import OrderSummary from './OrderSummary.jsx';
 import StepDetails from './StepDetails.jsx';
 import StepDelivery from './StepDelivery.jsx';
 import StepPayment from './StepPayment.jsx';
-import SolumWordmark from '../../components/SolumWordmark.jsx';
+import CheckoutNav from '../../components/CheckoutNav.jsx';
 import './checkout.css';
 import { jumpTop } from '../../lib/scroll.js';
 import { readCheckoutInventory, saveStockWaitlist } from '../../lib/checkoutStock.js';
@@ -158,7 +159,7 @@ export default function CheckoutPage() {
     captureStockEvent('soldout_detected', { kit: waitlistKitId, checkout_flow: 'subscription', stage: step === 'details' ? 'details' : 'payment', details_shared: Boolean(form.email.trim()) });
   }, [inventoryAvailable, waitlistKitId, step, form.email]);
 
-  if (!kit || kit.comingSoon) { navigate('/#kits'); return null; }
+  if (!kit || kit.comingSoon) { navigate(storefrontSectionHref('#kits')); return null; }
 
   const activeKit  = KITS.find(k => k.id === activeKitId) ?? kit;
   const ritualKit  = KITS.find(k => k.id === 'ritual');
@@ -363,16 +364,7 @@ export default function CheckoutPage() {
 
   return (
     <>
-      <nav className="co-checkout-nav">
-        <SolumWordmark />
-        <span className="co-checkout-nav-lock">
-          <svg width="11" height="13" viewBox="0 0 11 13" fill="none" aria-hidden="true">
-            <rect x="0.75" y="5.75" width="9.5" height="6.5" rx="0.75" stroke="currentColor" strokeWidth="1.5"/>
-            <path d="M3 5.5V3.5a2.5 2.5 0 015 0v2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-          </svg>
-          Secure Checkout
-        </span>
-      </nav>
+      <CheckoutNav />
 
       {/* Interstitial: Upgrade to RITUAL? */}
       {interstitial === 'upgrade' && ritualKit && (
@@ -486,7 +478,7 @@ export default function CheckoutPage() {
                 firstCharge={firstCharge}
                 refillShip={refillShip}
               />
-              <a className="co-back-btn" href="/#kits" style={{ marginTop: 0, marginBottom: 20 }}>
+              <a className="co-back-btn" href={storefrontSectionHref('#kits')} style={{ marginTop: 0, marginBottom: 20 }}>
                 ← Choose a different kit
               </a>
               <ProgressBar step="payment" />
@@ -512,7 +504,7 @@ export default function CheckoutPage() {
               firstCharge={firstCharge}
               refillShip={refillShip}
             />
-            <a className="co-back-btn" href="/#kits" style={{ marginTop: 0, marginBottom: 20 }}>
+            <a className="co-back-btn" href={storefrontSectionHref('#kits')} style={{ marginTop: 0, marginBottom: 20 }}>
               ← Choose a different kit
             </a>
 

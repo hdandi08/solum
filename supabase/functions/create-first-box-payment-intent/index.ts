@@ -42,7 +42,8 @@ Deno.serve(async (req) => {
     const hasPromo = Object.hasOwn(body,'promo_code') || Object.hasOwn(body,'promo_visitor_token');
     let selection = Object.hasOwn(body, 'items') ? canonicalKitItems(body.items) : (hasPromo ? canonicalKitItems([{kit_id,quantity:1}]) : null);
     const multiKit = hasPromo || (!!selection && selection.total_quantity > 1);
-    if(hasPromo) { await validatePromoPayment(supabase,body); selection=discountedKitSelection(selection!); }
+    const discountPercent = hasPromo ? await validatePromoPayment(supabase, body) : 0;
+    if (hasPromo) selection = discountedKitSelection(selection!, discountPercent);
     if (selection && !multiKit) kit_id = selection.items[0].kit_id;
     if (multiKit && !multiKitCheckoutEnabled()) throw new ReservationError('multi_kit_unavailable', 409);
     const {
@@ -96,7 +97,9 @@ Deno.serve(async (req) => {
         });
 
     if (multiKit) {
-      attempt = hasPromo ? await preparePromoAttempt(supabase,body,selection!,customer.id) : await prepareMultiKitAttempt(supabase, body, selection!, customer.id);
+      attempt = hasPromo
+        ? await preparePromoAttempt(supabase, body, selection!, customer.id, discountPercent)
+        : await prepareMultiKitAttempt(supabase, body, selection!, customer.id);
       customer.id = attempt.stripe_customer_id;
     } else customer.id = await bindCheckoutCustomer(supabase, attempt, customer.id);
 

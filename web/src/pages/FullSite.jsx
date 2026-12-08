@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { capture } from '../lib/analytics.js';
 import Nav from '../components/Nav.jsx';
-import Hero from '../components/Hero.jsx';
+import ShowerHero from '../components/ShowerHero.jsx';
 import Marquee from '../components/Marquee.jsx';
 import RitualInAction from '../components/RitualInAction.jsx';
 import HomeCTABand from '../components/HomeCTABand.jsx';
@@ -23,19 +23,15 @@ import SolumFooter from '../components/SolumFooter.jsx';
 import ABDevPanel from '../components/ABDevPanel.jsx';
 import FounderChat from '../components/FounderChat.jsx';
 import StickyKitBar from '../components/StickyKitBar.jsx';
+import { trackGoal, useVariant } from '../hooks/useVariant.js';
+import useStorefrontScroll from '../hooks/useStorefrontScroll.js';
+import './GuidedShowerPage.css';
 
 const IS_FIRST_BATCH = import.meta.env.VITE_SITE_MODE === 'first_batch';
 
 export default function FullSite() {
-  useEffect(() => {
-    const hash = window.location.hash;
-    if (hash) {
-      const el = document.querySelector(hash);
-      if (el) {
-        setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
-      }
-    }
-  }, []);
+  const ctaVariant = useVariant('hero-cta-copy');
+  useStorefrontScroll();
 
   // Scroll depth — fires once per milestone per visit
   useEffect(() => {
@@ -91,8 +87,14 @@ export default function FullSite() {
 
   return (
     <>
-      <Nav />
-      <Hero />
+      <Nav clientNavigation />
+      <section id="home" className="guided-page full-site-hero">
+        <div className="guided-main guided-screen">
+          <ShowerHero>
+            <a className="guided-primary" href="#kits" onClick={() => trackGoal('hero_cta_clicked', { variant: ctaVariant })}>Shop the kits</a>
+          </ShowerHero>
+        </div>
+      </section>
       <Marquee />
       <ProblemSection />
       <PressSection />

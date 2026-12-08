@@ -1,0 +1,112 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
+import { expect, it, vi } from 'vitest';
+import GuidedShowerPage from './GuidedShowerPage.jsx';
+import FullSite from './FullSite.jsx';
+import { MetaPromoContext } from '../components/metaPromo/metaPromoContext.js';
+
+vi.mock('../lib/analytics.js', () => ({ capture: () => {} }));
+await vi.hoisted(async () => { globalThis.React = (await import('react')).default; });
+
+it('leads with the award-winning kit and shows the open-box photo before the three steps', () => {
+  const html = renderToStaticMarkup(<MemoryRouter><GuidedShowerPage /></MemoryRouter>);
+  const heroCopy = html.indexOf('class="guided-hero-copy"');
+  const esquire = html.indexOf('alt="Esquire"');
+  const start = html.indexOf('Find the right kit');
+  const price = html.indexOf('Kits from £65', heroCopy);
+  const kitPhoto = html.indexOf('alt="Inside the SOLUM RITUAL box');
+  const seal = html.indexOf('alt="RITUAL: Best Grooming Kit winner');
+  const why = html.indexOf('Why it works', heroCopy);
+  const expert = html.indexOf('SOLUM turns the shower into a consistent habit', kitPhoto);
+  const publications = html.indexOf('aria-label="In the press"');
+  expect(heroCopy).toBeGreaterThan(-1);
+  expect(price).toBeGreaterThan(heroCopy);
+  expect(price).toBeLessThan(start);
+  expect(html).toContain('Compare kits</button>');
+  expect(html).toMatch(/<button[^>]*>Why SOLUM<\/button>/);
+  expect(html).not.toMatch(/href="\/full#what"[^>]*>Why SOLUM<\/a>/);
+  expect(html).toContain('Inside RITUAL · £85');
+  expect(html.slice(heroCopy, start)).toContain('Shower every day and still don’t feel properly clean?');
+  expect(why).toBeGreaterThan(kitPhoto);
+  expect(expert).toBeGreaterThan(kitPhoto);
+  expect(expert).toBeLessThan(why);
+  expect(why).toBeLessThan(publications);
+  expect(html.slice(why, publications)).toContain('A daily shower and weekly reset, designed for men.');
+  expect(html.slice(heroCopy, start)).toContain('An <strong>award-winning shower kit</strong>');
+  expect(html.slice(heroCopy, start)).toContain('makes a scalp-to-toe clean an easy daily habit.');
+  expect(html.slice(heroCopy, start).match(/class="guided-detail-icon"/g)).toHaveLength(2);
+  const benefits = html.slice(why, publications);
+  expect(benefits).toContain('<dt>Gentle cleanse</dt><dd>Our sulphate-free amino acid body wash lifts sweat and grime. Formulated at pH 4.5.');
+  expect(benefits).toContain('<dt>A more thorough clean</dt><dd>The silicone massager helps loosen scalp buildup. A long cloth reaches your back, with a separate soft cloth for intimate areas.');
+  expect(benefits).toContain('<dt>Softer skin</dt><dd>Fast-absorbing lotion helps hold in moisture. Both kits pair a Korean bathhouse-inspired exfoliating mitt with Moroccan clay for a deeper weekly reset. RITUAL adds argan oil.');
+  expect(html.slice(heroCopy, start)).not.toContain('A 10-minute routine with sulphate-free body wash');
+  const scent = html.indexOf('Signature scent: <strong>Cedarwood + Vetiver</strong>', heroCopy);
+  expect(scent).toBeGreaterThan(heroCopy);
+  expect(scent).toBeLessThan(start);
+  expect(html.slice(heroCopy, start)).not.toContain('alt="Esquire"');
+  expect(html).toContain('src="/products/kit/still.webp"');
+  expect(html).toContain('/products/kit/still@800.webp 800w');
+  expect(kitPhoto).toBeGreaterThan(start);
+  expect(seal).toBeGreaterThan(kitPhoto);
+  expect(esquire).toBeGreaterThan(publications);
+  expect(publications).toBeGreaterThan(kitPhoto);
+  for (const name of ['T3', 'Luxury Lifestyle Magazine', 'Carl Thompson', 'Men’s Fashion Magazine']) {
+    expect(html.indexOf(`alt="${name}"`)).toBeGreaterThan(publications);
+  }
+});
+
+it('keeps the guided menu inside the journey and labels the full-site exit explicitly', () => {
+  const html = renderToStaticMarkup(<MemoryRouter><GuidedShowerPage /></MemoryRouter>);
+  for (const label of ['Why SOLUM', 'Products', 'The Ritual', 'Awards &amp; Press', 'Contact']) {
+    expect(html).toContain(`class="nav-link-action">${label}</button>`);
+  }
+  expect([...html.matchAll(/<a[^>]+href="\/full[^" ]*"[^>]*>([^<]*)<\/a>/g)].map((match) => match[1])).toEqual(['Full site']);
+  const footer = html.match(/<footer[^>]*>.*?<\/footer>/s)?.[0];
+  expect(footer).toMatch(/<button[^>]*>Contact<\/button>/);
+  expect(footer).toContain('href="/terms#s6"');
+  expect(footer).toContain('href="/privacy"');
+  expect(footer).toContain('href="/full"');
+});
+
+it('uses the guided hero on the full storefront with a link to its kit cards', () => {
+  const html = renderToStaticMarkup(<MemoryRouter initialEntries={['/full']}><FullSite /></MemoryRouter>);
+  const hero = html.match(/<section id="home"[^>]*>.*?<\/section>/s)?.[0];
+  expect(hero).toContain('Shower every day and still don’t feel properly clean?');
+  expect(hero).toContain('An <strong>award-winning shower kit</strong>');
+  expect(hero).toContain('src="/products/kit/still.webp"');
+  expect(hero).toContain('<a class="guided-primary" href="#kits">Shop the kits</a>');
+  expect(html).toContain('id="kits"');
+});
+
+it('shows the regular and discounted prices as soon as an offer is applied', () => {
+  const active = { sharedOffer: { code: 'WELCOME10' }, promo: { code: 'WELCOME10', discount_percent: 10, valid: true } };
+  const render = (page) => renderToStaticMarkup(<MemoryRouter><MetaPromoContext.Provider value={active}>{page}</MetaPromoContext.Provider></MemoryRouter>);
+  const guided = render(<GuidedShowerPage />);
+  const hero = guided.match(/<p class="guided-purchase-perks">.*?<\/p>/s)?.[0];
+  expect(hero).toMatch(/Kits from.*<s>.*£65.*<\/s>.*£58\.50/);
+  expect(guided).toMatch(/<figcaption>Inside RITUAL .*<s>.*£85.*<\/s>.*£76\.50.*<\/figcaption>/);
+  const kits = render(<FullSite />).match(/<section class="kits-section".*?<\/section>/s)?.[0];
+  expect(kits).toMatch(/<s>.*£85.*<\/s>.*£76\.50/);
+  expect(kits).toMatch(/<s>.*£65.*<\/s>.*£58\.50/);
+});
+
+it('shows the RITUAL price on the recommendation with or without an offer', () => {
+  const entry = { pathname: '/', state: { showerGuide: { screen: 'benefits' } } };
+  const renderPrice = (offer) => renderToStaticMarkup(<MemoryRouter initialEntries={[entry]}>
+    <MetaPromoContext.Provider value={offer}><GuidedShowerPage /></MetaPromoContext.Provider>
+  </MemoryRouter>).match(/<p class="guided-recommendation-price">(.*?)<\/p>/s)?.[1];
+
+  expect(renderPrice(null)).toBe('RITUAL · £85');
+  expect(renderPrice({ promo: { code: 'WELCOME20', discount_percent: 20, valid: true } })).toMatch(/RITUAL · .*<s>.*£85.*<\/s>.*£68\.00/);
+});
+
+it('only advertises a welcome offer the shopper can claim at checkout', () => {
+  const entry = { pathname: '/', state: { showerGuide: { screen: 'benefits' } } };
+  const render = (welcomeAvailable) => renderToStaticMarkup(<MemoryRouter initialEntries={[entry]}>
+    <MetaPromoContext.Provider value={{ welcomeAvailable }}><GuidedShowerPage /></MetaPromoContext.Provider>
+  </MemoryRouter>);
+
+  expect(render(false)).not.toContain('Your SOLUM welcome.');
+  expect(render(true)).toContain('Unlock 10% off your first order before checkout.');
+});

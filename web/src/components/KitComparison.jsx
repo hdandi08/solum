@@ -1,12 +1,17 @@
 import { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { BUY_FROM_SITE } from '../lib/buyLanding.js';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { BUY_FROM_SITE, navigateToBuy } from '../lib/buyLanding.js';
 import { KITS, kitWorth } from '../data/kits.js';
 import { PRODUCTS } from '../data/products.js';
 import {productLeadPhoto} from '../data/productPhotography.js';
 import { capture } from '../lib/analytics.js';
 import { trackAddToCart } from '../lib/addToCartTracker.js';
 import { markOfferReached } from '../lib/qualifiedVisitTracker.js';
+import { guidedDestination } from '../lib/guidedLanding.js';
+import WelcomeOffer from './metaPromo/WelcomeOffer.jsx';
+import { useMetaPromo } from './metaPromo/metaPromoContext.js';
+import PriceComparison from './PriceComparison.jsx';
+import { kitDisplayPrice } from '../lib/kitOrder.js';
 
 const CSS = `
 .kits-section{background:linear-gradient(180deg,#090b0f,var(--black));padding:clamp(48px,5vw,64px) 48px;border-top:1px solid var(--line);min-height:calc(100svh - 62px);display:flex;align-items:center;}
@@ -52,7 +57,7 @@ const CSS = `
 .kit-badge.popular{background:rgba(74,143,199,.14);color:var(--blit);border:1px solid rgba(74,143,199,.36);}
 .kit-badge.soon{background:var(--char);color:var(--stone);border:1px solid var(--lineb);}
 .kit-award-label{display:block;color:var(--blit);font-size:14px;font-weight:600;margin:0 0 10px;}
-.kit-name-row{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:10px;}
+.kit-name-row{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;margin-bottom:10px;}
 .kit-name{font-family:'Bebas Neue',sans-serif;font-size:40px;letter-spacing:.065em;color:var(--bone);line-height:.96;}
 .kit-card-price{font-family:'Bebas Neue',sans-serif;font-size:32px;letter-spacing:.035em;color:var(--bone);line-height:1;white-space:nowrap;}
 .kit-card-decision{margin:0 0 14px;}
@@ -174,7 +179,7 @@ function KitGallery({ name, slides, comparison, awardWinner = false }) {
             )}
             {i === 0 && awardWinner && (
               <span className="kit-award-image">
-                <img src="/awards/esquire-grooming-awards-2026-winner.png" alt="RITUAL: The Best Grooming Kit, Esquire Grooming Awards 2026 Winner" width="1632" height="1612" loading="lazy" />
+                <img src="/awards/esquire-grooming-awards-2026-winner.webp" alt="RITUAL: The Best Grooming Kit, Esquire Grooming Awards 2026 Winner" width="480" height="475" loading="lazy" />
               </span>
             )}
             <div className="kit-slide-label">
@@ -210,6 +215,14 @@ export default function KitComparison({
   checkoutParams = {},
 } = {}) {
   const navigate = useNavigate();
+  const { search } = useLocation();
+  const { welcome, welcomeAvailable, promo } = useMetaPromo();
+  const showWelcome = welcomeAvailable && !promo?.valid;
+  const campaignParams = Object.fromEntries(new URLSearchParams(guidedDestination('/buy', search).split('?')[1]));
+  const kits = KITS.filter(k => !k.hidden);
+  if (welcome || import.meta.env.DEV) {
+    kits.sort((left, right) => Number(right.id === 'ritual') - Number(left.id === 'ritual'));
+  }
   const [openKits, setOpenKits] = useState(new Set());
   const toggle = (id) => setOpenKits(prev => {
     const next = new Set(prev);
@@ -237,11 +250,13 @@ export default function KitComparison({
             <h2>{title}</h2>
             <p>{description}</p>
             <p className="kits-scent"><strong>Signature fragrance: Cedarwood + Vetiver</strong><span>Warm. Woody. Earthy.</span></p>
+            <WelcomeOffer />
           </div>
           <div className="kits-grid reveal">
-            {KITS.filter(k => !k.hidden).map(kit => {
+            {kits.map(kit => {
+              const prices = kitDisplayPrice(kit, promo);
               const products = PRODUCTS.filter(p => kit.productNums.includes(p.num));
-              const buyHref = `/buy?${new URLSearchParams({ ...checkoutParams, kit: kit.id })}`;
+              const buyHref = `${showWelcome ? '/welcome' : '/buy'}?${new URLSearchParams({ ...campaignParams, ...checkoutParams, kit: kit.id })}`;
               const isSovereign = kit.id === 'sovereign';
               const decision = KIT_DECISIONS[kit.id];
               const productSlides = products.filter(p => !p.comingSoon && p.media?.still).map((p) => ({
@@ -270,7 +285,7 @@ export default function KitComparison({
                   {kit.id === 'ritual' && <span className="kit-award-label">Award-winning kit</span>}
                   <div className="kit-name-row">
                     <div className="kit-name">{kit.name}</div>
-                    <span className="kit-card-price">£{kit.firstBoxPrice}</span>
+                    <span className="kit-card-price"><PriceComparison {...prices} /></span>
                   </div>
                   {decision && (
                     <div className="kit-card-decision">
@@ -291,10 +306,11 @@ export default function KitComparison({
                         onClick={() => {
                           capture('kit_cta_clicked', { kit: kit.id, kit_name: kit.name });
                           trackAddToCart(kit.id);
-                          navigate(buyHref, { state: BUY_FROM_SITE });
+                          if (showWelcome) navigate(buyHref, { state: BUY_FROM_SITE });
+                          else navigateToBuy(navigate, buyHref);
                         }}
                       >
-                        {ctaVerb} {kit.name} · £{kit.firstBoxPrice}
+                        {ctaVerb} {kit.name}
                       </button>
                     )}
                   </div>
@@ -324,7 +340,7 @@ export default function KitComparison({
                     ))}
                     {!kit.comingSoon && (
                       <div className="kit-products-total">
-                        £{kitWorth(kit)} of product · only available as the kit, £{kit.firstBoxPrice}
+                        £{kitWorth(kit)} of product · only available as the kit, {prices.price}
                       </div>
                     )}
                     {isSovereign && (

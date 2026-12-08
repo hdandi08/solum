@@ -2,7 +2,7 @@ import { capture, fbCustom, ttqTrack } from './analytics';
 import { evaluateQualified } from './qualifiedVisit';
 
 const SESSION_KEY = 'solum_qualified_fired';
-const state = { productDetailViewed: false, offerReached: false, ritualVideoPct: 0, unboxingVideoPct: 0, scrollPct: 0, ritualSlugs: new Set(), startTs: Date.now() };
+const state = { productDetailViewed: false, guidedKitViewed: false, offerReached: false, ritualVideoPct: 0, unboxingVideoPct: 0, scrollPct: 0, ritualSlugs: new Set(), startTs: Date.now() };
 let fired = false;
 let interval = null;
 let started = false; // M1: guards against duplicate init (React StrictMode double-invoke)
@@ -35,6 +35,7 @@ function evaluate() {
 }
 
 export function markProductDetail() { state.productDetailViewed = true; evaluate(); }
+export function markGuidedKitViewed() { state.guidedKitViewed = true; evaluate(); }
 export function markRitualProgress(pct) { if (pct > state.ritualVideoPct) state.ritualVideoPct = pct; evaluate(); }
 export function markUnboxingProgress(pct) { if (pct > state.unboxingVideoPct) state.unboxingVideoPct = pct; evaluate(); }
 export function markRitualEngaged(slug) { state.ritualSlugs.add(slug); evaluate(); }

@@ -11,3 +11,9 @@
 .meta-promo-confirmed-total{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:18px}.meta-promo-confirmed-total strong{color:#F0ECE2;font-size:24px}
 .meta-promo-copy-compact .meta-promo-code{border:0;padding:0;font:18px 'Barlow Condensed',sans-serif;letter-spacing:.04em}.meta-promo-copy-compact .meta-promo-copy-status:empty{min-height:0;margin:0}
 .meta-promo-content .meta-promo-availability,.meta-promo-inline .meta-promo-availability{display:flex;align-items:flex-start;gap:7px;font-size:14px;line-height:1.35;color:#4A8FC7;margin:12px 0}.meta-promo-availability svg{flex-shrink:0;margin-top:1px}
+.meta-promo-content #welcome-code{width:100%;box-sizing:border-box;height:46px;border:1px solid #F0ECE260;background:#181C24;color:#F0ECE2;padding:10px 12px;font:18px 'Barlow Condensed',sans-serif;border-radius:0;margin-bottom:14px}
+.meta-promo-content label[for=welcome-code]{margin-top:14px}
+.meta-promo-checkout-actions{display:flex;flex-wrap:wrap;gap:4px 18px}
+.meta-promo-checkout-actions button{min-height:44px}
+.meta-promo-checkout-actions button:disabled{cursor:default;opacity:.55}
+.guided-preview-offer a,.meta-promo-inline a{color:inherit;text-underline-offset:3px}

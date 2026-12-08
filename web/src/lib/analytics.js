@@ -1,4 +1,3 @@
-import posthog from 'posthog-js';
 import { getLandingExperience } from './landingExperience.js';
 import { detectInAppBrowser } from './inAppBrowser';
 import { readCookie, deriveFbc, newEventId } from './metaCapi.js';
@@ -7,10 +6,16 @@ import { isAutomatedBrowser } from './analyticsEnvironment.js';
 const KEY  = import.meta.env.VITE_POSTHOG_KEY;
 const HOST = import.meta.env.VITE_POSTHOG_HOST || 'https://eu.i.posthog.com';
 const ANALYTICS_DISABLED = isAutomatedBrowser();
+const earlyEvents = [];
+let posthog;
+let analyticsReady;
+let analyticsFailed = false;
+let forwardedDistinctId;
 
 export function initAnalytics() {
   if (!ANALYTICS_DISABLED) getMetaIds();
   if (!KEY || ANALYTICS_DISABLED) return;
+  if (analyticsReady) return analyticsReady;
 
   // Session continuity across an in-app-browser break-out: if we were reopened
   // in the system browser with a forwarded distinct_id, bootstrap PostHog with
@@ -18,7 +23,10 @@ export function initAnalytics() {
   let bootstrap;
   try {
     const forwarded = new URLSearchParams(window.location.search).get('distinct_id');
-    if (forwarded) bootstrap = { distinctID: forwarded };
+    if (forwarded) {
+      forwardedDistinctId = forwarded;
+      bootstrap = { distinctID: forwarded };
+    }
   } catch { /* no-op */ }
 
   // Remove distinct_id from the address bar before posthog.init so the initial
@@ -27,10 +35,29 @@ export function initAnalytics() {
     const url = new URL(window.location.href);
     if (url.searchParams.has('distinct_id')) {
       url.searchParams.delete('distinct_id');
-      window.history.replaceState({}, '', url.toString());
+      window.history.replaceState(window.history.state, '', url.toString());
     }
   } catch { /* no-op */ }
 
+  const landingUrl = window.location.href;
+  const landingExperience = getLandingExperience();
+  analyticsReady = new Promise(resolve => {
+    const timer = setTimeout(start, document.readyState === 'complete' ? 0 : 1200);
+    function start() {
+      clearTimeout(timer);
+      window.removeEventListener('load', start);
+      resolve(loadPostHog(bootstrap, landingUrl, landingExperience).catch(() => {
+        analyticsFailed = true;
+        earlyEvents.length = 0;
+      }));
+    }
+    if (document.readyState !== 'complete') window.addEventListener('load', start, { once: true });
+  });
+  return analyticsReady;
+}
+
+async function loadPostHog(bootstrap, landingUrl, landingExperience) {
+  ({ default: posthog } = await import('posthog-js'));
   posthog.init(KEY, {
     api_host: HOST,
     ui_host: 'https://eu.posthog.com',
@@ -40,6 +67,7 @@ export function initAnalytics() {
     // /buy, /product/* etc. were never counted (Web Analytics undercounted them).
     capture_pageview: 'history_change',
     capture_pageleave: true,
+    capture_performance: { web_vitals: true },
     // Includes automatic pageviews and clicks as well as explicit funnel events.
     before_send: (event) => {
       if (event) event.properties = { ...event.properties, ...getLandingExperience() };
@@ -66,6 +94,12 @@ export function initAnalytics() {
   const iab = detectInAppBrowser();
   posthog.register({ in_app_browser: iab, is_in_app_browser: iab !== 'none' });
 
+  if (window.location.href !== landingUrl) {
+    const landing = new URL(landingUrl);
+    posthog.capture('$pageview', { ...landingExperience, $current_url: landingUrl, $pathname: landing.pathname, $referrer: document.referrer });
+  }
+  for (const send of earlyEvents.splice(0)) send(posthog);
+
   // Start the session recorder off the critical path: window load or 4s,
   // whichever comes first (load can fire late on slow phones — it waits on
   // every image — and we still want a replay for any session worth watching).
@@ -75,21 +109,31 @@ export function initAnalytics() {
     recorderStarted = true;
     posthog.startSessionRecording();
   };
-  window.addEventListener('load', startRecorder, { once: true });
+  if (document.readyState === 'complete') setTimeout(startRecorder, 0);
+  else window.addEventListener('load', startRecorder, { once: true });
   setTimeout(startRecorder, 4000);
 }
 
+function withPostHog(send) {
+  if (!KEY || ANALYTICS_DISABLED || analyticsFailed) return;
+  if (posthog?.__loaded) return send(posthog);
+  if (earlyEvents.length >= 100) earlyEvents.shift();
+  earlyEvents.push(send);
+}
+
 export function capture(event, props = {}) {
-  if (!ANALYTICS_DISABLED && posthog.__loaded) {
-    posthog.capture(event, { ...getLandingExperience(), ...props });
-  }
+  const properties = { ...getLandingExperience(), ...props };
+  if (!posthog?.__loaded && !properties.$current_url) properties.$current_url = globalThis.window?.location.href;
+  withPostHog(sdk => sdk.capture(event, properties));
 }
 
 // Call after a user signs in or is identified (checkout, account page)
 export function identify(userId, traits = {}) {
-  if (!ANALYTICS_DISABLED && posthog.__loaded) {
-    posthog.identify(userId, traits);
-  }
+  withPostHog(sdk => sdk.identify(userId, traits));
+}
+
+export function getPostHogDistinctId() {
+  return posthog?.__loaded ? posthog.get_distinct_id() : forwardedDistinctId;
 }
 
 const IS_PROD = !ANALYTICS_DISABLED &&
@@ -293,5 +337,3 @@ export function getTikTokIds() {
   } catch { /* ignore */ }
   return { ttclid, ttp: ttp || readCookie('_ttp') || undefined };
 }
-
-export { posthog };

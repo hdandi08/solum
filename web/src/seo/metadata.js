@@ -136,7 +136,7 @@ const BASE_PAGES = {
 };
 
 const PRIVATE_TITLES = {
-  '/checkout': 'Checkout', '/account': 'Your Account', '/success': 'Order Confirmation',
+  '/checkout': 'Checkout', '/welcome': 'First-Order Welcome Offer', '/account': 'Your Account', '/success': 'Order Confirmation',
   '/confirm': 'Confirm Your Order', '/email-preview': 'Email Preview', '/creators': 'Creator Applications',
 };
 

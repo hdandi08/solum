@@ -1,6 +1,7 @@
 import { renderToString } from 'react-dom/server';
 import { StaticRouter, Routes, Route } from 'react-router-dom';
 import FullSite from '../pages/FullSite.jsx';
+import GuidedShowerPage from '../pages/GuidedShowerPage.jsx';
 import GiftPage from '../pages/GiftPage.jsx';
 import BuyPage from '../pages/BuyPage.jsx';
 import RitualPage from '../pages/RitualPage.jsx';
@@ -13,15 +14,22 @@ import TermsPage from '../pages/TermsPage.jsx';
 import PrivacyPage from '../pages/PrivacyPage.jsx';
 import AwardsPage from '../pages/AwardsPage.jsx';
 import OfferBar from '../components/OfferBar.jsx';
+import CheckoutNav from '../components/CheckoutNav.jsx';
+
+export function renderCheckoutHeader() {
+  return renderToString(<CheckoutNav />);
+}
 
 // Actual page components, rendered without effects, network requests or user state.
 // React mounts the same interactive site once the client bundle is available.
-export function renderPublicPage(pathname) {
+export function renderPublicPage(pathname, { guidedHome = false } = {}) {
+  const Homepage = guidedHome ? GuidedShowerPage : FullSite;
   return renderToString(
     <StaticRouter location={pathname}>
       <OfferBar />
       <Routes>
-        <Route path="/" element={<FullSite />} />
+        <Route path="/" element={<Homepage />} />
+        <Route path="/full" element={<FullSite />} />
         <Route path="/gift" element={<GiftPage />} />
         <Route path="/buy" element={<>
           <noscript><p>Enable JavaScript to use the secure checkout. You can still explore SOLUM kits and products.</p></noscript>

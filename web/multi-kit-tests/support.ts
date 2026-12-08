@@ -8,11 +8,12 @@ export async function setup(page: Page, counts = { ritual: 5, ground: 5 }) {
       if (url.pathname === '/src/lib/stripe.js') return route.fulfill({ contentType: 'application/javascript', body: 'export const stripePromise=Promise.resolve(null);' });
       if (url.pathname.includes('@stripe_stripe-js.js')) return route.fulfill({contentType:'application/javascript',body:`export const loadStripe=async()=>({retrievePaymentIntent:async()=>({paymentIntent:{id:'pi_mock123',status:'succeeded',currency:'gbp',amount:Number(sessionStorage.getItem('mockStripeAmount')),livemode:${production}}})});`});
       if (url.pathname.includes('@stripe_react-stripe-js.js')) return route.fulfill({ contentType: 'application/javascript', body: `import React from '/node_modules/.vite/deps/react.js';
-export const Elements=({children})=>children;
+const ElementsAmount=React.createContext(null);
+export const Elements=({children,options})=>React.createElement(ElementsAmount.Provider,{value:options?.amount},children);
 export const PaymentElement=()=>null;
 export const useElements=()=>({submit:async()=>({})});
 export const useStripe=()=>({confirmPayment:async()=>{if(window.__declinePayment) return {error:{message:'Try another card.'}};if(window.__confirmBlocked) await new Promise(resolve=>window.__finishConfirm=resolve); return {paymentIntent:{id:'pi_mock123',status:'succeeded',amount:window.__paymentAmount,currency:'gbp',livemode:${production}}};}});
-export const ExpressCheckoutElement=(props)=>{React.useEffect(()=>props.onReady({availablePaymentMethods:{applePay:true}}),[]);return React.createElement('button',{type:'button','data-testid':'mock-wallet',onClick:()=>{props.onClick({expressPaymentType:'apple_pay',resolve:()=>{}}); props.onConfirm({expressPaymentType:'apple_pay',paymentFailed:()=>{},billingDetails:{email:'buyer@example.test',name:'Test Buyer'},shippingAddress:{name:'Test Buyer',address:{line1:'10 Test Street',city:'London',postal_code:'SW1A 1AA'}}});}},'Mock wallet');};` });
+export const ExpressCheckoutElement=(props)=>{React.useEffect(()=>props.onReady({availablePaymentMethods:{applePay:true}}),[]);return React.createElement('button',{type:'button','data-testid':'mock-wallet','data-amount':React.useContext(ElementsAmount),onClick:()=>{props.onClick({expressPaymentType:'apple_pay',resolve:()=>{}}); props.onConfirm({expressPaymentType:'apple_pay',paymentFailed:()=>{},billingDetails:{email:'buyer@example.test',name:'Test Buyer'},shippingAddress:{name:'Test Buyer',address:{line1:'10 Test Street',city:'London',postal_code:'SW1A 1AA'}}});}},'Mock wallet');};` });
       return route.continue();
     }
     if (url.hostname === 'cloudflare-dns.com') return route.fulfill({ json: { Status: 0, Answer: [{ type: 15, data: 'mail.example.test' }] } });

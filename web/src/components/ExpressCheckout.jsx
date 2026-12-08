@@ -36,6 +36,7 @@ export default function ExpressCheckout({
   onBusyChange,
   kitName,
   source,
+  guidedAttribution,
   supabaseUrl,
   authHeaders,
   onError,
@@ -97,7 +98,7 @@ export default function ExpressCheckout({
         });
         data = localiseReservation(await response.json());
         if (!response.ok) {
-          if (['reservation_expired', 'sold_out'].includes(data.error)) clearReservationAttempt('express');
+          if (['reservation_expired', 'sold_out', 'shared_offer_ineligible'].includes(data.error)) clearReservationAttempt('express');
           capture(EXPRESS_CHECKOUT_EVENTS.error, { kit: kitId, source, stage: 'create_intent', message: errText(data.message ?? data.error) });
           notifyExpressPaymentFailed(event, data.message ?? data.error ?? 'Payment could not be started.');
           if (response.status === 409 && data.error === 'sold_out' && onSoldOut) { await onSoldOut(body); return; }
@@ -118,7 +119,7 @@ export default function ExpressCheckout({
       const analyticsItems = order.totalQuantity > 1 ? order.items : undefined;
       const value = order.amountPence / 100;
       identify(buyer.email, { first_name: buyer.firstName, kit: analyticsKit, source });
-      capture(EXPRESS_CHECKOUT_EVENTS.initiated, { kit: analyticsKit, source, price: value, items: order.items, total_quantity: order.totalQuantity, method: 'express', wallet: event.expressPaymentType });
+      capture(EXPRESS_CHECKOUT_EVENTS.initiated, { ...guidedAttribution, kit: analyticsKit, source, price: value, items: order.items, total_quantity: order.totalQuantity, method: 'express', wallet: event.expressPaymentType });
       fbInitiateCheckout(analyticsKit, value, { email: buyer.email }, analyticsItems);
       ttqIdentify(buyer.email);
       ttqInitiateCheckout(analyticsKit, kitName, value, analyticsItems);

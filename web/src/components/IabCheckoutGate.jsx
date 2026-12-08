@@ -1,6 +1,5 @@
 import { KitOrderLines } from './KitQuantityEditor.jsx';
 import { useEffect, useState } from 'react';
-import posthog from 'posthog-js';
 import {
   buildAndroidIntentUrl,
   buildBreakoutUrl,
@@ -9,7 +8,7 @@ import {
   formatIabCheckoutSummary,
   IAB_CHECKOUT_EVENTS,
 } from '../lib/inAppBrowser.js';
-import { capture, getMetaIds, getTikTokIds } from '../lib/analytics.js';
+import { capture, getMetaIds, getPostHogDistinctId, getTikTokIds } from '../lib/analytics.js';
 import { captureAwinAttribution } from '../lib/awinAttribution.js';
 import './InAppBrowserBanner.css';
 import './IabCheckoutGate.css';
@@ -42,7 +41,7 @@ export default function IabCheckoutGate({ kit, kitName, order, price, dispatch, 
 
   function onOpen() {
     capture(IAB_CHECKOUT_EVENTS.gateOpenClicked, { platform, app, kit, source });
-    const distinctId = posthog.__loaded ? posthog.get_distinct_id() : undefined;
+    const distinctId = getPostHogDistinctId();
     const breakoutUrl = buildBreakoutUrl(distinctId, undefined, {
       awin: captureAwinAttribution(),
       meta: getMetaIds(),

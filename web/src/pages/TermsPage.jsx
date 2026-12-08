@@ -1,7 +1,6 @@
-import { useEffect } from 'react';
 import Nav from '../components/Nav';
 import SolumFooter from '../components/SolumFooter';
-import { jumpTop } from '../lib/scroll.js';
+import useStorefrontScroll from '../hooks/useStorefrontScroll.js';
 
 const LAST_UPDATED = '30 April 2026';
 
@@ -178,9 +177,7 @@ const CSS = `
 `;
 
 export default function TermsPage() {
-  useEffect(() => {
-    jumpTop();
-  }, []);
+  useStorefrontScroll();
 
   return (
     <>

@@ -28,7 +28,14 @@ const CSS = `
 .unbox-watch-label{font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:.1em;color:var(--bone);text-transform:uppercase;text-shadow:0 1px 8px rgba(8,9,11,0.8);}
 .unbox-dur{position:absolute;bottom:12px;right:12px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--bone);font-weight:600;background:rgba(8,9,11,0.5);padding:4px 8px;}
 .unbox-caption{font-size:13px;color:var(--stone);font-weight:300;text-align:center;margin-top:16px;max-width:560px;margin-left:auto;margin-right:auto;line-height:1.6;}
-@media(max-width:768px){.unbox-grid{grid-template-columns:1fr;}.unbox-side{flex-direction:row;}.unbox-section{padding:60px 24px;}}
+.unbox-compact{padding:0;border:0;background:none;}
+.unbox-compact .unbox-grid{grid-template-columns:1fr;}
+.unbox-compact .unbox-eyebrow{display:none;}
+.unbox-compact .unbox-head{font-size:clamp(24px,4vw,36px);margin-bottom:14px;text-align:left;}
+.unbox-compact .unbox-main{aspect-ratio:16/9;}
+.unbox-compact .unbox-main video{object-fit:contain;}
+.unbox-compact .unbox-caption{margin:8px 0 0;text-align:left;}
+@media(max-width:768px){.unbox-grid{grid-template-columns:1fr;}.unbox-side{flex-direction:row;}.unbox-section:not(.unbox-compact){padding:60px 24px;}}
 `;
 
 const PLAY_ICON = (
@@ -37,7 +44,7 @@ const PLAY_ICON = (
   </svg>
 );
 
-export default function UnboxingFilm({ title = <>Head to toe.<br />Cared for.</>, caption } = {}) {
+export default function UnboxingFilm({ title = <>Head to toe.<br />Cared for.</>, caption, compact = false } = {}) {
   const [filmPlaying, setFilmPlaying] = useState(false);
   const filmRef = useRef(null);
   const progressFired = useRef(new Set());
@@ -58,14 +65,14 @@ export default function UnboxingFilm({ title = <>Head to toe.<br />Cared for.</>
   function playFilm() {
     const v = filmRef.current;
     if (!v) return;
-    v.play();
+    v.play().catch(() => setFilmPlaying(false));
     setFilmPlaying(true);
   }
 
   return (
     <>
       <style>{CSS}</style>
-      <section className="unbox-section" id="unboxing" data-track="unboxing">
+      <section className={`unbox-section${compact ? ' unbox-compact' : ''}`} id="unboxing" data-track="unboxing">
         <div className="unbox-inner">
           <div className="unbox-band reveal">
             <div className="unbox-eyebrow">The Unboxing</div>
@@ -78,7 +85,7 @@ export default function UnboxingFilm({ title = <>Head to toe.<br />Cared for.</>
                       ref={filmRef}
                       poster="/products/kit/still.webp"
                       controls={filmPlaying}
-                      preload="metadata"
+                      preload={compact ? 'none' : 'metadata'}
                       playsInline
                       onEnded={() => setFilmPlaying(false)}
                       onTimeUpdate={onTimeUpdate}
@@ -106,14 +113,14 @@ export default function UnboxingFilm({ title = <>Head to toe.<br />Cared for.</>
                   />
                 )}
               </div>
-              <div className="unbox-side">
+              {!compact && <div className="unbox-side">
                 <div className="unbox-side-shot">
                   <img src="/products/kit/use-1.webp" width={1200} height={1500} loading="lazy" alt="SOLUM kit products laid out showing the daily ritual essentials" />
                 </div>
                 <div className="unbox-side-shot">
                   <img src="/products/kit/outer-box-products.webp" width={1200} height={1500} loading="lazy" alt="SOLUM matte black outer box with blue accent line standing behind the kit products" />
                 </div>
-              </div>
+              </div>}
             </div>
             <p className="unbox-caption">{caption ?? <>Every kit ships as one system. When the refill subscription launches, the consumables that run out will be replenished separately. For now, choose the one-time kit that fits your ritual.</>}</p>
           </div>

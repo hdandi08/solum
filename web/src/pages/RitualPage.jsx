@@ -1,3 +1,4 @@
+import useStorefrontScroll from '../hooks/useStorefrontScroll.js';
 import Nav from '../components/Nav';
 import SolumFooter from '../components/SolumFooter';
 import RitualVideoSelector from '../components/ritual/RitualVideoSelector';
@@ -6,7 +7,7 @@ import RitualShopCTA from '../components/ritual/RitualShopCTA';
 const CSS = `
 .ritual-page{background:var(--black);min-height:100vh;padding-top:64px;}
 /* tighten the selector's first-section spacing under the nav */
-.ritual-page .rv-section{padding-top:52px;border-top:none;}
+.ritual-content .rv-section{padding-top:52px;border-top:none;}
 
 /* ── Two-tier system band ──────────────────────── */
 .rp-system{background:var(--char);border-top:1px solid var(--line);padding:56px 24px;}
@@ -26,13 +27,13 @@ const CSS = `
 }
 `;
 
-export default function RitualPage() {
+export function RitualContent({ headingRef, onShop } = {}) {
   return (
     <>
       <style>{CSS}</style>
-      <Nav />
-      <div className="ritual-page">
+      <div className="ritual-content">
         <RitualVideoSelector
+          headingRef={headingRef}
           headingAs="h1"
           eyebrow="The System"
           heading="The Ritual."
@@ -55,9 +56,19 @@ export default function RitualPage() {
           </div>
         </div>
 
-        <RitualShopCTA />
-        <SolumFooter />
+        <RitualShopCTA onShop={onShop} />
       </div>
+    </>
+  );
+}
+
+export default function RitualPage() {
+  useStorefrontScroll();
+  return (
+    <>
+      <Nav clientNavigation />
+      <main className="ritual-page"><RitualContent /></main>
+      <SolumFooter />
     </>
   );
 }

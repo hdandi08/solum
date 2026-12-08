@@ -34,3 +34,36 @@ body{background:var(--black);color:var(--bone);font-family:'Barlow Condensed',sa
 .solum-wordmark{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-decoration:none;}
 .solum-wordmark img{height:20px;width:auto;display:block;}
 .solum-wordmark-tagline{font-size:9px;letter-spacing:2.5px;text-transform:uppercase;color:var(--stone);font-style:italic;line-height:1;}
+
+/* The same checkout header is available in the initial HTML and interactive page. */
+.co-checkout-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  background: #08090B;
+  border-bottom: 1px solid rgba(240,236,226,0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 48px;
+  z-index: 200;
+}
+
+.co-checkout-nav-lock {
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(168,180,188,0.8);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+:root.iab-on .co-checkout-nav { top: var(--iab-h, 0px); }
+
+@media (max-width: 900px) {
+  .co-checkout-nav { padding: 0 16px; }
+  .co-checkout-nav-lock { display: none; }
+}

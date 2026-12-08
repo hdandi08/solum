@@ -1,58 +1,50 @@
-import { routeLoaders } from './lib/routeLoaders.js';
+import { initialRouteComponent, routeLoaders } from './lib/routeLoaders.js';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
-import { lazy, Suspense, useEffect } from 'react';
+import { Component, lazy, Suspense, useEffect, useLayoutEffect } from 'react';
+import { guidedLandingEnabled, legacyStorefrontHref } from './lib/guidedLanding.js';
 import { initQualifiedVisitTracker } from './lib/qualifiedVisitTracker';
 import { capture, getTikTokIds } from './lib/analytics';
 import { captureAwinAttribution } from './lib/awinAttribution';
 import { captureLandingAwc } from './lib/awinCookieBridge';
-import { ensureAwinMasterTag, mustReloadWithoutAwin, shouldLoadAwinMasterTag } from './lib/awinMasterTag';
+import { ensureAwinMasterTag, hasAwinMasterTag, mustReloadWithoutAwin, shouldLoadAwinMasterTag } from './lib/awinMasterTag';
 import MetaPromoProvider from './components/metaPromo/MetaPromoProvider.jsx';
 import OfferBar from './components/OfferBar.jsx';
 import RouteMetadata from './seo/RouteMetadata.jsx';
 import './styles/global.css';
 
-// Keep each landing route independent: checkout must not download the homepage.
-const loadHomePage = routeLoaders.home;
-const loadBuyPage = routeLoaders.buy;
-const FullSite = lazy(loadHomePage);
-// Begin route and Stripe downloads together, before React renders the route.
-if (window.location.pathname === '/buy') {
-  void loadBuyPage().catch(() => {});
-  void import('./lib/stripe.js').catch(() => {});
-} else if (['/', '/full'].includes(window.location.pathname)) {
-  void loadHomePage().catch(() => {});
+// The initial document's route has already downloaded before the app mounts.
+function lazyRoute(load) {
+  const LazyPage = lazy(load);
+  return function RoutePage() {
+    const Page = initialRouteComponent(load) ?? LazyPage;
+    return <Page />;
+  };
 }
-const CheckoutPage = lazy(routeLoaders.checkout);
-const SuccessPage = lazy(routeLoaders.success);
-const AccountPage = lazy(routeLoaders.account);
-const NotFoundPage = lazy(routeLoaders.notFound);
-const ConfirmPage = lazy(routeLoaders.confirm);
-const RitualPage = lazy(routeLoaders.ritual);
-const GuidePage = lazy(routeLoaders.guide);
-const GuideArticle = lazy(routeLoaders.guideArticle);
-const TermsPage = lazy(routeLoaders.terms);
-const ContactPage = lazy(routeLoaders.contact);
-const PrivacyPage = lazy(routeLoaders.privacy);
-const CreatorsApplyPage = lazy(routeLoaders.creators);
-const BuyPage = lazy(loadBuyPage);
-const GiftPage = lazy(routeLoaders.gift);
-const EmailPreviewPage = lazy(routeLoaders.emailPreview);
-const ProductPage = lazy(routeLoaders.product);
-const ProductsPage = lazy(routeLoaders.products);
-const AwardsPage = lazy(routeLoaders.awards);
+
+const FullSite = lazyRoute(routeLoaders.home);
+const GuidedShowerPage = lazyRoute(routeLoaders.guided);
+const WelcomePage = lazyRoute(routeLoaders.welcome);
+const CheckoutPage = lazyRoute(routeLoaders.checkout);
+const SuccessPage = lazyRoute(routeLoaders.success);
+const AccountPage = lazyRoute(routeLoaders.account);
+const NotFoundPage = lazyRoute(routeLoaders.notFound);
+const ConfirmPage = lazyRoute(routeLoaders.confirm);
+const RitualPage = lazyRoute(routeLoaders.ritual);
+const GuidePage = lazyRoute(routeLoaders.guide);
+const GuideArticle = lazyRoute(routeLoaders.guideArticle);
+const TermsPage = lazyRoute(routeLoaders.terms);
+const ContactPage = lazyRoute(routeLoaders.contact);
+const PrivacyPage = lazyRoute(routeLoaders.privacy);
+const CreatorsApplyPage = lazyRoute(routeLoaders.creators);
+const BuyPage = lazyRoute(routeLoaders.buy);
+const GiftPage = lazyRoute(routeLoaders.gift);
+const EmailPreviewPage = lazyRoute(routeLoaders.emailPreview);
+const ProductPage = lazyRoute(routeLoaders.product);
+const ProductsPage = lazyRoute(routeLoaders.products);
+const AwardsPage = lazyRoute(routeLoaders.awards);
 
 // Auth pages that handle their own session callbacks — do not redirect these.
 const AUTH_DESTINATIONS = ['/account'];
-
-// Shown while a lazy route chunk downloads. Direct ad landings on /buy used
-// to sit on a blank screen here (fallback was null) — now they see the brand.
-function RouteFallback() {
-  return (
-    <div style={{ minHeight: '100vh', background: '#08090b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <img src="/solum-wordmark-clean.svg" alt="SOLUM" style={{ height: 22, opacity: 0.65 }} />
-    </div>
-  );
-}
 
 // Old kit URLs (/kit/ground, /kit/ritual) still live in past ad destinations and
 // bio links; they hit the * catch-all and soft-404. Redirect them to /buy,
@@ -79,14 +71,12 @@ function AuthRedirectGuard() {
   return null
 }
 
-function AwinMasterTagGate() {
+function AwinMasterTagGate({ children }) {
   const { pathname } = useLocation()
+  const isolate = mustReloadWithoutAwin({ pathname, masterTagPresent: hasAwinMasterTag() })
 
-  useEffect(() => {
-    if (mustReloadWithoutAwin({
-      pathname,
-      masterTagPresent: Boolean(document.getElementById('solum-awin-mastertag')),
-    })) {
+  useLayoutEffect(() => {
+    if (isolate) {
       window.location.replace(window.location.href)
       return
     }
@@ -95,9 +85,31 @@ function AwinMasterTagGate() {
       pathname,
       webdriver: navigator.webdriver,
     })) ensureAwinMasterTag(document)
-  }, [pathname])
+  }, [isolate, pathname])
 
-  return null
+  return isolate ? null : children
+}
+
+// If the guided route cannot load, the existing site stays available.
+class GuidedLandingBoundary extends Component {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed ? <FullSite /> : this.props.children;
+  }
+}
+
+function HomeLanding() {
+  const { pathname, search, hash } = useLocation();
+  const location = { pathname, search, hash, hostname: window.location.hostname };
+  if (!guidedLandingEnabled(location)) return <FullSite />;
+  const legacy = legacyStorefrontHref(location);
+  if (legacy) return <Navigate to={legacy} replace />;
+  return <GuidedLandingBoundary><GuidedShowerPage /></GuidedLandingBoundary>;
 }
 
 export default function App() {
@@ -136,16 +148,17 @@ export default function App() {
   }, []);
   return (
     <BrowserRouter>
+      <AwinMasterTagGate>
       <MetaPromoProvider>
       <RouteMetadata />
-      <AwinMasterTagGate />
       <OfferBar />
       <AuthRedirectGuard />
-      <Suspense fallback={<RouteFallback />}>
+      <Suspense fallback={null}>
         <Routes>
-          <Route path="/" element={<FullSite />} />
+          <Route path="/" element={<HomeLanding />} />
           <Route path="/full" element={<FullSite />} />
           <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/welcome" element={<WelcomePage />} />
           <Route path="/buy" element={<BuyPage />} />
           <Route path="/gift" element={<GiftPage />} />
           <Route path="/awards" element={<AwardsPage />} />
@@ -167,6 +180,7 @@ export default function App() {
         </Routes>
       </Suspense>
       </MetaPromoProvider>
+      </AwinMasterTagGate>
     </BrowserRouter>
   );
 }

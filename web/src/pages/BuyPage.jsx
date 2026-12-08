@@ -1,16 +1,17 @@
+import { storefrontSectionHref } from '../lib/guidedLanding.js';
 import {useMetaPromo} from '../components/metaPromo/metaPromoContext.js';
 import {MetaPromoSummary,PromoAvailability} from '../components/metaPromo/MetaPromoProvider.jsx';
 import PromoCode from '../components/metaPromo/PromoCode.jsx';
 import {promoPaymentFields} from '../lib/metaPromo.js';
 import KitQuantityEditor, { KitOrderLines } from '../components/KitQuantityEditor.jsx';
-import { multiKitCheckoutEnabled, multiKitEnvironmentAllowed, normalizeKitItems, kitOrder, changeKitQuantity, paymentKitOrder, kitStockError, saveKitSelection, restoreKitSelection, kitSelectionParam, parseKitSelectionParam } from '../lib/kitOrder.js';
+import { multiKitCheckoutEnabled, multiKitEnvironmentAllowed, normalizeKitItems, kitOrder, kitDisplayPrice, changeKitQuantity, paymentKitOrder, kitStockError, saveKitSelection, restoreKitSelection, kitSelectionParam, parseKitSelectionParam } from '../lib/kitOrder.js';
 import { deliverySummary } from '../lib/deliverySummary.js';
 import { captureCampaignAttribution } from '../lib/campaignAttribution.js';
-import { resolveBuyKit } from '../lib/buyLanding.js';
+import { guidedCheckoutAttribution, resolveBuyKit } from '../lib/buyLanding.js';
 import { rememberPaymentResult, rememberPaymentOrder } from '../lib/purchaseConfirmation.js';
 import ReservationTimer, { useReservationDeadline } from '../components/ReservationTimer.jsx';
 import {restorePendingPromoAttempt, assertReservationEditable, localiseReservation, canConfirmReservation, withReservationAttempt, clearReservationAttempt, releaseReservation } from '../lib/reservation.js';
-import { useState, useEffect, useRef, Fragment } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, Fragment } from 'react';
 import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { stripePromise } from '../lib/stripe.js';
 import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
@@ -27,10 +28,11 @@ import { readCheckoutInventory, saveStockWaitlist } from '../lib/checkoutStock.j
 import { buildFirstBoxPaymentIntentBody } from '../lib/firstBoxPaymentIntent.js';
 import { expressElementsOptions } from '../lib/expressCheckout.js';
 import { nextStickyPriceVisibility, shouldShowIabGate } from '../lib/inAppBrowser.js';
-import SolumWordmark from '../components/SolumWordmark.jsx';
+import CheckoutNav from '../components/CheckoutNav.jsx';
 import FounderChat from '../components/FounderChat.jsx';
 import BuyIntroduction from '../components/BuyIntroduction.jsx';
 import BuyKitConfirmation from '../components/BuyKitConfirmation.jsx';
+import PriceComparison from '../components/PriceComparison.jsx';
 import ExpressCheckout from '../components/ExpressCheckout.jsx';
 import { CheckoutDispatch, ExpressCheckoutConsent, ExpressCheckoutIntro } from '../components/ExpressCheckoutInfo.jsx';
 import AlternativeKitOffer from '../components/AlternativeKitOffer.jsx';
@@ -460,23 +462,6 @@ function BuyMobileHeader({ kit, order, price, dispatch, arrival, onCta, hideUnti
   );
 }
 
-// ── Checkout nav (SOLUM wordmark, fixed top) ─────────────────────────────────
-
-function BuyCheckoutNav() {
-  return (
-    <nav className="co-checkout-nav">
-      <SolumWordmark />
-      <span className="co-checkout-nav-lock">
-        <svg width="11" height="13" viewBox="0 0 11 13" fill="none" aria-hidden="true">
-          <rect x="0.75" y="5.75" width="9.5" height="6.5" rx="0.75" stroke="currentColor" strokeWidth="1.5"/>
-          <path d="M3 5.5V3.5a2.5 2.5 0 015 0v2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-        </svg>
-        Secure Checkout
-      </span>
-    </nav>
-  );
-}
-
 // ── Desktop right panel ───────────────────────────────────────────────────────
 
 function BuyOrderSummary({ kit, order, price, dispatch, arrival }) {
@@ -725,18 +710,22 @@ function MittDemo() {
 export default function BuyPage() {
   const metaPromo = useMetaPromo();
   const promo = metaPromo.promo;
+  const offerPending = metaPromo.sharedOffer?.pending === true;
   const [params, setParams] = useSearchParams();
   const { state: entryState } = useLocation();
+  const navigate = useNavigate();
 
   const landingViewed = useRef(false);
   const source    = normalizeCheckoutSource(params.get('source'));
   const preselect = resolveBuyKit(params.get('kit'));
+  const [guidedAttribution] = useState(() => guidedCheckoutAttribution(entryState, preselect));
   const isFirstBatch = source === 'first_batch';
 
   // React Router's history writes an idx into history.state; 0 means /buy is
   // the first entry in this tab (ad click / direct landing) — a "Back to kits"
   // link would point at a page the visitor has never seen.
-  const isDirectLanding = typeof window === 'undefined' || (window.history.state?.idx ?? 0) === 0;
+  const fromStorefront = entryState?.checkoutEntry === 'site';
+  const isDirectLanding = !fromStorefront && (typeof window === 'undefined' || (window.history.state?.idx ?? 0) === 0);
 
   // Intro length is determined by explicit on-site navigation state, never
   // by a kit query parameter: ad links may also preselect a kit.
@@ -831,15 +820,17 @@ export default function BuyPage() {
   }, []); // eslint-disable-line
 
   // Always open the buy flow at the top, regardless of the scroll position it was clicked from.
-  useEffect(() => { jumpTop(); }, []);
+  useLayoutEffect(() => { jumpTop(); }, []);
 
   useEffect(() => {
     if (landingViewed.current) return;
     landingViewed.current = true;
     captureCampaignAttribution();
-    capture('buy_page_viewed', { source, preselect: preselect ?? 'none' });
-    fbViewContent(preselect ?? 'ritual', KIT_PRICES[preselect ?? 'ritual']);
-    ttqViewContent(preselect ?? 'ritual', 'SOLUM Kit', KIT_PRICES[preselect ?? 'ritual']);
+    capture('buy_page_viewed', { ...guidedAttribution, source, preselect: preselect ?? 'none' });
+    if (!guidedAttribution) {
+      fbViewContent(preselect ?? 'ritual', KIT_PRICES[preselect ?? 'ritual']);
+      ttqViewContent(preselect ?? 'ritual', 'SOLUM Kit', KIT_PRICES[preselect ?? 'ritual']);
+    }
   }, []); // eslint-disable-line
 
   useEffect(() => {
@@ -863,9 +854,16 @@ export default function BuyPage() {
   const heldExpressOrder = expressAttempt.current?.promo ? paymentKitOrder(expressAttempt.current,items) : null;
   const order = step === 'payment' && payInfo ? paymentKitOrder(payInfo, items) : heldExpressOrder ?? kitOrder(items, promo);
   const price = order.amountPence / 100;
+  const prices = order.promo
+    ? { originalPrice: `£${order.subtotalPence / 100}`, price: `£${price.toFixed(2)}` }
+    : { price: `£${price}` };
   const checkoutBusy = loading || expressBusy;
+  const claimedWelcomeEmail = metaPromo.welcome && promo?.valid ? promo.email : null;
+  useEffect(() => {
+    if (claimedWelcomeEmail) setForm(current => current.email ? current : { ...current, email: claimedWelcomeEmail });
+  }, [claimedWelcomeEmail]);
   useEffect(() => metaPromo.setCheckoutGuard({
-    suppressed: step !== 'details' || checkoutBusy || quantityEditorOpen || kitPickerOpen || iabGate,
+    suppressed: step !== 'details' || checkoutBusy || quantityEditorOpen || ((kitPickerOpen || iabGate) && !metaPromo.welcome),
     beforeApply: async () => {
       if (step !== 'details' || loading || expressBusy) throw Error('Finish your current checkout step before changing your offer.');
       assertReservationEditable('express', expressAttempt.current);
@@ -875,7 +873,7 @@ export default function BuyPage() {
       finally { setLoading(false); }
     },
     onApplied: email => setForm(current => ({...current,email})),
-  }), [metaPromo.setCheckoutGuard, step, checkoutBusy, quantityEditorOpen, kitPickerOpen, iabGate]); // eslint-disable-line react-hooks/exhaustive-deps
+  }), [metaPromo.setCheckoutGuard, metaPromo.welcome, step, checkoutBusy, quantityEditorOpen, kitPickerOpen, iabGate]); // eslint-disable-line react-hooks/exhaustive-deps
   const alternativeKit = KITS.find(kit => kit.id !== selectedKit && !kit.comingSoon && !kit.hidden && inventory?.[kit.id]?.available === true);
 
   useEffect(() => {
@@ -965,7 +963,7 @@ export default function BuyPage() {
 
   async function handleDetailsNext(e) {
     e.preventDefault();
-    if (checkoutBusy || quantityEditorOpen) return;
+    if (checkoutBusy || quantityEditorOpen || offerPending) return;
     setError('');
     try { assertReservationEditable('express',expressAttempt.current,true); promoPaymentFields(promo, form.email); } catch(cause) { setError(cause.message); return; }
     if (!form.first_name.trim()) { setError('First name is required.'); return; }
@@ -1040,6 +1038,11 @@ export default function BuyPage() {
       });
       const data = localiseReservation(await res.json());
       if (!res.ok) {
+        if (data.error === 'shared_offer_ineligible') {
+          clearReservationAttempt('buy');
+          setPendingRecovery(null);
+          setStep('details');
+        }
         if (['reservation_expired', 'sold_out'].includes(data.error)) { clearReservationAttempt('buy'); setPendingRecovery(null); }
         if (res.status === 409 && data.error === 'sold_out') {
           if (order.totalQuantity > 1) {
@@ -1061,7 +1064,7 @@ export default function BuyPage() {
       rememberPaymentOrder(data.client_secret, confirmedOrder.promo ? confirmedOrder : confirmedOrder.items);
       identify(form.email.trim().toLowerCase(), { first_name: form.first_name.trim(), kit: selectedKit, source });
       capture('checkout_delivery_submitted', { kit: order.totalQuantity > 1 ? null : selectedKit, items: confirmedOrder.items, total_quantity: confirmedOrder.totalQuantity, source });
-      capture('checkout_initiated', { kit: order.totalQuantity > 1 ? null : selectedKit, source, price: confirmedOrder.amountPence / 100, items: confirmedOrder.items, total_quantity: confirmedOrder.totalQuantity, method: 'standard' });
+      capture('checkout_initiated', { ...guidedAttribution, kit: order.totalQuantity > 1 ? null : selectedKit, source, price: confirmedOrder.amountPence / 100, items: confirmedOrder.items, total_quantity: confirmedOrder.totalQuantity, method: 'standard' });
       fbInitiateCheckout(order.totalQuantity > 1 ? null : selectedKit, confirmedOrder.amountPence / 100, { email: form.email.trim().toLowerCase(), phone: form.phone.trim() }, order.totalQuantity > 1 ? confirmedOrder.items : undefined);
       ttqIdentify(form.email.trim().toLowerCase());
       ttqInitiateCheckout(order.totalQuantity > 1 ? null : selectedKit, confirmedOrder.label, confirmedOrder.amountPence / 100, order.totalQuantity > 1 ? confirmedOrder.items : undefined);
@@ -1170,7 +1173,7 @@ export default function BuyPage() {
   }
 
   const headerProps = { kit: activeKit, order, price, dispatch, arrival, inventory };
-  const expressCheckoutElement = !MULTI_KIT_ENABLED && order.totalQuantity > 1
+  const expressCheckoutElement = offerPending ? null : !MULTI_KIT_ENABLED && order.totalQuantity > 1
     ? <p className="by-express-status" role="status">Your previous order is reserved. Continue below to release it and start with one kit.</p>
     : (
     <>
@@ -1196,6 +1199,7 @@ export default function BuyPage() {
           kitName={activeKit?.name ?? selectedKit}
           price={price}
           source={source}
+          guidedAttribution={guidedAttribution}
           supabaseUrl={SUPABASE_URL}
           authHeaders={authHeaders}
           onError={setError}
@@ -1217,7 +1221,7 @@ export default function BuyPage() {
     return (
       <>
         <style>{CSS}</style>
-        <BuyCheckoutNav />
+        <CheckoutNav />
         <InAppBrowserBanner />
         <div className="by-soldout-page">
           {/* Left — apology */}
@@ -1304,14 +1308,14 @@ export default function BuyPage() {
     return (
       <>
         <style>{CSS}</style>
-        <BuyCheckoutNav />
+        <CheckoutNav />
         <InAppBrowserBanner />
         <Elements stripe={stripePromise} options={{ clientSecret, appearance: stripeAppearance }}>
           <div className="co-page">
             <div className="co-left">
               <BuyMobileHeader {...headerProps} />
               {!isDirectLanding && (
-                <a className="co-back-btn" href="/#kits" style={{ marginTop: 0, marginBottom: 20 }}>
+                <a className="co-back-btn" href={storefrontSectionHref('#kits')} style={{ marginTop: 0, marginBottom: 20 }}>
                   ← Back to kits
                 </a>
               )}
@@ -1339,7 +1343,7 @@ export default function BuyPage() {
   return (
     <>
       <style>{CSS}</style>
-      <BuyCheckoutNav />
+      <CheckoutNav />
       <div className="co-page">
         <div className="co-left">
           <BuyMobileHeader
@@ -1349,7 +1353,11 @@ export default function BuyPage() {
             suppressed={step === 'details' && iabGate}
           />
           {!isDirectLanding && (
-            <a className="co-back-btn" href="/#kits" style={{ marginTop: 0, marginBottom: 20 }}>
+            <a className="co-back-btn" href={storefrontSectionHref('#kits')} style={{ marginTop: 0, marginBottom: 20 }} onClick={fromStorefront ? (event) => {
+              if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              navigate(-1);
+            } : undefined}>
               ← Back to kits
             </a>
           )}
@@ -1368,8 +1376,8 @@ export default function BuyPage() {
               {step === 'details' && !kitPickerOpen && !quantityEditorOpen && order.items.length === 1 && (
                 <BuyKitConfirmation
                   kit={KITS.find(kit => kit.id === order.items[0].kit_id)}
-                  price={price}
-                  promo={promo}
+                  order={order}
+                  prices={prices}
                   dispatch={iabGate || typeof window === 'undefined' || inventory?.[selectedKit]?.available === false ? null : dispatch}
                   onChange={async () => { if (checkoutBusy) return; setLoading(true); try { assertPromoOrderEditable(); await retireExpressAttempt(); setKitPickerOpen(true); capture('kit_picker_expanded', { kit: selectedKit, source }); } catch (cause) { setError(cause.message); } finally { setLoading(false); } }}
                   disabled={checkoutBusy}
@@ -1383,7 +1391,7 @@ export default function BuyPage() {
                   <section className="kit-grouped-card" data-testid="kits-confirm" aria-label="Selected kits">
                     <header><strong>Your kits</strong>{MULTI_KIT_ENABLED && <button type="button" className="kit-order-link" disabled={checkoutBusy} onClick={openQuantityEditor}>Edit</button>}</header>
                     <KitOrderLines order={order} controls={quickControls} />
-                    <div className="kit-order-total"><span>Total</span><strong>£{order?.promo ? Number(price).toFixed(2) : price}</strong></div>
+                    <div className="kit-order-total"><span>Total</span><strong><PriceComparison {...prices} /></strong></div>
                     <p className="co-price-sub">Free UK delivery</p>
                     {order.totalQuantity === 5 && <p className="kit-order-limit">Maximum 5 kits per order.</p>}
                   </section>
@@ -1436,7 +1444,7 @@ export default function BuyPage() {
                         <div className="by-kit-buyrow">
                           <div>
 
-                            <div className="by-kit-price">£{promo ? (KIT_PRICES[id] * .9).toFixed(2) : KIT_PRICES[id]}</div>
+                            <div className="by-kit-price"><PriceComparison {...kitDisplayPrice(kit, promo)} /></div>
                             <div className="by-kit-price-label">one-time</div>
                             {isFirstBatch && (
                               <div className="by-kit-nextprice">£{id === 'ritual' ? 95 : 75} after this batch</div>
@@ -1460,10 +1468,19 @@ export default function BuyPage() {
                   warm arrivals get it below the details form. */}
               {step === 'details' && kitPickerOpen && <details className="by-more"><summary>See how the ritual works</summary><MittDemo /></details>}
 
-              {step === 'details' && promo && <div className="meta-promo-inline" data-testid="meta-promo-applied">
-                <strong>{promo.valid ? '10% applied to your entire order' : 'Your personal offer needs checking'}</strong>
-                <PromoCode code={promo.code} compact />
-                <p>For {promo.email}</p>
+              {step === 'details' && metaPromo.welcomeAvailable && !promo && !pendingRecovery && !quantityEditorOpen && (
+                <div className="meta-promo-inline">
+                  <button type="button" disabled={checkoutBusy} onClick={() => metaPromo.reopen({kit:kitPickerOpen?undefined:selectedKit,email:form.email,useCode:true})}>Have a code?</button>
+                </div>
+              )}
+
+              {step === 'details' && metaPromo.sharedOffer && !promo && <div className="meta-promo-inline" role="status">
+                {offerPending ? 'Checking your offer…' : 'This offer is unavailable. You can continue at the regular price.'}
+              </div>}
+
+              {step === 'details' && promo && <div className={metaPromo.welcome ? 'meta-promo-inline ph-no-capture' : 'meta-promo-inline'} data-testid="meta-promo-applied">
+                <strong>{promo.valid ? (metaPromo.welcome ? `${promo.discount_percent}% first-order saving applied` : `${promo.discount_percent}% applied to your entire order`) : 'Your personal offer needs checking'}</strong>
+                {promo.shared ? <p>Offer code {promo.code}</p> : <><PromoCode code={promo.code} compact /><p>For {promo.email}</p></>}
                 <MetaPromoSummary order={order} />
                 {(promo.valid || heldExpressOrder) && <p className="meta-promo-confirmed-total">Order total <strong>£{price.toFixed(2)}</strong></p>}
                 <PromoAvailability />
@@ -1529,8 +1546,8 @@ export default function BuyPage() {
                   </div>
 
                   <div className="co-field">
-                    <label className="co-label">Email</label>
-                    <input className="co-input" type="email" value={form.email} onChange={onChange('email')} placeholder="james@example.com" autoComplete="email" data-testid="email" />
+                    <label className="co-label" htmlFor="buy-contact-email">Email</label>
+                    <input id="buy-contact-email" className="co-input" type="email" value={form.email} onChange={onChange('email')} placeholder="james@example.com" autoComplete="email" data-testid="email" />
                   </div>
 
                   <div className="co-field">
@@ -1540,7 +1557,7 @@ export default function BuyPage() {
 
                   {error && <div className="co-error" data-testid="form-error">{error}</div>}
 
-                  <button className="co-submit" type="submit" disabled={checkoutBusy} data-testid="continue-btn">
+                  <button className="co-submit" type="submit" disabled={checkoutBusy || offerPending} data-testid="continue-btn">
                     {loading ? 'Saving…' : 'Next: Delivery →'}
                   </button>
 

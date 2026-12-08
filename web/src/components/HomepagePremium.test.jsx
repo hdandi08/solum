@@ -230,7 +230,7 @@ describe('premium homepage direction', () => {
   it('places recognition before the kit choices and closes with FAQs', () => {
     const home = page('FullSite');
 
-    expect(home.indexOf('<Hero />')).toBeLessThan(home.indexOf('<PressSection />'));
+    expect(home.indexOf('<ShowerHero>')).toBeLessThan(home.indexOf('<PressSection />'));
     expect(home.indexOf('<ProblemSection />')).toBeLessThan(home.indexOf('<PressSection />'));
     expect(home.indexOf('<PressSection />')).toBeLessThan(home.indexOf('<KitComparison />'));
     expect(home.indexOf('<PressSection />')).toBeLessThan(home.indexOf('<FAQ />'));
@@ -317,7 +317,7 @@ describe('premium homepage direction', () => {
     const kits = component('KitComparison');
 
     expect(kits).toContain('kit-name-row');
-    expect(kits).toContain('<span className="kit-card-price">£{kit.firstBoxPrice}</span>');
+    expect(kits).toContain('<span className="kit-card-price"><PriceComparison {...prices} /></span>');
     expect(kits).toContain('kit-card-decision');
     expect(kits).toContain('Properly clean.');
     expect(kits).toContain('Properly clean. Skin properly fed.');

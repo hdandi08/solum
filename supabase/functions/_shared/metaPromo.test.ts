@@ -11,6 +11,7 @@ import {
   recordPromoVisit,
   signMetaPromoEntry,
   validatePromoPayment,
+  welcomePromoEnabled,
 } from "./metaPromo.ts";
 import { canonicalKitItems } from "./multiKitOrder.ts";
 const env: Record<string, string> = {
@@ -23,6 +24,26 @@ const env: Record<string, string> = {
 };
 const now = () => Date.parse("2026-11-20T00:00:00Z");
 const secret = env.META_PROMO_ENTRY_SECRET;
+
+Deno.test("production welcome requires live checkout and admits only its verified storefronts", async () => {
+  const production: Record<string, string> = {
+    ...env,
+    SUPABASE_URL: "https://gvfptmjluxpngfjendbi.supabase.co",
+    STRIPE_SECRET_KEY: "sk_live_fixture",
+    WELCOME_PROMO_ENABLED: "true",
+  };
+  const read = (key: string) => production[key];
+  assertEquals(welcomePromoEnabled(read), true);
+  assertEquals(welcomePromoEnabled((key) => key === "STRIPE_SECRET_KEY" ? "sk_test_fixture" : read(key)), false);
+  for (const origin of ["https://bysolum.co.uk", "https://www.bysolum.co.uk"]) {
+    const landing = { landing_url: `${origin}/?offer=WELCOME10`, attribution_checked: true };
+    const afterBlackFriday = () => Date.parse("2026-12-01T12:00:00Z");
+    assertEquals(await metaPromoAdmission(landing, secret, afterBlackFriday, true, read), { eligible: true, blocked: false });
+    assertEquals(await metaPromoAdmission({ ...landing, landing_url: `${origin}/?awc=affiliate` }, secret, afterBlackFriday, true, read), { eligible: false, blocked: true });
+  }
+  const preview = { landing_url: "https://dev.d3pa095gzazg3c.amplifyapp.com/?offer=WELCOME10", attribution_checked: true };
+  assertEquals(await metaPromoAdmission(preview, secret, now, true, read), { eligible: false, blocked: false });
+});
 Deno.test("promo requires exact DEV/test or production/live environment, dependencies and explicit flag", () => {
   assertEquals(metaPromoEnabled((k) => env[k]), true);
   const production:Record<string,string>={...env,SUPABASE_URL:'https://gvfptmjluxpngfjendbi.supabase.co',STRIPE_SECRET_KEY:'sk_live_fixture'};
@@ -285,7 +306,7 @@ Deno.test("direct visits retain the server's sticky affiliate exclusion despite 
         visitor_token: blockedLedger.visitor_token,
         landing_url,
         attribution_checked: true,
-      }, (key) => env[key]),
+      }, (key) => env[key], now),
       blockedLedger,
     );
     assertEquals(forwarded.p_eligible, true);

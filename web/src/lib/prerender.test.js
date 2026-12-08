@@ -16,6 +16,32 @@ describe('public HTML generation', () => {
     expect(() => assembleDocument('<html></html>', { head: '' })).toThrow('SEO template markers');
     expect(() => assembleDocument(template.replace('<div id="root"></div>', ''), { head: '' })).toThrow('empty app root');
   });
+  it('can suppress prerendered homepage content when a host serves it on checkout', () => {
+    const checkoutHeader = '<nav class="co-checkout-nav">Secure Checkout</nav>';
+    const html = assembleDocument(template, { head: '<title>SOLUM</title>', body: '<h1>The shower guide</h1>', pathname: '/', checkoutHeader });
+    expect(html).toContain(checkoutHeader);
+    expect(html).not.toContain('Opening checkout');
+    const guard = html.match(/<script id="solum-prerender-route">(.*?)<\/script>/s)[1];
+    for (const [pathname, hidden] of [['/', false], ['/buy', true], ['/buy/', true], ['/account', true]]) {
+      const dataset = {};
+      new Function('location', 'document', guard)({ pathname }, { documentElement: { dataset } });
+      expect(Object.hasOwn(dataset, 'hidePrerender')).toBe(hidden);
+      expect(Object.hasOwn(dataset, 'openingCheckout')).toBe(pathname.startsWith('/buy'));
+    }
+  });
+  it('only shows the dev guide snapshot on its matching host and entry', () => {
+    const html = assembleDocument(template, { head: '<title>SOLUM</title>', body: '<h1>The shower guide</h1>', pathname: '/', guidedHome: true, productionGuide: false });
+    const guard = html.match(/<script id="solum-prerender-route">(.*?)<\/script>/s)[1];
+    for (const [hostname, hash, hidden] of [
+      ['dev.d3pa095gzazg3c.amplifyapp.com', '', false],
+      ['dev.d3pa095gzazg3c.amplifyapp.com', '#kits', true],
+      ['bysolum.co.uk', '', true],
+    ]) {
+      const dataset = {};
+      new Function('location', 'document', guard)({ pathname: '/', hostname, hash }, { documentElement: { dataset } });
+      expect(Object.hasOwn(dataset, 'hidePrerender')).toBe(hidden);
+    }
+  });
   it('includes route and shared CSS without downloading unrelated route CSS', () => {
     const manifest = {
       'src/main.jsx': { isEntry: true, css: ['main.css'] },
@@ -28,6 +54,9 @@ describe('public HTML generation', () => {
   });
   it('uses the real component for detail routes and rejects unknown public routes', () => {
     expect(pageSource('/products')).toBe('src/pages/ProductsPage.jsx');
+    expect(pageSource('/', { guidedHome: true })).toBe('src/pages/GuidedShowerPage.jsx');
+    expect(pageSource('/')).toBe('src/pages/FullSite.jsx');
+    expect(pageSource('/full', { guidedHome: true })).toBe('src/pages/FullSite.jsx');
     expect(pageSource('/product/08-cleansing-cloth')).toBe('src/pages/ProductPage.jsx');
     expect(pageSource('/guide/mens-shower-routine')).toBe('src/pages/GuideArticle.jsx');
     expect(() => pageSource('/account')).toThrow('No public renderer');
