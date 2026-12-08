@@ -6,6 +6,9 @@ import PriceComparison from '../components/PriceComparison.jsx';
 import WelcomeOffer from '../components/metaPromo/WelcomeOffer.jsx';
 import { useMetaPromo } from '../components/metaPromo/metaPromoContext.js';
 import ProductPhotoSwitcher from '../components/ProductPhotoSwitcher.jsx';
+import ProductLineup from '../components/ProductLineup.jsx';
+import ProductCards from '../components/ProductCards.jsx';
+import {productPhotography,productLeadPhoto} from '../data/productPhotography.js';
 import { ARGAN_QUOTE, BARRIER_ALTERNATIVES, BENEFITS, INTENT_LABELS, INTENT_QUESTION, KIT_SUMMARIES, RITUAL_OUTCOME_PORTRAIT, SURVEY } from '../data/guidedShower.js';
 import { KITS } from '../data/kits.js';
 import { PRESS } from '../data/press.js';
@@ -168,15 +171,18 @@ function ProductDetails({ numbers }) {
     <ul className="guided-product-links">
       {numbers.map((number) => {
         const product = productByNumber[number];
+        const photo=productLeadPhoto(product),photography=productPhotography(product);
         return (
           <li key={number}>
             <details>
-              <summary>{number} · {product.name}</summary>
+              <summary><img className="guided-product-summary-photo" src={photo.src} alt="" width="72" height="90" loading="lazy"/><span>{number} · {product.name}</span></summary>
               <div className="guided-product-detail">
-                <img src={product.media.stillMobile} alt={product.fullName} width="600" height="600" loading="lazy" />
+                <Link to={`/product/${product.slug}`} aria-label={`See ${product.name} photographs`}><img src={photo.src} alt={photo.alt} width="600" height="750" loading="lazy" /></Link>
                 <div>
                   <p>{product.tag}</p>
-                  <ul>{product.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}</ul>
+                  <p>{photography.summary}</p>
+                  <p>{photography.usage}</p>
+                  <Link className="guided-text" to={`/product/${product.slug}`}>Full product details ↗</Link>
                 </div>
               </div>
             </details>
@@ -193,6 +199,7 @@ function KitDetails({ kit, gift, headingRef, actionsRef, buyHref, onShop, onOpen
   const isRitual = kit.id === 'ritual';
   const images = [
     { label: 'Inside the box', src: kit.image, srcSet: `${kit.image.replace('.webp', '@600.webp')} 600w, ${kit.image} 1600w`, alt: `Open SOLUM ${kit.name} kit with all products and tools`, width: 1600, height: 2000 },
+    { label:'The products',src:kit.id==='ritual'?'/products/kit/group.webp':'/products/kit/ground-group.webp',alt:`The products and tools included in the SOLUM ${kit.name} kit`,width:1600,height:1067 },
     { label: 'The outside', src: '/products/kit/outer-box.webp', srcSet: '/products/kit/outer-box@600.webp 600w, /products/kit/outer-box.webp 1600w', alt: 'Closed black SOLUM box with blue edging', width: 1600, height: 1067 },
   ];
   return (
@@ -447,6 +454,7 @@ export default function GuidedShowerPage() {
                 <p className="guided-why-intro">A daily shower and weekly reset, designed for men.</p>
                 <ShowerBenefits />
               </section>
+              <ProductLineup/>
             </>
           )}
           {screen === 'why' && (
@@ -480,7 +488,9 @@ export default function GuidedShowerPage() {
           {screen === 'products' && (
             <>
               <h1 ref={headingRef} tabIndex={-1}>The products and tools</h1>
-              <ProductDetails numbers={ritual.productNums} />
+              <p>See the actual products and tools. Every number has a clear place in your daily shower or weekly reset.</p>
+              <ProductCards products={ritual.productNums.map(num=>productByNumber[num])}/>
+              <Link className="product-library-link" to="/products">Explore the full product library ↗</Link>
               <div className="guided-actions">
                 <button className="guided-primary" type="button" onClick={() => go('kits')}>Compare kits</button>
               </div>
@@ -608,6 +618,7 @@ export default function GuidedShowerPage() {
           <Link className="guided-text" to={href('/terms', { hash: '#s6' })}>Delivery &amp; returns</Link>
           <Link className="guided-text" to={href('/privacy')}>Privacy</Link>
           <Link className="guided-text" to={href('/guide')}>Shower guides</Link>
+          <Link className="guided-text" to="/products">All products</Link>
           <Link className="guided-text" to={fullHref} onClick={() => trackExit('full')}>Full site</Link>
         </footer>
         {showScrollActions && <div className="guided-scroll-actions" role="group" aria-label="Quick kit actions">

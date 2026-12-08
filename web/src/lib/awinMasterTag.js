@@ -1,4 +1,4 @@
-const PUBLIC_EXACT = new Set(['/', '/full', '/guide', '/ritual', '/success'])
+const PUBLIC_EXACT = new Set(['/', '/full', '/products', '/guide', '/ritual', '/success'])
 const PUBLIC_PREFIXES = ['/guide/', '/product/']
 const MASTER_TAG_ID = 'solum-awin-mastertag'
 

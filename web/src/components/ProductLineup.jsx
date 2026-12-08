@@ -1,6 +1,7 @@
 import {PRODUCTS} from '../data/products.js';
 import {PRODUCT_PREVIEW_NUMBERS} from '../data/productPhotography.js';
 import ProductCards from './ProductCards.jsx';
+import {Link} from 'react-router-dom';
 const CSS=`
 .products-section{background:var(--black);padding:68px 0;border-top:1px solid var(--line);}
 .products-header{max-width:1304px;margin:0 auto 28px;padding:0 48px;display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
@@ -14,6 +15,6 @@ export default function ProductLineup(){
  return <><style>{CSS}</style><section className="products-section" id="products" aria-labelledby="product-preview-title">
   <header className="products-header"><div><p className="p-sec-tag">The products behind the ritual</p><h2 className="p-sec-title" id="product-preview-title">A closer look.</h2></div><p className="p-sec-sub">See the bottles, textures and tools. Know what each one brings to your routine.</p></header>
   <ProductCards products={products}/>
-  <div className="product-preview-footer"><p>Daily essentials. A weekly reset. A clear guide for both.</p><a className="product-library-link" href="/products">Explore all 9 products <span aria-hidden="true">↗</span></a></div>
+  <div className="product-preview-footer"><p>Daily essentials. A weekly reset. A clear guide for both.</p><Link className="product-library-link" to="/products">Explore all 9 products <span aria-hidden="true">↗</span></Link></div>
  </section></>;
 }

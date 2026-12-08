@@ -38,6 +38,29 @@ test('home preview stays compact and links to the complete library',async({page}
  await page.getByRole('link',{name:'Explore all 9 products'}).click();await expect(page).toHaveURL(/\/products\/?$/);
  await expect(page.locator('.product-card')).toHaveCount(9);
 });
+test('guided product screen and kit details show actual tools and direct gallery links',async({page})=>{
+ await page.goto('/');
+ await expect(page.locator('.guided-page')).toBeVisible();
+ const menu=page.getByRole('button',{name:'Open menu',exact:true});if(await menu.isVisible())await menu.click();
+ await page.getByRole('button',{name:'Products',exact:true}).filter({visible:true}).click();
+ await expect(page.getByRole('heading',{name:'The products and tools',exact:true})).toBeVisible();
+ await expect(page.locator('.guided-screen-products .product-card')).toHaveCount(9);
+ await page.locator('.guided-screen-products .product-card[href="/product/04-scalp-massager"]').click();
+ await expect(page.getByRole('heading',{name:'Scalp Massager',exact:true})).toBeVisible();
+ await page.goBack();await expect(page.locator('.guided-screen-products .product-card')).toHaveCount(9);
+ await page.getByRole('button',{name:'Compare kits',exact:true}).first().click();
+ await page.getByRole('button',{name:'View RITUAL kit',exact:true}).click();
+ await page.locator('summary').filter({hasText:'02 · Italy Towel Mitt'}).click();
+ await expect(page.locator('.guided-product-detail').filter({hasText:'A textured mitt'}).getByRole('img')).toHaveAttribute('src','/products/02/detail.webp');
+ await expect(page.getByRole('link',{name:/^Full product details/}).filter({visible:true})).toHaveAttribute('href','/product/02-italy-towel-mitt');
+});
+test('opening the product library preserves the guided document when the public tracking tag exists',async({page})=>{
+ await page.goto('/');await expect(page.locator('.guided-page')).toBeVisible();
+ await page.evaluate(()=>{const script=document.createElement('script');script.id='solum-awin-mastertag';document.body.append(script);window.__galleryNavigationMarker='retained';});
+ await page.getByRole('link',{name:'Explore all 9 products'}).click();
+ await expect(page.getByRole('heading',{name:'Meet the products. Know every step.'})).toBeVisible();
+ expect(await page.evaluate(()=>window.__galleryNavigationMarker)).toBe('retained');
+});
 test('product names, original images and links remain available without JavaScript',async({browser})=>{
  const context=await browser.newContext({javaScriptEnabled:false});const page=await context.newPage();
  try{

@@ -6,6 +6,14 @@ import GuidedShowerPage from './GuidedShowerPage.jsx';
 import FullSite from './FullSite.jsx';
 import { MetaPromoContext } from '../components/metaPromo/metaPromoContext.js';
 
+it('makes four original product previews and the full library crawlable on the guided landing',()=>{
+ const html=renderToStaticMarkup(<MemoryRouter><GuidedShowerPage/></MemoryRouter>);
+ expect(html.match(/class="product-card"/g)).toHaveLength(4);
+ expect(html).toContain('href="/products"');
+ expect(html).toContain('src="/products/03/use-2.webp"');
+ expect(html).toContain('href="/product/04-scalp-massager"');
+});
+
 vi.mock('../lib/analytics.js', () => ({ capture: () => {} }));
 await vi.hoisted(async () => { globalThis.React = (await import('react')).default; });
 
