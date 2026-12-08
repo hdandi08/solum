@@ -116,5 +116,16 @@ it('only advertises a welcome offer the shopper can claim at checkout', () => {
   </MemoryRouter>);
 
   expect(render(false)).not.toContain('Your SOLUM welcome.');
-  expect(render(true)).toContain('Unlock 10% off your first order before checkout.');
+  expect(render(true)).toContain('Get 10% off your order before checkout.');
+});
+
+
+it('keeps the GROUND starting price on Explore kits in recommendations', () => {
+  const entry = { pathname: '/', state: { showerGuide: { screen: 'benefits' } } };
+  const render = (promo) => renderToStaticMarkup(<MemoryRouter initialEntries={[entry]}>
+    <MetaPromoContext.Provider value={{ promo }}><GuidedShowerPage /></MetaPromoContext.Provider>
+  </MemoryRouter>).match(/<button class="guided-secondary"[^>]*>Explore kits(.*?)<\/button>/s)?.[1];
+  expect(render(null)).toContain('from £65');
+  expect(render({ code: 'WELCOME10', discount_percent: 10, valid: true })).toMatch(/from .*£58\.50/);
+  expect(render({ code: 'WELCOME20', discount_percent: 20, valid: true })).toMatch(/from .*£52\.00/);
 });

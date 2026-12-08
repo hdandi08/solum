@@ -1479,7 +1479,7 @@ export default function BuyPage() {
               </div>}
 
               {step === 'details' && promo && <div className={metaPromo.welcome ? 'meta-promo-inline ph-no-capture' : 'meta-promo-inline'} data-testid="meta-promo-applied">
-                <strong>{promo.valid ? (metaPromo.welcome ? `${promo.discount_percent}% first-order saving applied` : `${promo.discount_percent}% applied to your entire order`) : 'Your personal offer needs checking'}</strong>
+                <strong>{promo.valid ? (metaPromo.welcome ? `${promo.discount_percent}% saving applied` : `${promo.discount_percent}% applied to your entire order`) : 'Your personal offer needs checking'}</strong>
                 {promo.shared ? <p>Offer code {promo.code}</p> : <><PromoCode code={promo.code} compact /><p>For {promo.email}</p></>}
                 <MetaPromoSummary order={order} />
                 {(promo.valid || heldExpressOrder) && <p className="meta-promo-confirmed-total">Order total <strong>£{price.toFixed(2)}</strong></p>}

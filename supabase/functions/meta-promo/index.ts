@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
     const raw = await req.text();
     if (raw.length > 12000) return json({ error: "Invalid request" }, 400);
     const body = JSON.parse(raw);
-    if (!body || !["visit", "claim"].includes(body.action)) {
+    if (!body || !["visit", "claim", "capture"].includes(body.action)) {
       return json({ error: "Invalid action" }, 400);
     }
     if (
@@ -49,6 +49,9 @@ Deno.serve(async (req) => {
         body.visitor_token,
       )
     ) return json({ error: "Invalid visitor" }, 400);
+    if (body.action === "capture" && !welcome) {
+      return json({ error: "Offer is unavailable.", code: "promo_unavailable" }, 409);
+    }
     // Hash the network address with a private key: no raw IPs are persisted.
     const ip = req.headers.get("cf-connecting-ip") ??
       req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
@@ -63,7 +66,7 @@ Deno.serve(async (req) => {
     ).join("");
     const limit = await db.rpc("rate_limit_meta_promo", {
       p_bucket: bucket,
-      p_action: body.action,
+      p_action: body.action === "capture" ? "claim" : body.action,
     });
     if (limit.error || limit.data !== true) {
       return json({ error: "Please try again later." }, 429);
@@ -94,6 +97,23 @@ Deno.serve(async (req) => {
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
       typeof body.marketing_consent !== "boolean"
     ) return json({ error: "Enter a valid email and consent choice." }, 400);
+    if (body.action === "capture") {
+      const code = typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
+      if (!/^[A-Z0-9][A-Z0-9-]{2,31}$/.test(code) || /^(BF-|WELCOME-|REDEMPTION-)/.test(code)) {
+        return json({ error: "Offer is unavailable.", code: "promo_unavailable" }, 409);
+      }
+      const { data: lead, error: captureError } = await db.rpc("capture_shared_offer_lead", {
+        p_visitor_token: visit.visitor_token,
+        p_email: email,
+        p_marketing_consent: body.marketing_consent,
+        p_kit: typeof body.kit === "string" ? body.kit : null,
+        p_code: code,
+      });
+      if (captureError || !lead?.id) {
+        return json({ error: "Offer details could not be saved.", code: "capture_unavailable" }, 409);
+      }
+      return json({ success: true, lead_event_id: lead.id });
+    }
     if (welcome) {
       const code = typeof body.code === "string"
         ? body.code.trim().toUpperCase()

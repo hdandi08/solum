@@ -42,13 +42,13 @@ export default function GuidedWelcomeStep({ kit, headingRef, checkoutHref, onChe
 
   return (
     <section className="guided-welcome-step ph-no-capture" aria-labelledby="guided-welcome-title">
-      <h1 ref={headingRef} id="guided-welcome-title" tabIndex={-1}>Unlock 10% off your first order</h1>
+      <h1 ref={headingRef} id="guided-welcome-title" tabIndex={-1}>Enjoy 10% off your order</h1>
       <p className="guided-welcome-price"><span>{kit.name}</span> <strong>£{(kit.firstBoxPrice * 0.9).toFixed(2)}</strong> with the offer <span>· Regular price £{kit.firstBoxPrice}</span></p>
       <form className="guided-welcome-form" onSubmit={claim}>
         <label htmlFor="guided-welcome-email">Email address</label>
         <input id="guided-welcome-email" required type="email" autoComplete="email" value={email}
           aria-describedby="guided-welcome-hint" onChange={(event) => setEmail(event.target.value)} disabled={busy} />
-        <p id="guided-welcome-hint">Use the email you’ll pay with, including for express checkout.</p>
+        <p id="guided-welcome-hint">Your code is shown immediately. No need to wait for an email.</p>
         {recoveryNotice ? (
           <>
             <p role="status">{recoveryNotice}</p>

@@ -409,7 +409,7 @@ export default function GuidedShowerPage() {
     return (
       <>
         {buyLink(ritual, 'guided-primary')}
-        <button className="guided-secondary" type="button" onClick={() => go('kits')}>Explore kits</button>
+        <button className="guided-secondary" type="button" onClick={() => go('kits')}>Explore kits · from <PriceComparison {...kitDisplayPrice(ground, promo)} /></button>
       </>
     );
   }

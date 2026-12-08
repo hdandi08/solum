@@ -181,12 +181,19 @@ Deno.test("quantity one items retain legacy payment route and authoritative kit 
   assertEquals(calls.some((p) => p.includes("multi")), false);
 });
 Deno.test('personal promo one-kit uses durable net-priced attempt; mixed returns original subtotal and saving',async()=>{
+ const savedNow=Date.now;
+ const keys=['META_PROMO_ENABLED','META_PROMO_ENTRY_SECRET','WELCOME_PROMO_ENABLED'];
+ const saved=keys.map(key=>Deno.env.get(key));
+ try {
+ // This fixture exercises the historical BF payment before its fixed deadline.
+ Date.now=()=>Date.parse('2026-11-30T12:00:00Z');
+ Deno.env.delete('WELCOME_PROMO_ENABLED');
  Deno.env.set('META_PROMO_ENABLED','true');Deno.env.set('META_PROMO_ENTRY_SECRET','fixture-entry-secret');
  for(const input of [[{kit_id:'ground',quantity:1}],[{kit_id:'ground',quantity:1},{kit_id:'ritual',quantity:2}]]) {
   const netLines=input.map(i=>({...i,unit_amount_pence:i.kit_id==='ground'?5850:7650,line_amount_pence:(i.kit_id==='ground'?5850:7650)*i.quantity}));
   const subtotal=input.reduce((sum,i)=>sum+(i.kit_id==='ground'?6500:8500)*i.quantity,0);
   const net=subtotal*9/10;
-  const promoAttempt={...attempt,items:netLines,total_quantity:input.reduce((sum,i)=>sum+i.quantity,0),amount_pence:net,subtotal_pence:subtotal,discount_pence:subtotal/10,promo_claim_id:'claim_fixture',promo_code:'BF-fixture',promo_email:'fixture@example.test'};
+  const promoAttempt={...attempt,created_at:new Date(Date.now()).toISOString(),items:netLines,total_quantity:input.reduce((sum,i)=>sum+i.quantity,0),amount_pence:net,subtotal_pence:subtotal,discount_pence:subtotal/10,promo_claim_id:'claim_fixture',promo_code:'BF-fixture',promo_email:'fixture@example.test'};
   transport=async(input,init)=>{
    const r=new Request(input,init),u=new URL(r.url);
    if(u.pathname.endsWith('/rpc/record_meta_promo_visit'))return Response.json({eligible:true,blocked:false,visitor_token:'11111111-1111-4111-8111-111111111111'});
@@ -203,6 +210,7 @@ Deno.test('personal promo one-kit uses durable net-priced attempt; mixed returns
   const res=await submit({...request,items:input,promo_code:'BF-fixture',promo_visitor_token:'11111111-1111-4111-8111-111111111111',attribution_checked:true});
   assertEquals(res.status,200);const body=await res.json();assertEquals(body.checkout_flow,'multi_kit_v1');assertEquals(body.amount_pence,net);assertEquals(body.order_items,netLines);assertEquals(body.promo,{code:'BF-fixture',discount_percent:10,subtotal_pence:subtotal,discount_pence:subtotal/10});
  }
+ } finally {Date.now=savedNow;keys.forEach((key,i)=>saved[i]===undefined?Deno.env.delete(key):Deno.env.set(key,saved[i]!));}
 });
 Deno.test('blocked or disabled promo fails explicitly before any Stripe customer/payment side effect',async()=>{
  let stripeTouched=false;

@@ -53,12 +53,9 @@ begin
  insert into public.customers(email) values(returning_buyer) returning id into returning_customer;
  insert into public.orders(customer_id,kit_id,order_type,amount_pence,status,stripe_payment_id)
  values(returning_customer,'ground','first_box',6500,'paid','pi_shared_fixture_'||suffix);
- begin
-  perform public.prepare_meta_promo_attempt('multi-shared-paid-'||suffix,items,'cus_shared_fixture','WELCOME10',visitor,returning_buyer);
-  raise exception 'returning buyer got a shared offer';
- exception when raise_exception then
-  if sqlerrm<>'shared_offer_ineligible' then raise; end if;
- end;
+ attempt:=public.prepare_meta_promo_attempt('multi-shared-paid-'||suffix,items,'cus_shared_fixture','WELCOME10',visitor,returning_buyer);
+ if attempt->>'amount_pence' is distinct from '7650' or attempt->>'promo_code' is distinct from 'WELCOME10'
+ then raise exception 'returning buyer did not receive the active shared offer'; end if;
 
  for offer in select * from (values
    ('WELCOME15',15,5525,7225,19975,3525),

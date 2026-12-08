@@ -99,6 +99,7 @@ Deno.test("invalid consent, unknown action and affiliate claim cannot acquire gr
   );
   assertEquals(claim, false);
   assertEquals((await submit({ action: "unknown" })).status, 400);
+  assertEquals((await submit({ action: "capture" })).status, 409);
 });
 
 Deno.test("repeat welcome signup emails the existing code without exposing it to a new browser", async () => {
@@ -153,4 +154,55 @@ Deno.test("repeat welcome signup emails the existing code without exposing it to
   } finally {
     for (const key of ["WELCOME_PROMO_ENABLED", "WELCOME_PROMO_EMAIL_ENABLED", "RESEND_API_KEY"]) Deno.env.delete(key);
   }
+});
+
+Deno.test("public offer capture saves normalized email without private claim or outbound email", async () => {
+  const visitor = "11111111-1111-4111-8111-111111111111";
+  Deno.env.set("WELCOME_PROMO_ENABLED", "true");
+  Deno.env.set("WELCOME_PROMO_EMAIL_ENABLED", "true");
+  let captures = 0;
+  transport = async (input, init) => {
+    const req = new Request(input, init), url = new URL(req.url);
+    const body = await req.json();
+    if (url.pathname.endsWith("/rpc/rate_limit_meta_promo")) {
+      assertEquals(body.p_action, "claim"); return Response.json(true);
+    }
+    if (url.pathname.endsWith("/rpc/record_welcome_promo_visit")) return Response.json({ visitor_token: visitor, eligible: true, blocked: false });
+    if (url.pathname.endsWith("/rpc/capture_shared_offer_lead")) {
+      captures++;
+      assertEquals(body, { p_visitor_token: visitor, p_email: "fixture@example.test", p_marketing_consent: false, p_kit: "ritual", p_code: "WELCOME10" });
+      return Response.json({ id: "stable-lead-id" });
+    }
+    throw Error("Capture must not claim private codes or contact email providers");
+  };
+  try {
+    const response = await submit({ action: "capture", visitor_token: visitor, email: " Fixture@Example.test ", marketing_consent: false, kit: "ritual", code: "WELCOME10", attribution_checked: true, landing_url: "https://dev.bysolum.co.uk/" });
+    assertEquals(response.status, 200);
+    assertEquals(await response.json(), { success: true, lead_event_id: "stable-lead-id" });
+    assertEquals(captures, 1);
+  } finally { Deno.env.delete("WELCOME_PROMO_ENABLED"); Deno.env.delete("WELCOME_PROMO_EMAIL_ENABLED"); }
+});
+
+Deno.test("public capture rejects blocked attribution and failed saves without leaking private codes", async () => {
+  Deno.env.set("WELCOME_PROMO_ENABLED", "true");
+  const visitor = "11111111-1111-4111-8111-111111111111";
+  const request = { action: "capture", visitor_token: visitor, email: "fixture@example.test", marketing_consent: false, code: "WELCOME10", attribution_checked: true, landing_url: "https://dev.bysolum.co.uk/" };
+  let blocked = true, captures = 0;
+  transport = async (input) => {
+    const url = new URL(String(input instanceof Request ? input.url : input));
+    if (url.pathname.endsWith("/rpc/rate_limit_meta_promo")) return Response.json(true);
+    if (url.pathname.endsWith("/rpc/record_welcome_promo_visit")) return Response.json({ visitor_token: visitor, eligible: !blocked, blocked });
+    if (url.pathname.endsWith("/rpc/capture_shared_offer_lead")) { captures++; return Response.json({ message: "fixture save failed" }, { status: 500 }); }
+    throw Error("Unexpected external operation");
+  };
+  try {
+    assertEquals((await submit(request)).status, 409); assertEquals(captures, 0);
+    blocked = false;
+    assertEquals((await submit({ ...request, attribution_checked: false })).status, 409); assertEquals(captures, 0);
+    assertEquals((await submit({ ...request, email: "invalid" })).status, 400); assertEquals(captures, 0);
+    const failed = await submit(request);
+    assertEquals(failed.status, 409);
+    assertEquals(await failed.json(), { error: "Offer details could not be saved.", code: "capture_unavailable" });
+    assertEquals(captures, 1);
+  } finally { Deno.env.delete("WELCOME_PROMO_ENABLED"); }
 });
