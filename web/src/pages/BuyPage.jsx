@@ -16,6 +16,7 @@ import { stripePromise } from '../lib/stripe.js';
 import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { KITS } from '../data/kits.js';
 import { PRODUCTS } from '../data/products.js';
+import {productLeadPhoto} from '../data/productPhotography.js';
 import { offerActive } from '../lib/offer.js';
 import { getDispatchDate, estDeliveryDate } from '../lib/dispatch.js';
 import { capture, identify, fbViewContent, fbInitiateCheckout, ttqViewContent, ttqAddPaymentInfo, ttqPlaceAnOrder, ttqInitiateCheckout, ttqIdentify, getMetaIds, getTikTokIds } from '../lib/analytics.js';
@@ -423,10 +424,10 @@ function BuyMobileHeader({ kit, order, price, dispatch, arrival, onCta, hideUnti
                 key={p.num}
                 type="button"
                 className="co-mobile-product"
-                onClick={() => p.media?.still && setZoomSrc(p.media.still)}
+                onClick={() => p.media?.still && setZoomSrc(productLeadPhoto(p).src)}
               >
                 {p.media?.still
-                  ? <img src={p.media.still} alt="" className="co-mobile-product-thumb" loading="lazy" />
+                  ? <img src={productLeadPhoto(p).src} alt={productLeadPhoto(p).alt} className="co-mobile-product-thumb" loading="lazy" />
                   : <span className="co-mobile-product-thumb ph" />}
                 <span className="co-mobile-product-num">{p.num}</span>
                 <span className="co-mobile-product-name">
@@ -494,7 +495,7 @@ function BuyOrderSummary({ kit, order, price, dispatch, arrival }) {
         <div className="co-product-list">
           {products.map(p => (
             <div key={p.num} className="co-product">
-              {p.media?.still && <img src={p.media.still} alt="" className="co-product-thumb" loading="lazy" />}
+              {p.media?.still && <img src={productLeadPhoto(p).src} alt={productLeadPhoto(p).alt} className="co-product-thumb" loading="lazy" />}
               <span className="co-product-num">{p.num}</span><span>{p.name}{p.size ? ` · ${p.size}` : ''}</span>
             </div>
           ))}

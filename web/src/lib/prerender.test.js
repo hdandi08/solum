@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assembleDocument, collectCss, pageSource } from '../../build/prerender.js';
+import {renderSitemap} from '../../build/sitemap.js';
 
 const template = '<html><head><!-- solum-seo:start --><title>Old</title><!-- solum-seo:end --></head><body><div id="root"></div><script src="/app.js"></script></body></html>';
 describe('public HTML generation', () => {
@@ -26,8 +27,16 @@ describe('public HTML generation', () => {
     expect(() => collectCss(manifest, 'missing')).toThrow('Missing built page');
   });
   it('uses the real component for detail routes and rejects unknown public routes', () => {
+    expect(pageSource('/products')).toBe('src/pages/ProductsPage.jsx');
     expect(pageSource('/product/08-cleansing-cloth')).toBe('src/pages/ProductPage.jsx');
     expect(pageSource('/guide/mens-shower-routine')).toBe('src/pages/GuideArticle.jsx');
     expect(() => pageSource('/account')).toThrow('No public renderer');
+  });
+  it('publishes product pages and their real original photographs in the XML sitemap',()=>{
+    const xml=renderSitemap();
+    expect(xml).toContain('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"');
+    expect(xml).toContain('<loc>https://bysolum.co.uk/products</loc>');
+    expect(xml).toContain('<image:loc>https://bysolum.co.uk/products/02/detail.webp</image:loc>');
+    expect(xml).not.toContain('data:image');
   });
 });

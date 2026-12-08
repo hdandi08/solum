@@ -15,6 +15,16 @@
     "status": "200"
   },
   {
+    "source": "/products",
+    "target": "/products/index.html",
+    "status": "200"
+  },
+  {
+    "source": "/products/",
+    "target": "/products/index.html",
+    "status": "200"
+  },
+  {
     "source": "/gift",
     "target": "/gift/index.html",
     "status": "200"

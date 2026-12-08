@@ -6,7 +6,7 @@ const graphOf = path => getPageSeo(path).structuredData['@graph'];
 describe('route discovery metadata', () => {
   it('includes active products and published guides while excluding private and future pages', () => {
     expect(PUBLIC_PATHS).toEqual(expect.arrayContaining([
-      '/', '/gift', '/buy', '/ritual', '/guide', '/awards', '/contact', '/terms', '/privacy',
+      '/', '/products', '/gift', '/buy', '/ritual', '/guide', '/awards', '/contact', '/terms', '/privacy',
       '/guide/mens-body-care-routine', '/product/08-cleansing-cloth', '/product/11-clay-mixing-bowl',
     ]));
     expect(new Set(PUBLIC_PATHS).size).toBe(PUBLIC_PATHS.length);
@@ -69,6 +69,16 @@ describe('route discovery metadata', () => {
     expect(product).not.toHaveProperty('aggregateRating');
     expect(product).not.toHaveProperty('award');
     expect(page.description).toContain('kit');
+  });
+
+  it('describes the complete library and uses the actual tool as the primary product image',()=>{
+    const library=getPageSeo('/products');
+    expect(library.structuredData['@graph'].find(item=>item['@type']==='CollectionPage')).toBeTruthy();
+    const products=library.structuredData['@graph'].filter(item=>item['@type']==='Product');
+    expect(products).toHaveLength(9);expect(products.every(item=>!item.offers)).toBe(true);
+    const mitt=getPageSeo('/product/02-italy-towel-mitt');
+    expect(mitt.image).toBe('https://bysolum.co.uk/products/02/detail.webp');
+    expect(mitt.structuredData['@graph'].find(item=>item['@type']==='Product').image[0]).toBe(mitt.image);
   });
 
   it('publishes article identity and linked breadcrumbs without invented dates or site search', () => {

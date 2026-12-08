@@ -38,7 +38,7 @@ export default function SolumFooter() {
             <div className="footer-col-title">The System</div>
             <ul className="footer-links">
               <li><a href={sectionHref('kits')}>Choose Your Kit</a></li>
-              <li><a href={sectionHref('products')}>The Products</a></li>
+              <li><a href="/products">The Products</a></li>
               <li><a href={sectionHref('ritual')}>The Ritual</a></li>
               <li><a href={sectionHref('subscription')}>Refills coming soon</a></li>
             </ul>

@@ -18,6 +18,7 @@ export const routeLoaders = {
   creators: () => import('../pages/CreatorsApplyPage.jsx'),
   emailPreview: () => import('../pages/EmailPreviewPage.jsx'),
   product: () => import('../pages/ProductPage.jsx'),
+  products: () => import('../pages/ProductsPage.jsx'),
   notFound: () => import('../pages/NotFoundPage.jsx'),
 };
 export function initialRouteLoader(pathname) {

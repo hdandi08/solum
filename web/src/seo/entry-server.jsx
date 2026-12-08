@@ -7,6 +7,7 @@ import RitualPage from '../pages/RitualPage.jsx';
 import GuidePage from '../pages/GuidePage.jsx';
 import GuideArticle from '../pages/GuideArticle.jsx';
 import ProductPage from '../pages/ProductPage.jsx';
+import ProductsPage from '../pages/ProductsPage.jsx';
 import ContactPage from '../pages/ContactPage.jsx';
 import TermsPage from '../pages/TermsPage.jsx';
 import PrivacyPage from '../pages/PrivacyPage.jsx';
@@ -30,6 +31,7 @@ export function renderPublicPage(pathname) {
         <Route path="/guide" element={<GuidePage />} />
         <Route path="/guide/:slug" element={<GuideArticle />} />
         <Route path="/product/:slug" element={<ProductPage />} />
+        <Route path="/products" element={<ProductsPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />

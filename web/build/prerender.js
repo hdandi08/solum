@@ -31,7 +31,7 @@ export function collectCss(manifest, pageSource) {
 export function pageSource(pathname) {
   if (pathname.startsWith('/guide/')) return 'src/pages/GuideArticle.jsx';
   if (pathname.startsWith('/product/')) return 'src/pages/ProductPage.jsx';
-  const pages = { '/': 'FullSite', '/buy': 'BuyPage', '/gift': 'GiftPage', '/ritual': 'RitualPage', '/guide': 'GuidePage', '/awards': 'AwardsPage', '/contact': 'ContactPage', '/terms': 'TermsPage', '/privacy': 'PrivacyPage' };
+  const pages = { '/': 'FullSite', '/products': 'ProductsPage', '/buy': 'BuyPage', '/gift': 'GiftPage', '/ritual': 'RitualPage', '/guide': 'GuidePage', '/awards': 'AwardsPage', '/contact': 'ContactPage', '/terms': 'TermsPage', '/privacy': 'PrivacyPage' };
   if (!pages[pathname]) throw new Error(`No public renderer for ${pathname}`);
   return `src/pages/${pages[pathname]}.jsx`;
 }

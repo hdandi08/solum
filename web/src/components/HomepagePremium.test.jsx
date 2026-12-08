@@ -188,7 +188,7 @@ describe('premium homepage direction', () => {
 
     expect(problem).toContain('Skin left comfortable.');
     expect(problem).toContain('Softer, smoother skin');
-    expect(products).toContain('See what each step changes before you tap into the detail.');
+    expect(products).toContain('See the bottles, textures and tools. Know what each one brings to your routine.');
     expect(provenance).toContain('Chosen For The Result');
     expect(provenance).toContain('Skin feels calm after washing and comfortable after towelling.');
     expect(provenance).toContain('Smoother skin, less odour and a back that finally gets reached.');

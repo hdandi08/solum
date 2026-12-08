@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { PRODUCTS } from '../data/products.js';
 import { videoFor } from '../data/productMedia.js';
@@ -8,6 +8,9 @@ import NotFoundPage from './NotFoundPage.jsx';
 import { capture } from '../lib/analytics.js';
 import { markProductDetail } from '../lib/qualifiedVisitTracker';
 import { jumpTop } from '../lib/scroll.js';
+import ProductGallery from '../components/ProductGallery.jsx';
+import {productPhotography} from '../data/productPhotography.js';
+import {KITS} from '../data/kits.js';
 
 const CSS = `
 .pp{background:var(--black);color:var(--bone);padding-top:64px;}
@@ -20,14 +23,12 @@ const CSS = `
 /* HERO — mobile: media full-width on top, info below. Desktop: split (vertical media | info). */
 .pp-hero{display:grid;grid-template-columns:1fr;background:#000;}
 .pp-hero-media{position:relative;width:100%;aspect-ratio:9/16;max-height:88vh;background:#000;overflow:hidden;}
-.pp-hero-media video,.pp-hero-media img{width:100%;height:100%;object-fit:cover;display:block;}
 .pp-hero-info{display:flex;flex-direction:column;justify-content:center;gap:15px;padding:36px 24px 44px;}
 @media(min-width:769px){
   /* Cap the hero to the viewport (minus the 64px nav + 43px back bar) so the vertical media
      cover-fills its column and the whole hero — incl. the Shop CTA — fits on one screen. */
   .pp-hero{grid-template-columns:1fr 1fr;height:calc(100vh - 107px);min-height:540px;max-height:860px;align-items:stretch;}
   .pp-hero-media{aspect-ratio:auto;height:100%;max-height:none;}
-  .pp-hero-media video,.pp-hero-media img{height:100%;object-fit:cover;}
   .pp-hero-info{padding:48px 6vw;}
 }
 .pp-num{font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:.15em;color:var(--blit);}
@@ -36,22 +37,6 @@ const CSS = `
 .pp-tagline{font-size:17px;font-weight:300;color:var(--mist);max-width:460px;line-height:1.4;}
 .pp-body{max-width:760px;margin:0 auto;padding:56px 24px;}
 .pp-desc{font-size:16px;line-height:1.7;font-weight:300;color:var(--mist);}
-.pp-gallery{display:grid;grid-template-columns:1fr;gap:10px;max-width:760px;margin:48px auto;padding:0 24px;}
-@media(min-width:769px){.pp-gallery{grid-template-columns:1fr 1fr;gap:12px;max-width:1000px;padding:0;}}
-.pp-gallery img{width:100%;height:100%;object-fit:cover;aspect-ratio:3/4;display:block;border:1px solid var(--line);cursor:zoom-in;transition:opacity .2s;}
-.pp-gallery img:hover{opacity:.9;}
-/* click-to-zoom lightbox */
-.pp-lightbox{position:fixed;inset:0;z-index:9000;background:rgba(8,9,11,0.95);display:flex;align-items:center;justify-content:center;padding:40px;cursor:zoom-out;animation:pp-lb-fade .2s ease;}
-@keyframes pp-lb-fade{from{opacity:0}to{opacity:1}}
-.pp-lb-img{max-width:92vw;max-height:90vh;object-fit:contain;cursor:default;box-shadow:0 24px 70px rgba(0,0,0,0.6);}
-.pp-lb-btn{position:absolute;background:rgba(8,9,11,0.5);border:1px solid var(--lineb);color:var(--bone);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s,border-color .2s;}
-.pp-lb-btn:hover{background:var(--blue);border-color:var(--blue);}
-.pp-lb-close{top:20px;right:24px;width:44px;height:44px;border-radius:50%;font-size:24px;line-height:1;}
-.pp-lb-prev,.pp-lb-next{top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;font-size:26px;}
-.pp-lb-prev{left:24px;}
-.pp-lb-next{right:24px;}
-.pp-lb-count{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);font-size:12px;letter-spacing:2px;color:var(--stone);font-weight:600;}
-@media(max-width:768px){.pp-lb-prev,.pp-lb-next{display:none;}.pp-lightbox{padding:16px;}}
 .pp-benefits{list-style:none;padding:0;margin:32px 0;display:flex;flex-direction:column;gap:14px;}
 .pp-benefits li{font-size:15px;line-height:1.6;font-weight:300;color:var(--mist);padding-left:18px;position:relative;}
 .pp-benefits li::before{content:'';position:absolute;left:0;top:9px;width:6px;height:6px;background:var(--blue);}
@@ -68,6 +53,16 @@ const CSS = `
 .pp-nav-eyebrow{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--stone);font-weight:600;}
 .pp-nav-name{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:.04em;color:var(--bone);line-height:1.05;transition:color .2s;}
 .pp-nav-link:hover .pp-nav-name{color:var(--blit);}
+.pp-hero{max-width:1304px;margin:0 auto;padding:24px 48px 40px;gap:48px;background:var(--black);height:auto;min-height:0;max-height:none;align-items:start;}
+.pp-hero-media{aspect-ratio:auto;max-height:none;height:auto;overflow:visible;background:var(--black);}
+.pp-hero-info{padding:20px 0;gap:16px;align-self:center;}
+.pp-hero .product-gallery-main{aspect-ratio:4/5;max-height:590px;}
+.pp-hero .product-gallery-main img{object-fit:contain;}
+.pp-usage{border-top:1px solid var(--line);padding-top:18px;max-width:440px;}
+.pp-usage h2{font:600 18px 'Barlow Condensed',sans-serif;margin:0 0 8px;color:var(--bone);}
+.pp-usage p{font-size:17px;font-weight:300;line-height:1.5;color:var(--mist);margin:0;}
+.pp-included{font-size:15px;color:var(--blit);line-height:1.4;margin:0;}
+@media(max-width:768px){.pp-hero{padding:16px 24px 36px;gap:24px;}.pp-hero-info{padding:0;}.pp-hero .product-gallery-main{max-height:430px;}.pp-name{font-size:44px;}}
 /* ── Outcome story ─────────────────────────────── */
 .pp-outcome{max-width:1000px;margin:0 auto;padding:48px 24px 8px;}
 .pp-outcome-head{margin-bottom:24px;}
@@ -117,7 +112,7 @@ export default function ProductPage() {
   // Return to wherever they came from; fall back to the homepage products grid on a direct landing.
   const goBack = () => {
     if (window.history.length > 1) navigate(-1);
-    else navigate('/#products');
+    else navigate('/products');
   };
 
   useEffect(() => {
@@ -126,21 +121,6 @@ export default function ProductPage() {
     markProductDetail();
   }, [p, slug]);
 
-  // Click-to-zoom lightbox for the gallery
-  const gallery = p?.media?.gallery || [];
-  const [zoom, setZoom] = useState(null); // index of the open image, or null
-  useEffect(() => {
-    if (zoom === null) return;
-    document.body.style.overflow = 'hidden';
-    const onKey = (e) => {
-      if (e.key === 'Escape') setZoom(null);
-      else if (e.key === 'ArrowRight') setZoom((z) => (z + 1) % gallery.length);
-      else if (e.key === 'ArrowLeft') setZoom((z) => (z - 1 + gallery.length) % gallery.length);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = ''; };
-  }, [zoom, gallery.length]);
-
   if (!p) return <NotFoundPage />;
 
   const active = PRODUCTS.filter(x => !x.comingSoon);
@@ -148,7 +128,8 @@ export default function ProductPage() {
   const prev = active[(myActiveIdx - 1 + active.length) % active.length];
   const next = active[(myActiveIdx + 1) % active.length];
   const film = videoFor(slug);
-  const heroPoster = p.media?.poster || p.media?.still;
+  const photography=productPhotography(p);
+  const included=KITS.filter(kit=>!kit.hidden&&!kit.comingSoon&&kit.productNums.includes(p.num));
 
   return (
     <>
@@ -157,25 +138,23 @@ export default function ProductPage() {
       <article className="pp">
         <div className="pp-subbar">
           <button className="pp-back" onClick={goBack}>{BACK_ARROW} Back</button>
+          <a href="/products" style={{marginLeft:'auto',color:'var(--bone)',fontSize:14,textUnderlineOffset:4}}>All products ↗</a>
         </div>
         <div className="pp-hero">
           <div className="pp-hero-media">
-            {film
-              ? <video key={slug} poster={heroPoster} muted autoPlay loop playsInline preload="none">
-                  <source src={film.webm} type="video/webm" />
-                  <source src={film.mp4} type="video/mp4" />
-                </video>
-              : <img key={slug} src={p.media?.still} alt={`${p.name} — SOLUM`} />}
+            <ProductGallery key={slug} product={p} film={film}/>
           </div>
           <div className="pp-hero-info">
             <div className="pp-num">PRODUCT · {p.num}</div>
             <h1 className="pp-name">{p.name}</h1>
             {p.signatureScent && <p className="pp-scent">Signature scent · {p.signatureScent}</p>}
-            <p className="pp-tagline">{p.tagline}</p>
+            <p className="pp-tagline">{photography.summary}</p>
             <div className="pp-meta">
               <span>{p.origin}</span>{p.size && <span>{p.size}</span>}{p.lifespan && <span>{p.lifespan}</span>}
             </div>
             <div className="pp-chips">{(p.highlights || []).map(h => <span key={h} className="pp-chip">{h}</span>)}</div>
+            <div className="pp-usage"><h2>Where it fits in your routine</h2><p>{photography.usage}</p></div>
+            <p className="pp-included">Included in {included.map(kit=>kit.name).join(' and ')}. Step-by-step guide included.</p>
             {p.value > 0 && (
               <div className="pp-worth">
                 <span className="pp-worth-price">Worth £{p.value}</span> · not sold separately.
@@ -222,15 +201,6 @@ export default function ProductPage() {
           <p className="pp-desc">{p.desc}</p>
         </div>
 
-        {gallery.length > 0 && (
-          <div className="pp-gallery">
-            {gallery.map((src, i) => (
-              <img key={src} src={src} alt={`${p.name} in use ${i + 1}`} loading="lazy"
-                onClick={() => setZoom(i)} />
-            ))}
-          </div>
-        )}
-
         <div className="pp-body">
           {(p.benefits || []).length > 0 && (
             <ul className="pp-benefits">{p.benefits.map(b => <li key={b}>{b}</li>)}</ul>
@@ -250,22 +220,6 @@ export default function ProductPage() {
           </Link>
         </div>
       </article>
-
-      {zoom !== null && (
-        <div className="pp-lightbox" onClick={() => setZoom(null)} role="dialog" aria-modal="true" aria-label={`${p.name} image viewer`}>
-          <button className="pp-lb-btn pp-lb-close" onClick={() => setZoom(null)} aria-label="Close">×</button>
-          {gallery.length > 1 && (
-            <button className="pp-lb-btn pp-lb-prev" aria-label="Previous image"
-              onClick={(e) => { e.stopPropagation(); setZoom((z) => (z - 1 + gallery.length) % gallery.length); }}>‹</button>
-          )}
-          <img className="pp-lb-img" src={gallery[zoom]} alt={`${p.name} in use ${zoom + 1}`} onClick={(e) => e.stopPropagation()} />
-          {gallery.length > 1 && (
-            <button className="pp-lb-btn pp-lb-next" aria-label="Next image"
-              onClick={(e) => { e.stopPropagation(); setZoom((z) => (z + 1) % gallery.length); }}>›</button>
-          )}
-          {gallery.length > 1 && <div className="pp-lb-count">{zoom + 1} / {gallery.length}</div>}
-        </div>
-      )}
 
       <SolumFooter />
     </>

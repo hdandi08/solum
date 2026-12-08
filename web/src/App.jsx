@@ -38,6 +38,7 @@ const BuyPage = lazy(loadBuyPage);
 const GiftPage = lazy(routeLoaders.gift);
 const EmailPreviewPage = lazy(routeLoaders.emailPreview);
 const ProductPage = lazy(routeLoaders.product);
+const ProductsPage = lazy(routeLoaders.products);
 const AwardsPage = lazy(routeLoaders.awards);
 
 // Auth pages that handle their own session callbacks — do not redirect these.
@@ -160,6 +161,7 @@ export default function App() {
           <Route path="/creators" element={<CreatorsApplyPage />} />
           <Route path="/email-preview" element={<EmailPreviewPage />} />
           <Route path="/product/:slug" element={<ProductPage />} />
+          <Route path="/products" element={<ProductsPage />} />
           <Route path="/kit/:kitId" element={<KitRedirect />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { BUY_FROM_SITE } from '../lib/buyLanding.js';
 import { KITS, kitWorth } from '../data/kits.js';
 import { PRODUCTS } from '../data/products.js';
+import {productLeadPhoto} from '../data/productPhotography.js';
 import { capture } from '../lib/analytics.js';
 import { trackAddToCart } from '../lib/addToCartTracker.js';
 import { markOfferReached } from '../lib/qualifiedVisitTracker.js';
@@ -244,11 +245,11 @@ export default function KitComparison({
               const isSovereign = kit.id === 'sovereign';
               const decision = KIT_DECISIONS[kit.id];
               const productSlides = products.filter(p => !p.comingSoon && p.media?.still).map((p) => ({
-                src: p.media.still,
+                src: productLeadPhoto(p).src,
                 kind: 'Included product',
                 label: `${p.num} · ${p.name}`,
                 benefit: p.outcome?.tileAfter,
-                alt: `${p.num} ${p.name} included in the ${kit.name} kit`,
+                alt: `${productLeadPhoto(p).alt}. Included in the ${kit.name} kit.`,
               }));
               const kitSlides = [
                 ...(kit.gallery?.length ? kit.gallery : [kit.image]).filter(Boolean).map((src, i) => ({
@@ -304,8 +305,8 @@ export default function KitComparison({
                         {p.media?.still
                           ? (
                             <div className={`kit-product-thumb-wrap${isSovereign ? ' flip-left' : ''}`}>
-                              <img src={p.media.still} alt={p.name} className="kit-product-thumb" loading="lazy" />
-                              <img src={p.media.still} alt="" aria-hidden="true" className="kit-product-preview" loading="lazy" />
+                              <img src={productLeadPhoto(p).src} alt={productLeadPhoto(p).alt} className="kit-product-thumb" loading="lazy" />
+                              <img src={productLeadPhoto(p).src} alt="" aria-hidden="true" className="kit-product-preview" loading="lazy" />
                               <span className="kit-zoom-dot" aria-hidden="true">
                                 <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
                               </span>

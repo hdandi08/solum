@@ -1,6 +1,7 @@
 import { ARTICLES } from '../data/guide.js';
 import { KITS } from '../data/kits.js';
 import { PRODUCTS } from '../data/products.js';
+import {productPhotography,KIT_PHOTOGRAPHY,PRODUCT_PREVIEW_NUMBERS} from '../data/productPhotography.js';
 
 export const SITE_ORIGIN = 'https://bysolum.co.uk';
 export const ESQUIRE_AWARD_URL = 'https://www.esquire.com/uk/style/grooming/g74246520/esquire-grooming-awards-2026/';
@@ -15,7 +16,7 @@ const ORGANIZATION_ID = `${SITE_ORIGIN}/#org`;
 const WEBSITE_ID = `${SITE_ORIGIN}/#website`;
 
 export const PUBLIC_PATHS = [
-  '/', '/gift', '/buy', '/ritual', '/guide', '/awards', '/contact', '/terms', '/privacy',
+  '/', '/products', '/gift', '/buy', '/ritual', '/guide', '/awards', '/contact', '/terms', '/privacy',
   ...ARTICLES.map(article => `/guide/${article.slug}`),
   ...ACTIVE_PRODUCTS.map(product => `/product/${product.slug}`),
 ];
@@ -48,7 +49,7 @@ function productEntity(product) {
     name: `SOLUM ${product.fullName || product.name}`.replace(/^SOLUM SOLUM /, 'SOLUM '),
     url: absolute(`/product/${product.slug}`),
     description: `${product.desc} Available as part of a SOLUM kit; not sold separately.`,
-    image: [product.media?.still, ...(product.media?.gallery || [])].filter(Boolean).map(absolute),
+    image: productPhotography(product).images.map(image=>absolute(image.src)),
     brand: { '@id': ORGANIZATION_ID },
     category: "Men's body care",
   };
@@ -88,6 +89,11 @@ function breadcrumbs(canonical, items) {
 }
 
 const BASE_PAGES = {
+  '/products': {
+    title: "Men's Body Care Products & Shower Tools | SOLUM",
+    description: 'Explore the nine SOLUM body care products and tools. See the actual mitt, back cloth, scalp massager, clay, oils and daily essentials included in our guided kits.',
+    image: absolute('/products/kit/group.webp'),
+  },
   '/': {
     title: "SOLUM | Men's Body Care Kits | Esquire Award-Winning RITUAL",
     description: "Men's body care, built into daily and weekly rituals. Discover SOLUM RITUAL, winner of Best Grooming Kit at the Esquire Grooming Awards 2026, and GROUND.",
@@ -147,12 +153,12 @@ export function getPageSeo(pathname = '/') {
     title: base?.title || article?.metaTitle || (product && `${product.fullName || product.name} | SOLUM Men's Body Care`) || `${PRIVATE_TITLES[path] || 'Page Not Found'} | SOLUM`,
     description: base?.description || article?.metaDescription || (product && `${product.tagline} Discover ${product.fullName || product.name}, included in SOLUM body care kits. Not sold separately.`) || 'SOLUM account, checkout and private pages.',
     canonical,
-    image: base?.image || (product?.media?.still && absolute(product.media.still)) || DEFAULT_IMAGE,
+    image: base?.image || (product && productPhotography(product).images[0] && absolute(productPhotography(product).images[0].src)) || DEFAULT_IMAGE,
     type: article ? 'article' : 'website',
     robots: known ? INDEX_ROBOTS : NOINDEX_ROBOTS,
   };
   const pageEntity = {
-    '@type': ['/buy', '/guide'].includes(canonicalPath) ? 'CollectionPage' : canonicalPath === '/contact' ? 'ContactPage' : 'WebPage',
+    '@type': ['/products', '/buy', '/guide'].includes(canonicalPath) ? 'CollectionPage' : canonicalPath === '/contact' ? 'ContactPage' : 'WebPage',
     '@id': `${canonical}#webpage`, url: canonical,
     name: page.title, description: page.description,
     inLanguage: 'en-GB', isPartOf: { '@id': WEBSITE_ID },
@@ -175,6 +181,10 @@ export function getPageSeo(pathname = '/') {
     pageEntity.mainEntity = { '@id': productId(product) };
     pageEntity.breadcrumb = { '@id': `${canonical}#breadcrumbs` };
     graph.push(productEntity(product), breadcrumbs(canonical, [['Home', '/'], [product.fullName || product.name, canonicalPath]]));
+  } else if(canonicalPath==='/products'){
+    const listId=`${canonical}#products`;
+    pageEntity.mainEntity={'@id':listId};
+    graph.push({'@type':'ItemList','@id':listId,name:'SOLUM body care products and tools',itemListElement:ACTIVE_PRODUCTS.map((item,index)=>({'@type':'ListItem',position:index+1,item:{'@id':productId(item)}}))},...ACTIVE_PRODUCTS.map(productEntity));
   } else if (['/', '/gift', '/buy'].includes(canonicalPath)) {
     const listId = `${canonical}#kits`;
     pageEntity.mainEntity = { '@id': listId };
@@ -195,6 +205,15 @@ export function getPageSeo(pathname = '/') {
   }
 
   return { ...page, structuredData: { '@context': 'https://schema.org', '@graph': graph } };
+}
+
+// Images actually exposed by each page, reused by the XML image sitemap.
+export function getPageImages(pathname){
+ const product=ACTIVE_PRODUCTS.find(item=>pathname===`/product/${item.slug}`);
+ if(product)return productPhotography(product).images.map(image=>absolute(image.src));
+ if(pathname==='/products')return [...new Set([...KIT_PHOTOGRAPHY.map(image=>absolute(image.src)),...ACTIVE_PRODUCTS.map(item=>absolute(productPhotography(item).images[0].src))])];
+ if(pathname==='/')return PRODUCT_PREVIEW_NUMBERS.map(num=>absolute(productPhotography(ACTIVE_PRODUCTS.find(item=>item.num===num)).images[0].src));
+ return [];
 }
 
 function escapeHtml(value) {

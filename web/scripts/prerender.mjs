@@ -2,7 +2,8 @@ import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
-import { PUBLIC_PATHS, getPageSeo, renderSeoHead, SITE_ORIGIN } from '../src/seo/metadata.js';
+import { PUBLIC_PATHS, getPageSeo, renderSeoHead } from '../src/seo/metadata.js';
+import {renderSitemap} from '../build/sitemap.js';
 import { assembleDocument, collectCss, pageSource } from '../build/prerender.js';
 import { createSolumWebCustomRules, verifySolumWebDelivery } from '../../scripts/awin/verify-amplify-custom-rules.mjs';
 
@@ -25,7 +26,7 @@ try {
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, html);
   }
-  const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${PUBLIC_PATHS.map(path => `  <url><loc>${SITE_ORIGIN}${path}</loc></url>`).join('\n')}\n</urlset>\n`;
+  const sitemap = renderSitemap();
   await writeFile(resolve(dist, 'sitemap.xml'), sitemap);
   await writeFile(resolve(dist, 'seo-amplify-rules.json'), JSON.stringify(createSolumWebCustomRules(PUBLIC_PATHS), null, 2) + '\n');
   await verifySolumWebDelivery({ distDirectory: dist, publicPaths: PUBLIC_PATHS });
