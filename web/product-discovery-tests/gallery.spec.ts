@@ -33,10 +33,43 @@ test('films are optional and changing products resets the photo gallery',async({
  await page.locator('.pp-nav-link.prev').click();await expect(page).toHaveURL(/06-argan-oil/);
  await expect(page.locator('.pp-hero video')).toHaveCount(0);await expect(page.locator('.pp-hero .product-gallery-main img')).toHaveAttribute('src','/products/06/still.webp');
 });
-test('home preview stays compact and links to the complete library',async({page})=>{
- await page.goto('/');await expect(page.locator('#products .product-card')).toHaveCount(4);
- await page.getByRole('link',{name:'Explore all 9 products'}).click();await expect(page).toHaveURL(/\/products\/?$/);
- await expect(page.locator('.product-card')).toHaveCount(9);
+test('home preview opens all nine products inside the guide', async ({ page }) => {
+  await page.goto('/?utm_source=product-preview');
+  await expect(page.locator('#products .product-card')).toHaveCount(4);
+  const explore = page.getByRole('link', { name: 'Explore all 9 products' });
+  await expect(explore).toHaveAttribute('href', '/products');
+  await explore.click();
+
+  const products = page.locator('.guided-screen-products');
+  await expect(products.getByRole('heading', { name: 'The products and tools' })).toBeFocused();
+  await expect(products.locator('.product-card')).toHaveCount(9);
+  await expect(page).toHaveURL('/?utm_source=product-preview');
+  await expect(products.getByRole('button', { name: 'Find the right kit', exact: true })).toBeInViewport();
+  await expect(products.getByRole('button', { name: 'Compare kits', exact: true })).toBeInViewport();
+
+  await products.locator('.product-card').last().scrollIntoViewIfNeeded();
+  const quickActions = page.getByRole('group', { name: 'Quick kit actions' });
+  await expect(quickActions.getByRole('button', { name: 'Find the right kit', exact: true })).toBeInViewport();
+  await quickActions.getByRole('button', { name: 'Compare kits', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Compare the shower kits' })).toBeVisible();
+  await page.getByRole('button', { name: '‹ Back', exact: true }).click();
+  await products.getByRole('button', { name: 'Find the right kit', exact: true }).click();
+  await expect(page.locator('.guided-screen-intent')).toBeVisible();
+
+  await page.getByRole('button', { name: 'For myself', exact: true }).click();
+  const answer = page.getByRole('button', { name: 'I miss spots like my back or scalp' });
+  await answer.click();
+  await page.getByRole('link', { name: 'All products', exact: true }).click();
+  await expect(products.locator('.product-card')).toHaveCount(9);
+  await page.getByRole('button', { name: '‹ Back', exact: true }).click();
+  await expect(answer).toHaveAttribute('aria-pressed', 'true');
+
+  await page.goBack();
+  await expect(page.locator('.guided-screen-intent')).toBeVisible();
+  await page.goBack();
+  await expect(products.locator('.product-card')).toHaveCount(9);
+  await page.goBack();
+  await expect(explore).toBeVisible();
 });
 test('guided product screen and kit details show actual tools and direct gallery links',async({page})=>{
  await page.goto('/');
@@ -47,7 +80,7 @@ test('guided product screen and kit details show actual tools and direct gallery
  await expect(page.locator('.guided-screen-products .product-card')).toHaveCount(9);
  await page.locator('.guided-screen-products .product-card[href="/product/04-scalp-massager"]').click();
  await expect(page.getByRole('heading',{name:'Scalp Massager',exact:true})).toBeVisible();
- await page.goBack();await expect(page.locator('.guided-screen-products .product-card')).toHaveCount(9);
+ await page.getByRole('button',{name:'Back',exact:true}).click();await expect(page.locator('.guided-screen-products .product-card')).toHaveCount(9);
  await page.getByRole('button',{name:'Compare kits',exact:true}).first().click();
  await page.getByRole('button',{name:'View RITUAL kit',exact:true}).click();
  await page.locator('summary').filter({hasText:'02 · Italy Towel Mitt'}).click();
@@ -58,7 +91,7 @@ test('opening the product library preserves the guided document when the public 
  await page.goto('/');await expect(page.locator('.guided-page')).toBeVisible();
  await page.evaluate(()=>{const script=document.createElement('script');script.id='solum-awin-mastertag';document.body.append(script);window.__galleryNavigationMarker='retained';});
  await page.getByRole('link',{name:'Explore all 9 products'}).click();
- await expect(page.getByRole('heading',{name:'Meet the products. Know every step.'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'The products and tools',exact:true})).toBeVisible();
  expect(await page.evaluate(()=>window.__galleryNavigationMarker)).toBe('retained');
 });
 test('product names, original images and links remain available without JavaScript',async({browser})=>{

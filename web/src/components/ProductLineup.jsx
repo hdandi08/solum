@@ -10,11 +10,11 @@ const CSS=`
 .p-sec-sub{font-size:17px;color:var(--mist);font-weight:300;line-height:1.5;max-width:30ch;margin:0}
 @media(max-width:760px){.products-header{padding:0 24px;flex-direction:column;align-items:flex-start;gap:16px}.products-section{padding:44px 0}.p-sec-sub{max-width:none}}
 `;
-export default function ProductLineup(){
+export default function ProductLineup({ onExplore } = {}){
  const products=PRODUCT_PREVIEW_NUMBERS.map(num=>PRODUCTS.find(product=>product.num===num));
  return <><style>{CSS}</style><section className="products-section" id="products" aria-labelledby="product-preview-title">
   <header className="products-header"><div><p className="p-sec-tag">The products behind the ritual</p><h2 className="p-sec-title" id="product-preview-title">A closer look.</h2></div><p className="p-sec-sub">See the bottles, textures and tools. Know what each one brings to your routine.</p></header>
   <ProductCards products={products}/>
-  <div className="product-preview-footer"><p>Daily essentials. A weekly reset. A clear guide for both.</p><Link className="product-library-link" to="/products">Explore all 9 products <span aria-hidden="true">↗</span></Link></div>
+  <div className="product-preview-footer"><p>Daily essentials. A weekly reset. A clear guide for both.</p><Link className="product-library-link" to="/products" onClick={onExplore}>Explore all 9 products <span aria-hidden="true">{onExplore ? '→' : '↗'}</span></Link></div>
  </section></>;
 }

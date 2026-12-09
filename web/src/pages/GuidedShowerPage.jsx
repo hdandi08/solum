@@ -332,6 +332,12 @@ export default function GuidedShowerPage() {
     go('why');
   }
 
+  function openProducts(event) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    go('products');
+  }
+
   function startGuide() {
     tracking.started();
     go('intent');
@@ -414,16 +420,21 @@ export default function GuidedShowerPage() {
     );
   }
 
+  function guideStartActions() {
+    return (
+      <>
+        <button className="guided-primary" type="button" onClick={startGuide}>Find the right kit</button>
+        <button className="guided-secondary" type="button" onClick={() => go('kits')}>Compare kits</button>
+      </>
+    );
+  }
+
   function scrollActions() {
     if (screen === 'kit') return buyLink(kit, 'guided-primary');
     if (screen === 'kits') return [buyLink(ritual, 'guided-primary'), buyLink(ground, 'guided-secondary')];
     if (screen === 'benefits') return recommendationActions();
-    return (
-      <>
-        {screen === 'intro' && <button className="guided-primary" type="button" onClick={startGuide}>Find the right kit</button>}
-        <button className={screen === 'intro' ? 'guided-secondary' : 'guided-primary'} type="button" onClick={() => go('kits')}>Compare kits</button>
-      </>
-    );
+    if (screen === 'intro' || screen === 'products') return guideStartActions();
+    return <button className="guided-primary" type="button" onClick={() => go('kits')}>Compare kits</button>;
   }
 
   useEffect(() => {
@@ -446,15 +457,14 @@ export default function GuidedShowerPage() {
           {screen === 'intro' && (
             <>
               <ShowerHero headingRef={headingRef} actionsRef={actionsRef}>
-                <button className="guided-primary" type="button" onClick={startGuide}>Find the right kit</button>
-                <button className="guided-secondary" type="button" onClick={() => go('kits')}>Compare kits</button>
+                {guideStartActions()}
               </ShowerHero>
               <section className="guided-why" aria-labelledby="guided-why-heading">
                 <h2 id="guided-why-heading">Why it works</h2>
                 <p className="guided-why-intro">A daily shower and weekly reset, designed for men.</p>
                 <ShowerBenefits />
               </section>
-              <ProductLineup/>
+              <ProductLineup onExplore={openProducts} />
             </>
           )}
           {screen === 'why' && (
@@ -489,11 +499,10 @@ export default function GuidedShowerPage() {
             <>
               <h1 ref={headingRef} tabIndex={-1}>The products and tools</h1>
               <p>See the actual products and tools. Every number has a clear place in your daily shower or weekly reset.</p>
-              <ProductCards products={ritual.productNums.map(num=>productByNumber[num])}/>
-              <Link className="product-library-link" to="/products">Explore the full product library ↗</Link>
-              <div className="guided-actions">
-                <button className="guided-primary" type="button" onClick={() => go('kits')}>Compare kits</button>
+              <div className="guided-actions" ref={actionsRef}>
+                {guideStartActions()}
               </div>
+              <ProductCards products={ritual.productNums.map((num) => productByNumber[num])} />
             </>
           )}
           {screen === 'routine' && (
@@ -618,7 +627,7 @@ export default function GuidedShowerPage() {
           <Link className="guided-text" to={href('/terms', { hash: '#s6' })}>Delivery &amp; returns</Link>
           <Link className="guided-text" to={href('/privacy')}>Privacy</Link>
           <Link className="guided-text" to={href('/guide')}>Shower guides</Link>
-          <Link className="guided-text" to="/products">All products</Link>
+          {screen !== 'products' && <Link className="guided-text" to="/products" onClick={openProducts}>All products</Link>}
           <Link className="guided-text" to={fullHref} onClick={() => trackExit('full')}>Full site</Link>
         </footer>
         {showScrollActions && <div className="guided-scroll-actions" role="group" aria-label="Quick kit actions">
