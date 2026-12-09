@@ -517,7 +517,16 @@ export default function GuidedShowerPage() {
           )}
           {screen === 'intent' && (
             <>
-              <p className="guided-step">Step 1 of 3 · About 30 seconds to find your kit</p>
+              <p className="guided-step">
+                <span>Step 1 of 3</span>{' '}
+                <span className="guided-step-time">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v5l3 2" />
+                  </svg>
+                  About 30 seconds to find your kit
+                </span>
+              </p>
               <h1 ref={headingRef} tabIndex={-1}>{INTENT_QUESTION}</h1>
               <div className="guided-intent">
                 <button className="guided-option" type="button" onClick={() => chooseIntent('self')}>

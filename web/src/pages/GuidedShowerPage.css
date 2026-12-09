@@ -108,6 +108,9 @@
 .guided-screen p { margin: 8px 0; }
 .guided-screen .guided-step, .guided-note, .guided-kit-photo figcaption { color: var(--stone); font-size: 16px; }
 .guided-screen .guided-step { margin: 0 0 5px; }
+.guided-screen-intent .guided-step { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.guided-step-time { display: inline-flex; align-items: center; gap: 6px; color: var(--blit); font-weight: 600; }
+.guided-step-time svg { flex: 0 0 16px; }
 .guided-screen .guided-scent { display: flex; align-items: center; gap: 7px; color: var(--mist); margin-bottom: 0; font-weight: 500; }
 .guided-scent strong { color: var(--bone); font-weight: 600; }
 .guided-detail-icon { flex: 0 0 16px; width: 16px; height: 16px; color: var(--blit); }

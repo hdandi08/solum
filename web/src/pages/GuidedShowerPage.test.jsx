@@ -77,6 +77,14 @@ it('keeps the guided menu inside the journey and labels the full-site exit expli
   expect(footer).toContain('href="/full"');
 });
 
+it('highlights the time estimate with a decorative clock on the first step', () => {
+  const entry = { pathname: '/', state: { showerGuide: { screen: 'intent' } } };
+  const html = renderToStaticMarkup(<MemoryRouter initialEntries={[entry]}><GuidedShowerPage /></MemoryRouter>);
+  const step = html.match(/<p class="guided-step">.*?<\/p>/s)?.[0];
+  expect(step).toContain('Step 1 of 3');
+  expect(step).toMatch(/<span class="guided-step-time"><svg[^>]*aria-hidden="true"[^>]*>.*?<\/svg>About 30 seconds to find your kit<\/span>/);
+});
+
 it('uses the guided hero on the full storefront with a link to its kit cards', () => {
   const html = renderToStaticMarkup(<MemoryRouter initialEntries={['/full']}><FullSite /></MemoryRouter>);
   const hero = html.match(/<section id="home"[^>]*>.*?<\/section>/s)?.[0];
