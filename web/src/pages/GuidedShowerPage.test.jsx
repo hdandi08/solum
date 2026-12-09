@@ -59,6 +59,8 @@ it('leads with the award-winning kit and shows the open-box photo before the thr
   expect(seal).toBeGreaterThan(kitPhoto);
   expect(esquire).toBeGreaterThan(publications);
   expect(publications).toBeGreaterThan(kitPhoto);
+  expect(publications).toBeLessThan(html.indexOf('id="products"'));
+  expect(html).not.toContain('Pause press strip');
   for (const name of ['T3', 'Luxury Lifestyle Magazine', 'Carl Thompson', 'Men’s Fashion Magazine']) {
     expect(html.indexOf(`alt="${name}"`)).toBeGreaterThan(publications);
   }
@@ -115,6 +117,23 @@ it('shows the RITUAL price on the recommendation with or without an offer', () =
 
   expect(renderPrice(null)).toBe('RITUAL · £85');
   expect(renderPrice({ promo: { code: 'WELCOME20', discount_percent: 20, valid: true } })).toMatch(/RITUAL · .*<s>.*£85.*<\/s>.*£68\.00/);
+});
+
+it.each(['self', 'gift'])('places the Esquire award next to the RITUAL recommendation for %s shoppers', (intent) => {
+  const draft = { intent, answers: { problems: [], outcomes: [] } };
+  const entry = { pathname: '/', state: { showerGuide: { screen: 'benefits', draft } } };
+  const html = renderToStaticMarkup(<MemoryRouter initialEntries={[entry]}><GuidedShowerPage /></MemoryRouter>);
+  const purchase = html.slice(html.indexOf('class="guided-recommendation-next"'), html.indexOf('<details class="guided-routine"'));
+  expect(purchase).toMatch(/RITUAL · £85.*The Best Grooming Kit.*Esquire Grooming Awards.*Buy RITUAL/s);
+  expect(html.match(/alt="RITUAL: Best Grooming Kit winner/g)).toHaveLength(1);
+});
+
+it.each(['ritual', 'ground'])('attributes the Esquire award accurately on the %s kit details', (kitId) => {
+  const entry = { pathname: '/', state: { showerGuide: { screen: 'kit', kitId } } };
+  const html = renderToStaticMarkup(<MemoryRouter initialEntries={[entry]}><GuidedShowerPage /></MemoryRouter>);
+  const intro = html.slice(html.indexOf('class="guided-kit-intro"'), html.indexOf('<div class="guided-split">'));
+  expect(intro).toContain(`Buy ${kitId.toUpperCase()}`);
+  expect(intro.includes('The Best Grooming Kit')).toBe(kitId === 'ritual');
 });
 
 it('only advertises a welcome offer the shopper can claim at checkout', () => {

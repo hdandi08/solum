@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import ShowerHero, { ExpertQuote, KitPhoto } from '../components/ShowerHero.jsx';
+import AwardProof from '../components/AwardProof.jsx';
 import Nav from '../components/Nav.jsx';
 import PriceComparison from '../components/PriceComparison.jsx';
 import WelcomeOffer from '../components/metaPromo/WelcomeOffer.jsx';
@@ -34,7 +35,7 @@ const ContactContent = lazy(() => import('./ContactPage.jsx').then(({ ContactCon
 const RitualContent = lazy(() => import('./RitualPage.jsx').then(({ RitualContent }) => ({ default: RitualContent })));
 
 const featuredPress = [
-  { name: 'Esquire', logo: '/press/esquire-logo.svg', darkLogo: true, url: ESQUIRE_AWARD_URL, caption: 'RITUAL · Best Grooming Kit 2026' },
+  { name: 'Esquire', logo: '/press/esquire-logo.svg', darkLogo: true, url: ESQUIRE_AWARD_URL },
   ...PRESS.filter(({ tier }) => tier === 'lead'),
 ];
 const publications = [
@@ -62,34 +63,57 @@ function MiniPress() {
 }
 
 function PressStrip() {
-  const [paused, setPaused] = useState(false);
+  const listRef = useRef(null);
+  const [canScrollBack, setCanScrollBack] = useState(false);
+  const [canScrollForward, setCanScrollForward] = useState(false);
+
+  useEffect(() => {
+    const list = listRef.current;
+    function updateControls() {
+      setCanScrollBack(list.scrollLeft > 1);
+      setCanScrollForward(list.scrollLeft + list.clientWidth < list.scrollWidth - 1);
+    }
+
+    updateControls();
+    list.addEventListener('scroll', updateControls, { passive: true });
+    window.addEventListener('resize', updateControls);
+    return () => {
+      list.removeEventListener('scroll', updateControls);
+      window.removeEventListener('resize', updateControls);
+    };
+  }, []);
+
+  function scrollLogos(direction) {
+    const list = listRef.current;
+    list.scrollBy({ left: direction * list.clientWidth });
+  }
+
   return (
     <aside className="guided-press" aria-label="In the press">
       <div className="guided-press-header">
         <h2>In the press</h2>
-        <button className="guided-text guided-press-toggle" type="button" onClick={() => setPaused(!paused)}>
-          {paused ? 'Play press strip' : 'Pause press strip'}
-        </button>
+        {(canScrollBack || canScrollForward) && (
+          <div className="guided-press-arrows">
+            <button type="button" className="guided-text" aria-label="Previous press logos" aria-controls="guided-press-logos"
+              aria-disabled={!canScrollBack} onClick={() => canScrollBack && scrollLogos(-1)}>
+              <span aria-hidden="true">‹</span>
+            </button>
+            <button type="button" className="guided-text" aria-label="Next press logos" aria-controls="guided-press-logos"
+              aria-disabled={!canScrollForward} onClick={() => canScrollForward && scrollLogos(1)}>
+              <span aria-hidden="true">›</span>
+            </button>
+          </div>
+        )}
       </div>
-      <div className={`guided-press-window${paused ? ' guided-press-paused' : ''}`}>
-        <div className="guided-press-track">
-          {[false, true].map((duplicate) => (
-            <ul key={String(duplicate)} className="guided-press-group" aria-hidden={duplicate || undefined} inert={duplicate || undefined}>
-              {publications.map(({ name, logo, checkoutLogo, darkLogo, quote, caption, url }) => {
-                const Tag = duplicate ? 'div' : 'a';
-                return (
-                  <li key={name}>
-                    <Tag className="guided-press-item" {...(duplicate ? {} : { href: url, target: '_blank', rel: 'noreferrer' })}>
-                      <img className={darkLogo ? 'guided-press-dark-logo' : undefined} src={logo ?? checkoutLogo} alt={duplicate ? '' : name} width="112" height="40" loading="lazy" />
-                      <span>{caption ?? `“${quote}”`}</span>
-                    </Tag>
-                  </li>
-                );
-              })}
-            </ul>
-          ))}
-        </div>
-      </div>
+      <ul className="guided-press-logos" id="guided-press-logos" ref={listRef}>
+        {publications.map(({ name, logo, checkoutLogo, darkLogo, url }) => (
+          <li key={name}>
+            <a className="guided-press-item" href={url} target="_blank" rel="noreferrer">
+              <img className={darkLogo ? 'guided-press-dark-logo' : undefined} src={logo ?? checkoutLogo} alt={name} width="112" height="40" loading="lazy" />
+            </a>
+          </li>
+        ))}
+      </ul>
     </aside>
   );
 }
@@ -208,9 +232,12 @@ function KitDetails({ kit, gift, headingRef, actionsRef, buyHref, onShop, onOpen
         <h1 ref={headingRef} tabIndex={-1}>{kit.name} · <PriceComparison {...prices} /></h1>
         <p>{KIT_SUMMARIES[kit.id]}</p>
         <p className="guided-note">One-time purchase · {kit.productNums.length} products and tools · QR guide included</p>
-        <a ref={actionsRef} className="guided-primary" href={buyHref} data-buy-cta={buyHref} onClick={(event) => onShop(event, buyHref)}>Buy {kit.name}</a>
+        <div className="guided-kit-purchase">
+          <a ref={actionsRef} className="guided-primary" href={buyHref} data-buy-cta={buyHref} onClick={(event) => onShop(event, buyHref)}>Buy {kit.name}</a>
+          {isRitual && <AwardProof compact />}
+        </div>
         <WelcomeOffer />
-        <MiniPress />
+        {!isRitual && <MiniPress />}
       </div>
       <div className="guided-split">
         <div>
@@ -464,6 +491,7 @@ export default function GuidedShowerPage() {
                 <p className="guided-why-intro">A daily shower and weekly reset, designed for men.</p>
                 <ShowerBenefits />
               </section>
+              <PressStrip />
               <ProductLineup onExplore={openProducts} />
             </>
           )}
@@ -555,13 +583,15 @@ export default function GuidedShowerPage() {
                   <p><strong>We recommend RITUAL.</strong> {gift
                     ? 'Our award-winning shower kit comes boxed with a step-by-step guide and a weekly reset with Moroccan clay and organic argan oil.'
                     : 'It finishes your weekly clay reset with organic Moroccan argan oil to help skin hold on to moisture.'}</p>
-                  <MiniPress />
                 </div>
-                {gift ? <KitPhoto kit={ritual} /> : (
+                {gift ? <KitPhoto kit={ritual} showAward={false} /> : (
                   <img className="guided-recommendation-photo" src={RITUAL_OUTCOME_PORTRAIT} alt="Man holding SOLUM Organic Argan Body Oil with its dropper" width="1200" height="1799" />
                 )}
                 <div className="guided-recommendation-next">
-                  <p className="guided-recommendation-price">RITUAL · <PriceComparison {...ritualPrice} /></p>
+                  <div className="guided-recommendation-proof">
+                    <p className="guided-recommendation-price">RITUAL · <PriceComparison {...ritualPrice} /></p>
+                    <AwardProof compact />
+                  </div>
                   <WelcomeOffer prominent />
                   <div className="guided-actions" ref={actionsRef}>
                     {recommendationActions()}
@@ -571,7 +601,7 @@ export default function GuidedShowerPage() {
               <details className="guided-routine" onToggle={(event) => { if (event.currentTarget.open) trackKitViewed(ritual); }}>
                 <summary>What’s in the box</summary>
                 <div className="guided-split">
-                  <KitPhoto kit={ritual} />
+                  <KitPhoto kit={ritual} showAward={false} />
                   <ProductDetails numbers={ritual.productNums} />
                 </div>
               </details>
@@ -630,7 +660,7 @@ export default function GuidedShowerPage() {
           )}
           {screen === 'kit' && <KitDetails kit={kit} gift={gift} headingRef={headingRef} actionsRef={actionsRef} buyHref={buyHref(kit)} onShop={shopKit} onOpenRoutine={() => go('routine')} />}
         </div>
-        {screen === 'intro' ? <PressStrip /> : !pressByKit.has(screen) && screen !== 'press' && <MiniPress />}
+        {screen !== 'intro' && screen !== 'press' && !pressByKit.has(screen) && <MiniPress />}
         <footer className="guided-footer" role="contentinfo" aria-label="SOLUM support">
           <button className="guided-text" type="button" onClick={() => go('contact')}>Contact</button>
           <Link className="guided-text" to={href('/terms', { hash: '#s6' })}>Delivery &amp; returns</Link>

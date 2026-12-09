@@ -38,52 +38,39 @@
 .guided-mini-press img { display: block; width: auto; max-width: 86px; height: 20px; object-fit: contain; }
 
 .guided-press { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--guided-edge); scroll-margin-top: 76px; }
-.guided-press-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
-.guided-press-header h2 { font-size: 22px; line-height: 1.1; }
-.guided-press .guided-press-toggle { font-size: 15px; }
-.guided-press-window { overflow: hidden; }
-.guided-press-track { display: flex; width: max-content; }
-.guided-press-group {
+.guided-press-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.guided-screen .guided-press h2 { font-size: 22px; line-height: 1.1; }
+.guided-press-arrows { display: flex; gap: 4px; }
+.guided-press-arrows .guided-text { min-width: 44px; color: var(--bone); font-size: 26px; text-decoration: none; }
+.guided-press-arrows .guided-text[aria-disabled='true'] { opacity: .42; cursor: default; }
+.guided-press-logos {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: clamp(196px, 23vw, 252px);
-  gap: 10px;
+  grid-auto-columns: minmax(128px, 1fr);
+  gap: clamp(12px, 2vw, 24px);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: var(--guided-edge) transparent;
   margin: 0;
-  padding: 0 10px 9px 0;
+  padding: 0 0 6px;
   list-style: none;
 }
+.guided-press-logos li { scroll-snap-align: start; }
 .guided-press-item {
   display: grid;
-  grid-template-rows: 48px auto;
-  align-items: center;
-  gap: 8px;
-  height: 100%;
-  padding: 12px;
-  border: 1px solid var(--guided-edge);
-  color: var(--bone);
-  text-decoration: none;
+  place-items: center;
+  min-height: 62px;
 }
-.guided-press-track a:hover { border-color: var(--blit); }
-.guided-press-track a:focus-visible { outline-offset: -3px; }
-.guided-press-track img { width: 112px; height: 40px; object-fit: contain; object-position: left center; }
+.guided-press-item:hover { background: var(--mid); }
+.guided-press-item:focus-visible { outline-offset: -3px; }
+.guided-press-item img { width: min(100%, 122px); height: 40px; object-fit: contain; }
 .guided-press-dark-logo { filter: brightness(0) invert(1); }
+.guided-press-item img[src$="/t3-logo.svg"] { filter: contrast(2); mix-blend-mode: screen; }
+.guided-press-item img[src$="/mens-fashion-magazine.jpg"] { filter: invert(1) contrast(2); mix-blend-mode: screen; }
 
-@keyframes guided-press-roll { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: no-preference) {
-  .guided-press-track { animation: guided-press-roll 36s linear infinite; }
-  .guided-press-window:hover .guided-press-track { animation-play-state: paused; }
-  .guided-press-window:focus-within .guided-press-track,
-  .guided-press-paused .guided-press-track { animation: none; }
-  .guided-press-window:focus-within,
-  .guided-press-paused { overflow-x: auto; }
-  .guided-press-window:focus-within [aria-hidden='true'],
-  .guided-press-paused [aria-hidden='true'] { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .guided-press .guided-press-toggle,
-  .guided-press-group[aria-hidden='true'] { display: none; }
-  .guided-press-header { margin-bottom: 12px; }
-  .guided-press-window { overflow-x: auto; }
+  .guided-press-logos { scroll-behavior: smooth; }
 }
 
 .guided-controls { display: flex; align-items: center; min-height: 44px; }
@@ -257,6 +244,7 @@ html:has(.guided-survey-actions), body:has(.guided-survey-actions) { overflow-x:
   border: 1px solid var(--guided-edge);
 }
 .guided-recommendation-next { grid-area: next; align-self: start; }
+.guided-recommendation-proof, .guided-kit-purchase { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
 .guided-recommendation-price { font-size: 24px; font-weight: 600; }
 .guided-recommendation-heading { margin-top: 24px; }
 .guided-benefit > figure { align-self: start; border: 1px solid var(--guided-edge); }
@@ -282,6 +270,7 @@ html:has(.guided-survey-actions), body:has(.guided-survey-actions) { overflow-x:
 .guided-product-detail{grid-template-columns:minmax(100px,160px) 1fr;padding:0 14px 16px;gap:16px}
 .guided-product-detail .guided-text{display:inline-flex;min-height:44px;align-items:center;text-underline-offset:4px}
 .guided-page .products-section{padding:42px 0;max-width:1260px;margin:40px auto 0}
+.guided-page .guided-press + .products-section { margin-top: 24px; }
 .guided-page .products-header,.guided-page .products-section .product-discovery-grid,.guided-page .product-preview-footer{padding-left:0;padding-right:0}
 .guided-screen-products .product-discovery-grid{grid-template-columns:repeat(3,minmax(0,1fr));padding:0;margin:28px 0}
 @media(max-width:760px){.guided-screen-products .product-discovery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.guided-product-detail{grid-template-columns:minmax(100px,.7fr) 1fr}.guided-page .products-section{margin-top:24px;padding:32px 0}.guided-page .p-sec-title{font-size:38px}}
@@ -329,7 +318,7 @@ html:has(.guided-survey-actions), body:has(.guided-survey-actions) { overflow-x:
 .guided-kits article { min-width: 0; border: 1px solid var(--guided-edge); background: var(--mid); }
 .guided-kits article > div { padding: 14px; }
 .guided-kits article .guided-kit-photo > div { border: 0; }
-.guided-kit-details .guided-primary { margin: 6px 0 16px; }
+.guided-kit-purchase { margin: 6px 0 16px; }
 .guided-kit-details .guided-product-links { margin-bottom: 16px; }
 .guided-film, .guided-routine { margin-top: 14px; border: 1px solid var(--guided-edge); }
 .guided-film summary, .guided-routine summary {

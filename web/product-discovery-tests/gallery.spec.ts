@@ -71,6 +71,32 @@ test('home preview opens all nine products inside the guide', async ({ page }) =
   await page.goBack();
   await expect(explore).toBeVisible();
 });
+test('homepage press logos fit on desktop and can be browsed on mobile', async ({ page }, testInfo) => {
+  await page.goto('/');
+  const press = page.getByRole('complementary', { name: 'In the press' });
+  await press.scrollIntoViewIfNeeded();
+  const logos = press.getByRole('list');
+  const esquire = logos.getByRole('link', { name: 'Esquire' });
+  const last = logos.getByRole('link', { name: 'Men’s Fashion Magazine' });
+  await expect(logos.getByRole('link')).toHaveCount(5);
+  await expect(esquire).toHaveAttribute('href', /^https:\/\/www\.esquire\.com\//);
+  await expect(logos).toHaveCSS('animation-name', 'none');
+
+  const next = press.getByRole('button', { name: 'Next press logos' });
+  if (testInfo.project.name === 'desktop') {
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await expect(next).toBeHidden();
+  } else {
+    await expect(esquire).toBeInViewport({ ratio: 1 });
+    await expect(last).not.toBeInViewport();
+    await next.focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => logos.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+    const previous = press.getByRole('button', { name: 'Previous press logos' });
+    await previous.click();
+    await expect.poll(() => logos.evaluate((element) => element.scrollLeft)).toBe(0);
+  }
+});
 test('guided product screen and kit details show actual tools and direct gallery links',async({page})=>{
  await page.goto('/');
  await expect(page.locator('.guided-page')).toBeVisible();

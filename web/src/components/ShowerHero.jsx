@@ -18,7 +18,7 @@ export function ExpertQuote({ children }) {
   );
 }
 
-export function KitPhoto({ kit, hero = false, promo }) {
+export function KitPhoto({ kit, hero = false, promo, showAward = true }) {
   const image = hero ? '/products/kit/still.webp' : kit.image;
   const width = hero ? 1200 : kit.id === 'ground' ? 1664 : 1600;
   const sources = hero
@@ -37,7 +37,7 @@ export function KitPhoto({ kit, hero = false, promo }) {
           loading={hero ? 'eager' : 'lazy'}
           fetchPriority={hero ? 'high' : undefined}
         />
-        {kit.id === 'ritual' && <AwardProof sealOnly />}
+        {kit.id === 'ritual' && showAward && <AwardProof sealOnly />}
       </div>
       {hero && <figcaption>Inside {kit.name} · <PriceComparison {...kitDisplayPrice(kit, promo)} /></figcaption>}
     </figure>
