@@ -161,7 +161,7 @@
   border: 0;
   background: transparent;
 }
-.guided-hero-award { display: grid; justify-items: center; gap: 2px; font-size: 13px; font-weight: 700; color: var(--bone); }
+.guided-hero-award { display: grid; gap: 2px; text-align: center; font-size: 13px; font-weight: 700; color: var(--bone); }
 .guided-kit-photo .award-proof-seal { width: 100%; height: auto; aspect-ratio: 1; }
 
 .guided-actions, .guided-survey-actions { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin-top: 16px; }

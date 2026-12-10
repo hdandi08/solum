@@ -140,6 +140,9 @@ test('the homepage leads into the guided kit recommendation and preserves the of
   await expect(hero.getByRole('heading', { name: 'Get properly clean. Step out with confidence.' })).toBeVisible();
   await expect(hero.locator('.guided-purchase-perks')).toContainText('Kits from £65 with GROUND');
   await expect(hero.getByRole('button', { name: 'Compare kits', exact: true })).toBeVisible();
+  const award = hero.getByRole('img', { name: /RITUAL: Best Grooming Kit winner/ });
+  await expect(award).toBeVisible();
+  await expect.poll(() => award.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
 
   await primary.click();
   await expect(page.getByRole('heading', { name: 'Who are you shopping for?' })).toBeFocused();
