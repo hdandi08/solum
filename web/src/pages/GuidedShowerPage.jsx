@@ -131,7 +131,7 @@ function ShowerBenefits() {
       </div>
       <div>
         <dt>Softer skin</dt>
-        <dd>Fast-absorbing lotion helps hold in moisture. Both kits pair a Korean bathhouse-inspired exfoliating mitt with Moroccan clay for a deeper weekly reset. RITUAL adds argan oil.</dd>
+        <dd>Fast-absorbing lotion helps hold in moisture.</dd>
       </div>
     </dl>
   );

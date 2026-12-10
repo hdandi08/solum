@@ -143,9 +143,7 @@ test('the homepage leads into the guided kit recommendation and preserves the of
   const kitPhoto = hero.getByRole('img', { name: 'Inside the SOLUM GROUND box with all included products and tools' });
   await expect(kitPhoto).toBeVisible();
   await expect.poll(() => kitPhoto.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
-  const award = hero.getByRole('img', { name: /RITUAL: Best Grooming Kit winner/ });
-  await expect(award).toBeVisible();
-  await expect.poll(() => award.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+  await expect(hero.getByText('Esquire’s Best Grooming Kit 2026', { exact: true })).toBeInViewport();
 
   await primary.click();
   await expect(page.getByRole('heading', { name: 'Who are you shopping for?' })).toBeFocused();

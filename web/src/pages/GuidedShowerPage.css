@@ -146,7 +146,7 @@
 .guided-kit-photo > div > img,
 .guided-benefit img { display: block; width: 100%; }
 .guided-kit-photo > div > img { height: auto; }
-.guided-hero-visual > .award-proof { margin-top: 14px; }
+.guided-hero-copy .guided-hero-award-text { margin: 14px 0 0; color: var(--blit); font-size: 17px; font-weight: 700; }
 .guided-kit-photo figcaption { margin-top: 6px; }
 .guided-hero-photo figcaption .price-comparison { color: var(--bone); font-weight: 600; }
 .guided-kit-photo > div > .award-proof {
