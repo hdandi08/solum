@@ -3,7 +3,7 @@ import { capture } from '../lib/analytics.js';
 import Nav from '../components/Nav.jsx';
 import ShowerHero from '../components/ShowerHero.jsx';
 import Marquee from '../components/Marquee.jsx';
-import RitualInAction from '../components/RitualInAction.jsx';
+import RitualPreview from '../components/RitualPreview.jsx';
 import HomeCTABand from '../components/HomeCTABand.jsx';
 import KitComparison from '../components/KitComparison.jsx';
 import WhatsInside from '../components/WhatsInside.jsx';
@@ -100,7 +100,7 @@ export default function FullSite() {
       <PressSection />
       <KitComparison />
       <WhatsInside />
-      <RitualInAction />
+      <RitualPreview id="ritual" />
       <ProductLineup />
       <WhatSolumIs />
       <SystemSection />

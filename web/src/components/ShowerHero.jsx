@@ -4,6 +4,7 @@ import WelcomeOffer from './metaPromo/WelcomeOffer.jsx';
 import { useMetaPromo } from './metaPromo/metaPromoContext.js';
 import { TruckIcon } from './TrustBar.jsx';
 import { KITS } from '../data/kits.js';
+import { capture } from '../lib/analytics.js';
 import { kitDisplayPrice } from '../lib/kitOrder.js';
 
 const ground = KITS.find(({ id }) => id === 'ground');
@@ -67,23 +68,33 @@ export default function ShowerHero({ headingRef, actionsRef, guided = false, chi
             {guided ? 'One kit. A proper clean from scalp to toe.' : 'Shower every day and still don’t feel properly clean?'}
           </h1>
           {guided ? (
-            <p className="guided-proposition">SOLUM gives you body wash, tools for your back and scalp, and moisturiser in one routine. The step-by-step guide shows you what to use and when.</p>
+            <p className="guided-proposition">Body care products and tools for your whole body. The step-by-step guide shows you what to use and when.</p>
           ) : (
-            <p className="guided-proposition">An <strong>award-winning shower kit</strong> that makes a scalp-to-toe clean an easy daily habit.</p>
+            <p className="guided-proposition">An <strong>award-winning shower kit</strong> with body care products and tools for a proper clean from scalp to toe.</p>
           )}
-          {!guided && <p className="guided-scent">
+          <p className="guided-scent">
             <svg className="guided-detail-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true" focusable="false">
               <path d="M4 20 19 5M8 16l.5-5.5M8 16l5.5-.5M12 12l.5-5.5M12 12l5.5-.5M16 8l.5-4M16 8l4-.5" />
             </svg>
-            <span>Signature scent: <strong>Cedarwood + Vetiver</strong></span>
-          </p>}
+            <span>Signature scent <strong>Cedarwood + Vetiver</strong></span>
+          </p>
           {!guided && purchasePerks}
-          {guided && <p className="guided-hero-award-text">Esquire’s Best Grooming Kit 2026</p>}
+          <p className="guided-hero-award-text">Esquire’s Best Grooming Kit 2026</p>
           <div className="guided-actions" ref={actionsRef}>{children}</div>
-          {guided && <p className="guided-cta-note">Get a kit recommendation in about 30 seconds.</p>}
+          <div className="guided-hero-followup">
+            {guided && <p className="guided-cta-note">Get a kit recommendation in about 30 seconds.</p>}
+            <a
+              className="guided-film-link"
+              href={guided ? '#ritual-preview' : '#ritual'}
+              onClick={() => capture('ritual_preview_link_clicked', { page: guided ? 'guided' : 'full' })}
+            >
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M5 2.5 13 8l-8 5.5z" /></svg>
+              Watch the routine · 30 sec
+            </a>
+          </div>
           <WelcomeOffer />
         </div>
-        {guided ? <KitPhoto kit={ground} hero /> : <KitPhoto kit={ritual} hero promo={promo} />}
+        {guided ? <KitPhoto kit={ground} hero /> : <KitPhoto kit={ritual} hero promo={promo} showAward={false} />}
       </div>
       <ExpertQuote>SOLUM turns the shower into a consistent habit</ExpertQuote>
     </>

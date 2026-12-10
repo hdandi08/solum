@@ -8,6 +8,7 @@ import WelcomeOffer from '../components/metaPromo/WelcomeOffer.jsx';
 import { useMetaPromo } from '../components/metaPromo/metaPromoContext.js';
 import ProductPhotoSwitcher from '../components/ProductPhotoSwitcher.jsx';
 import ProductLineup from '../components/ProductLineup.jsx';
+import RitualPreview from '../components/RitualPreview.jsx';
 import ProductCards from '../components/ProductCards.jsx';
 import {productPhotography,productLeadPhoto} from '../data/productPhotography.js';
 import { ARGAN_QUOTE, BARRIER_ALTERNATIVES, BENEFITS, INTENT_LABELS, INTENT_QUESTION, KIT_SUMMARIES, RITUAL_OUTCOME_PORTRAIT, SURVEY } from '../data/guidedShower.js';
@@ -486,11 +487,7 @@ export default function GuidedShowerPage() {
               <ShowerHero headingRef={headingRef} actionsRef={actionsRef} guided>
                 {guideStartActions()}
               </ShowerHero>
-              <section className="guided-why" aria-labelledby="guided-why-heading">
-                <h2 id="guided-why-heading">Why it works</h2>
-                <p className="guided-why-intro">A 10-minute daily routine with a step-by-step guide in the box.</p>
-                <ShowerBenefits />
-              </section>
+              <RitualPreview id="ritual-preview" />
               <PressStrip />
               <ProductLineup onExplore={openProducts} />
             </>

@@ -237,9 +237,9 @@ describe('premium homepage direction', () => {
     expect(home.indexOf('<FAQ />')).toBeLessThan(home.indexOf('<CTASection />'));
     expect(home.indexOf('<Marquee />')).toBeLessThan(home.indexOf('<ProblemSection />'));
     expect(home.indexOf('<ProblemSection />')).toBeLessThan(home.indexOf('<KitComparison />'));
-    expect(home.indexOf('<KitComparison />')).toBeLessThan(home.indexOf('<RitualInAction />'));
-    expect(home.indexOf('<RitualInAction />')).toBeLessThan(home.indexOf('<ProductLineup />'));
-    expect(home.indexOf('<RitualInAction />')).toBeLessThan(home.indexOf('<WhatSolumIs />'));
+    expect(home.indexOf('<KitComparison />')).toBeLessThan(home.indexOf('<RitualPreview id="ritual" />'));
+    expect(home.indexOf('<RitualPreview id="ritual" />')).toBeLessThan(home.indexOf('<ProductLineup />'));
+    expect(home.indexOf('<RitualPreview id="ritual" />')).toBeLessThan(home.indexOf('<WhatSolumIs />'));
     expect(home.indexOf('<WhatSolumIs />')).toBeLessThan(home.indexOf('<SystemSection />'));
     expect(home).not.toContain('<FrictionStrip />');
   });

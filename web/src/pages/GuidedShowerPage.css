@@ -124,14 +124,17 @@
   line-height: 1.3;
 }
 .guided-why h2 { margin-bottom: 4px; font-size: 22px; }
-.guided-why .guided-why-intro { margin: 0 0 14px; color: var(--stone); }
 .guided-why dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .guided-why dt { margin-bottom: 4px; font-weight: 600; }
 .guided-why dd { color: var(--mist); }
 .guided-hero-copy .guided-purchase-perks { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--stone); font-size: 15px; }
 .guided-purchase-perks strong { color: var(--bone); font-weight: 600; }
 .guided-purchase-perks .price-comparison { font-size: 1.15em; }
-.guided-hero-copy .guided-cta-note { margin: 6px 0 0; color: var(--mist); font-size: 15px; }
+.guided-hero-followup { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; margin-top: 5px; }
+.guided-hero-copy .guided-cta-note { margin: 0; color: var(--mist); font-size: 15px; }
+.guided-film-link { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; color: var(--bone); font-weight: 600; text-underline-offset: 4px; }
+.guided-film-link:hover, .guided-film-link:focus-visible { text-decoration: underline; }
+.guided-film-link svg { color: var(--blit); }
 .guided-purchase-perks > span { display: inline-flex; align-items: center; gap: 6px; padding-left: 10px; border-left: 1px solid var(--guided-edge); }
 .guided-screen .guided-preview-offer { color: var(--stone); font-size: 15px; }
 .guided-preview-offer strong { color: var(--bone); font-weight: 600; }

@@ -187,3 +187,33 @@ test('Instagram visitors can use the checkout form and still open their browser'
     await context.close();
   }
 });
+
+test('the homepage selects one responsive ritual preview only after the shopper presses play', async ({ page }) => {
+  const filmRequests: string[] = [];
+  await page.route('**/video/preview/*.mp4', (route) => {
+    filmRequests.push(route.request().url());
+    return route.abort();
+  });
+  const mobile = page.viewportSize()!.width <= 600;
+  const format = mobile ? 'mobile' : 'desktop';
+
+  await page.goto('/?utm_source=film-test');
+  const hero = page.locator('.guided-hero');
+  await expect(hero.getByText('Cedarwood + Vetiver', { exact: true })).toBeVisible();
+  await hero.getByRole('link', { name: 'Watch the routine · 30 sec' }).click();
+  await expect(page).toHaveURL(/\?utm_source=film-test#ritual-preview$/);
+
+  const preview = page.getByRole('region', { name: 'A preview of your ritual' });
+  await expect(preview.getByRole('heading')).toBeInViewport();
+  const poster = preview.locator('picture img');
+  await expect.poll(() => poster.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0 && img.currentSrc)).toMatch(new RegExp(`ritual-preview-${format}\\.webp$`));
+  await expect(preview.locator('video')).toHaveAttribute('preload', 'none');
+  await expect(preview.locator('video')).not.toHaveAttribute('src', /.+/);
+  expect(filmRequests).toEqual([]);
+
+  await preview.getByRole('button', { name: 'See the routine · 30 sec' }).click();
+  await expect(preview.getByRole('button', { name: 'Try video again' })).toBeVisible();
+  expect(filmRequests).toEqual([expect.stringMatching(new RegExp(`solum-routine-v1-${format}\\.mp4$`))]);
+  await preview.getByText('Read the product benefits', { exact: true }).click();
+  await expect(preview.getByText('Leaves skin feeling softer.')).toBeVisible();
+});
