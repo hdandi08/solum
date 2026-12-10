@@ -142,9 +142,8 @@ export function buildAndroidIntentUrl(httpsUrl) {
 }
 
 /**
- * Whether /buy should wrap its payment area in the in-app-browser guidance
- * card. Stripe still mounts immediately and can expose any method it detects;
- * the card also retains external-browser and standard-card routes.
+ * Whether /buy should show the browser guidance card before the card form.
+ * Facebook and Instagram open directly on the form and use an optional nudge.
  * `?forceIab=1` forces it for preview in any browser.
  * @param {string} [ua] user-agent; defaults to navigator.userAgent
  * @param {string} [search] location search string, e.g. '?forceIab=1'
@@ -152,7 +151,8 @@ export function buildAndroidIntentUrl(httpsUrl) {
  */
 export function shouldShowIabGate(ua, search) {
   if (search && new URLSearchParams(search).has('forceIab')) return true;
-  if (!isInAppBrowser(ua)) return false;
+  const app = detectInAppBrowser(ua);
+  if (app === 'none' || app === 'facebook' || app === 'instagram') return false;
   const platform = detectPlatform(ua);
   return platform === 'ios' || platform === 'android';
 }

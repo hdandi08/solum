@@ -144,6 +144,11 @@
 .guided-kit-photo > div > img,
 .guided-benefit img { display: block; width: 100%; }
 .guided-kit-photo > div > img { height: auto; }
+.guided-kit-photo > div > .guided-hero-in-use {
+  aspect-ratio: 5 / 4;
+  object-fit: cover;
+  object-position: center 35%;
+}
 .guided-kit-photo figcaption { margin-top: 6px; }
 .guided-hero-photo figcaption .price-comparison { color: var(--bone); font-weight: 600; }
 .guided-kit-photo .award-proof {

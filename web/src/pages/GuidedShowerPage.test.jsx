@@ -17,13 +17,13 @@ it('makes four original product previews and the full library crawlable on the g
 vi.mock('../lib/analytics.js', () => ({ capture: () => {} }));
 await vi.hoisted(async () => { globalThis.React = (await import('react')).default; });
 
-it('leads with the award-winning kit and shows the open-box photo before the three steps', () => {
+it('leads with RITUAL pricing and shows the back cloth in use before the routine', () => {
   const html = renderToStaticMarkup(<MemoryRouter><GuidedShowerPage /></MemoryRouter>);
   const heroCopy = html.indexOf('class="guided-hero-copy"');
   const esquire = html.indexOf('alt="Esquire"');
-  const start = html.indexOf('Find the right kit');
-  const price = html.indexOf('Kits from £65', heroCopy);
-  const kitPhoto = html.indexOf('alt="Inside the SOLUM RITUAL box');
+  const start = html.indexOf('See what’s in RITUAL');
+  const price = html.indexOf('<strong>RITUAL £85</strong>', heroCopy);
+  const kitPhoto = html.indexOf('alt="The SOLUM Back Scrub Cloth in use across the shoulders');
   const seal = html.indexOf('alt="RITUAL: Best Grooming Kit winner');
   const why = html.indexOf('Why it works', heroCopy);
   const expert = html.indexOf('SOLUM turns the shower into a consistent habit', kitPhoto);
@@ -34,27 +34,22 @@ it('leads with the award-winning kit and shows the open-box photo before the thr
   expect(html).toContain('Compare kits</button>');
   expect(html).toMatch(/<button[^>]*>Why SOLUM<\/button>/);
   expect(html).not.toMatch(/href="\/full#what"[^>]*>Why SOLUM<\/a>/);
-  expect(html).toContain('Inside RITUAL · £85');
-  expect(html.slice(heroCopy, start)).toContain('Shower every day and still don’t feel properly clean?');
+  expect(html).toContain('03 Back Scrub Cloth · Included in RITUAL');
+  expect(html.slice(heroCopy, start)).toContain('A better clean for the places you miss.');
   expect(why).toBeGreaterThan(kitPhoto);
   expect(expert).toBeGreaterThan(kitPhoto);
   expect(expert).toBeLessThan(why);
   expect(why).toBeLessThan(publications);
-  expect(html.slice(why, publications)).toContain('A daily shower and weekly reset, designed for men.');
-  expect(html.slice(heroCopy, start)).toContain('An <strong>award-winning shower kit</strong>');
-  expect(html.slice(heroCopy, start)).toContain('makes a scalp-to-toe clean an easy daily habit.');
-  expect(html.slice(heroCopy, start).match(/class="guided-detail-icon"/g)).toHaveLength(2);
+  expect(html.slice(why, publications)).toContain('A 10-minute daily routine with a step-by-step guide in the box.');
+  expect(html.slice(why, publications)).toContain('Find the right kit</button>');
+  expect(html.slice(heroCopy, start)).toContain('Reach your back, scrub your scalp and step out with softer skin.');
+  expect(html.slice(heroCopy, start)).toContain('Free UK delivery');
   const benefits = html.slice(why, publications);
   expect(benefits).toContain('<dt>Gentle cleanse</dt><dd>Our sulphate-free amino acid body wash lifts sweat and grime. Formulated at pH 4.5.');
   expect(benefits).toContain('<dt>A more thorough clean</dt><dd>The silicone massager helps loosen scalp buildup. A long cloth reaches your back, with a separate soft cloth for intimate areas.');
   expect(benefits).toContain('<dt>Softer skin</dt><dd>Fast-absorbing lotion helps hold in moisture. Both kits pair a Korean bathhouse-inspired exfoliating mitt with Moroccan clay for a deeper weekly reset. RITUAL adds argan oil.');
-  expect(html.slice(heroCopy, start)).not.toContain('A 10-minute routine with sulphate-free body wash');
-  const scent = html.indexOf('Signature scent: <strong>Cedarwood + Vetiver</strong>', heroCopy);
-  expect(scent).toBeGreaterThan(heroCopy);
-  expect(scent).toBeLessThan(start);
-  expect(html.slice(heroCopy, start)).not.toContain('alt="Esquire"');
-  expect(html).toContain('src="/products/kit/still.webp"');
-  expect(html).toContain('/products/kit/still@800.webp 800w');
+  expect(html).toContain('src="/products/kit/model-back.webp"');
+  expect(html).toContain('/products/kit/model-back@600.webp 600w');
   expect(kitPhoto).toBeGreaterThan(start);
   expect(seal).toBeGreaterThan(kitPhoto);
   expect(esquire).toBeGreaterThan(publications);
@@ -102,8 +97,7 @@ it('shows the regular and discounted prices as soon as an offer is applied', () 
   const render = (page) => renderToStaticMarkup(<MemoryRouter><MetaPromoContext.Provider value={active}>{page}</MetaPromoContext.Provider></MemoryRouter>);
   const guided = render(<GuidedShowerPage />);
   const hero = guided.match(/<p class="guided-purchase-perks">.*?<\/p>/s)?.[0];
-  expect(hero).toMatch(/Kits from.*<s>.*£65.*<\/s>.*£58\.50/);
-  expect(guided).toMatch(/<figcaption>Inside RITUAL .*<s>.*£85.*<\/s>.*£76\.50.*<\/figcaption>/);
+  expect(hero).toMatch(/RITUAL.*<s>.*£85.*<\/s>.*£76\.50/);
   const kits = render(<FullSite />).match(/<section class="kits-section".*?<\/section>/s)?.[0];
   expect(kits).toMatch(/<s>.*£85.*<\/s>.*£76\.50/);
   expect(kits).toMatch(/<s>.*£65.*<\/s>.*£58\.50/);

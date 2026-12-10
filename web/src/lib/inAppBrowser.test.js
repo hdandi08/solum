@@ -140,8 +140,9 @@ describe('buildAndroidIntentUrl', () => {
 });
 
 describe('shouldShowIabGate', () => {
-  it('shows for Facebook iOS in-app browser', () =>
-    expect(shouldShowIabGate(UA.facebook, '')).toBe(true));
+  it.each([UA.facebook, UA.instagram])('opens the card form by default for Meta in-app browsers (%s)', (userAgent) => {
+    expect(shouldShowIabGate(userAgent, '')).toBe(false);
+  });
   it('shows for a generic Android WebView', () =>
     expect(shouldShowIabGate(UA.androidWv, '')).toBe(true));
   it('hides for real Safari', () =>

@@ -1508,7 +1508,6 @@ export default function BuyPage() {
                     </IabCheckoutGate>
                   ) : (
                     <>
-                      <InAppBrowserBanner variant="inline" />
                       {kitPickerOpen && <CheckoutDispatch dispatch={typeof window === 'undefined' || inventory?.[selectedKit]?.available === false ? null : dispatch} />}
                       <ExpressCheckoutIntro />
                       {expressCheckoutElement}
@@ -1569,9 +1568,7 @@ export default function BuyPage() {
                   </div>
                 </form>
               )}
-
-
-
+              {step === 'details' && !iabGate && !quantityEditorOpen && <InAppBrowserBanner variant="inline" />}
 
               {/* Step 2: Delivery */}
               {step === 'delivery' && (

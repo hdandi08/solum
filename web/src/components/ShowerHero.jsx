@@ -44,29 +44,56 @@ export function KitPhoto({ kit, hero = false, promo, showAward = true }) {
   );
 }
 
-export default function ShowerHero({ headingRef, actionsRef, children }) {
+function RitualInUsePhoto() {
+  return (
+    <figure className="guided-kit-photo guided-hero-photo">
+      <div>
+        <img
+          className="guided-hero-in-use"
+          src="/products/kit/model-back.webp"
+          srcSet="/products/kit/model-back@600.webp 600w, /products/kit/model-back.webp 1600w"
+          sizes="(max-width: 670px) calc(100vw - 28px), (max-width: 1092px) calc(48vw - 16px), 503px"
+          width="1600"
+          height="2398"
+          alt="The SOLUM Back Scrub Cloth in use across the shoulders"
+          fetchPriority="high"
+        />
+        <AwardProof sealOnly />
+      </div>
+      <figcaption>03 Back Scrub Cloth · Included in RITUAL</figcaption>
+    </figure>
+  );
+}
+
+export default function ShowerHero({ headingRef, actionsRef, shopRitual = false, children }) {
   const { promo } = useMetaPromo();
-  const startingPrice = kitDisplayPrice(ground, promo);
+  const price = kitDisplayPrice(shopRitual ? ritual : ground, promo);
   return (
     <>
       <div className="guided-split guided-hero">
         <div className="guided-hero-copy">
-          <h1 ref={headingRef} tabIndex={-1}>Shower every day and still don’t feel properly clean?</h1>
-          <p className="guided-proposition">An <strong>award-winning shower kit</strong> that makes a scalp-to-toe clean an easy daily habit.</p>
-          <p className="guided-scent">
+          <h1 ref={headingRef} tabIndex={-1}>
+            {shopRitual ? 'A better clean for the places you miss.' : 'Shower every day and still don’t feel properly clean?'}
+          </h1>
+          {shopRitual ? (
+            <p className="guided-proposition">Reach your back, scrub your scalp and step out with softer skin. RITUAL brings the tools and body care together in one kit.</p>
+          ) : (
+            <p className="guided-proposition">An <strong>award-winning shower kit</strong> that makes a scalp-to-toe clean an easy daily habit.</p>
+          )}
+          {!shopRitual && <p className="guided-scent">
             <svg className="guided-detail-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true" focusable="false">
               <path d="M4 20 19 5M8 16l.5-5.5M8 16l5.5-.5M12 12l.5-5.5M12 12l5.5-.5M16 8l.5-4M16 8l4-.5" />
             </svg>
             <span>Signature scent: <strong>Cedarwood + Vetiver</strong></span>
-          </p>
+          </p>}
           <p className="guided-purchase-perks">
-            <strong>Kits from <PriceComparison {...startingPrice} /></strong>
+            <strong>{shopRitual ? 'RITUAL ' : 'Kits from '}<PriceComparison {...price} /></strong>
             <span><TruckIcon className="guided-detail-icon" />Free UK delivery</span>
           </p>
           <div className="guided-actions" ref={actionsRef}>{children}</div>
           <WelcomeOffer />
         </div>
-        <KitPhoto kit={ritual} hero promo={promo} />
+        {shopRitual ? <RitualInUsePhoto /> : <KitPhoto kit={ritual} hero promo={promo} />}
       </div>
       <ExpertQuote>SOLUM turns the shower into a consistent habit</ExpertQuote>
     </>

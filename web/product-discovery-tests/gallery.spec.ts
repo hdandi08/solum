@@ -129,3 +129,49 @@ test('product names, original images and links remain available without JavaScri
   await expect(page.locator('.product-gallery-main img')).toHaveAttribute('src','/products/02/detail.webp');
  }finally{await context.close();}
 });
+
+
+test('the homepage CTA opens RITUAL details without requiring the guide', async ({ page }) => {
+  await page.goto('/?utm_source=fb&utm_campaign=shop-test&offer=WELCOME10');
+  const hero = page.locator('.guided-hero');
+  const primary = hero.getByRole('button', { name: 'See what’s in RITUAL', exact: true });
+  await expect(primary).toBeInViewport({ ratio: 1 });
+  await expect(hero.locator('.guided-purchase-perks')).toContainText('RITUAL £85');
+  await expect(hero.getByRole('button', { name: 'Compare kits', exact: true })).toBeVisible();
+
+  await primary.click();
+  const kit = page.locator('.guided-kit-details');
+  await expect(kit.getByRole('heading', { name: /^RITUAL/ })).toBeFocused();
+  await expect(kit.getByRole('heading', { name: 'Everything in the box' })).toBeVisible();
+  const buy = kit.getByRole('link', { name: 'Buy RITUAL', exact: true });
+  const destination = new URL((await buy.getAttribute('href'))!, page.url());
+  expect(destination.pathname).toBe('/buy');
+  expect(destination.searchParams.get('kit')).toBe('ritual');
+  expect(destination.searchParams.get('utm_campaign')).toBe('shop-test');
+  expect(destination.searchParams.get('offer')).toBe('WELCOME10');
+});
+
+test('Instagram visitors can use the checkout form and still open their browser', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Instagram 335.0',
+  });
+  try {
+    await context.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+    const checkout = await context.newPage();
+    await checkout.goto('/buy?kit=ritual');
+    const form = checkout.getByTestId('details-form');
+    await expect(form).toBeVisible();
+    await expect(form.getByTestId('email')).toBeEditable();
+    const open = checkout.getByRole('button', { name: /Open in your browser/ });
+    await expect(open).toBeVisible();
+    expect(await open.evaluate(element => Boolean(document.querySelector('[data-testid="details-form"]')?.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+    await open.click();
+    await expect(checkout.getByRole('dialog')).toContainText('Open in Safari');
+  } finally {
+    await context.close();
+  }
+});

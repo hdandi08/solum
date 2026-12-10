@@ -46,10 +46,9 @@
   color: rgba(240, 236, 226, 0.7);
   cursor: pointer;
 }
-/* Inline variant: in-flow card on /buy (details step) — sits above the form
-   instead of pinned over the fold, so the first paint never invites an exit. */
+/* The optional browser handoff follows the card details form on /buy. */
 .iab-inline {
-  margin: 0 0 18px;
+  margin: 16px 0 18px;
   border: 1px solid rgba(46, 109, 164, 0.35);
   background: rgba(46, 109, 164, 0.08);
 }
