@@ -73,10 +73,10 @@ export default function ShowerHero({ headingRef, actionsRef, guided = false, chi
       <div className="guided-split guided-hero">
         <div className="guided-hero-copy">
           <h1 ref={headingRef} tabIndex={-1}>
-            {guided ? 'A better clean for the places you miss.' : 'Shower every day and still don’t feel properly clean?'}
+            {guided ? 'A better clean from scalp to toe.' : 'Shower every day and still don’t feel properly clean?'}
           </h1>
           {guided ? (
-            <p className="guided-proposition">Reach your back, clean your scalp and step out with softer skin. Every kit includes a step-by-step shower guide.</p>
+            <p className="guided-proposition">Cleanse, exfoliate and moisturise with the products, tools and step-by-step guide in every kit. A daily routine for skin that feels softer and more comfortable.</p>
           ) : (
             <p className="guided-proposition">An <strong>award-winning shower kit</strong> that makes a scalp-to-toe clean an easy daily habit.</p>
           )}

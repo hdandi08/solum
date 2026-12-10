@@ -35,14 +35,15 @@ it('leads with the kit guide and shows the back cloth in use before the routine'
   expect(html).toMatch(/<button[^>]*>Why SOLUM<\/button>/);
   expect(html).not.toMatch(/href="\/full#what"[^>]*>Why SOLUM<\/a>/);
   expect(html).toContain('03 Back Scrub Cloth · Included in RITUAL');
-  expect(html.slice(heroCopy, start)).toContain('A better clean for the places you miss.');
+  expect(html.slice(heroCopy, start)).toContain('A better clean from scalp to toe.');
   expect(why).toBeGreaterThan(kitPhoto);
   expect(expert).toBeGreaterThan(kitPhoto);
   expect(expert).toBeLessThan(why);
   expect(why).toBeLessThan(publications);
   expect(html.slice(why, publications)).toContain('A 10-minute daily routine with a step-by-step guide in the box.');
-  expect(html.slice(heroCopy, start)).toContain('Reach your back, clean your scalp and step out with softer skin.');
-  expect(html.slice(heroCopy, start)).toContain('Every kit includes a step-by-step shower guide.');
+  expect(html.slice(heroCopy, start)).toContain('Cleanse, exfoliate and moisturise');
+  expect(html.slice(heroCopy, start)).toContain('step-by-step guide in every kit');
+  expect(html.slice(heroCopy, start)).toContain('A daily routine for skin that feels softer and more comfortable.');
   expect(html.slice(heroCopy, start)).toContain('Free UK delivery');
   const benefits = html.slice(why, publications);
   expect(benefits).toContain('<dt>Gentle cleanse</dt><dd>Our sulphate-free amino acid body wash lifts sweat and grime. Formulated at pH 4.5.');

@@ -137,7 +137,7 @@ test('the homepage leads into the guided kit recommendation and preserves the of
   const primary = hero.getByRole('button', { name: 'Find my shower upgrade', exact: true });
   await expect(primary).toBeInViewport({ ratio: 1 });
   await expect(hero.getByText('Get a kit recommendation in about 30 seconds.', { exact: true })).toBeInViewport();
-  await expect(hero.getByRole('heading', { name: 'A better clean for the places you miss.' })).toBeVisible();
+  await expect(hero.getByRole('heading', { name: 'A better clean from scalp to toe.' })).toBeVisible();
   await expect(hero.locator('.guided-purchase-perks')).toContainText('Kits from £65');
   await expect(hero.getByRole('button', { name: 'Compare kits', exact: true })).toBeVisible();
 
