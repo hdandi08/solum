@@ -152,7 +152,7 @@
 }
 .guided-kit-photo figcaption { margin-top: 6px; }
 .guided-hero-photo figcaption .price-comparison { color: var(--bone); font-weight: 600; }
-.guided-kit-photo .award-proof {
+.guided-kit-photo > div > .award-proof, .guided-hero-award {
   position: absolute;
   right: clamp(10px, 3%, 16px);
   top: clamp(10px, 3%, 16px);
@@ -161,6 +161,7 @@
   border: 0;
   background: transparent;
 }
+.guided-hero-award { display: grid; justify-items: center; gap: 2px; font-size: 13px; font-weight: 700; color: var(--bone); }
 .guided-kit-photo .award-proof-seal { width: 100%; height: auto; aspect-ratio: 1; }
 
 .guided-actions, .guided-survey-actions { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin-top: 16px; }

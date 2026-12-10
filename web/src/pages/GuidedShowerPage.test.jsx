@@ -17,12 +17,13 @@ it('makes four original product previews and the full library crawlable on the g
 vi.mock('../lib/analytics.js', () => ({ capture: () => {} }));
 await vi.hoisted(async () => { globalThis.React = (await import('react')).default; });
 
-it('leads with the kit guide and shows the back cloth in use before the routine', () => {
+it('leads with the GROUND starting price and explains what both kits do', () => {
   const html = renderToStaticMarkup(<MemoryRouter><GuidedShowerPage /></MemoryRouter>);
   const heroCopy = html.indexOf('class="guided-hero-copy"');
   const esquire = html.indexOf('alt="Esquire"');
   const start = html.indexOf('>Find my shower upgrade</button>', heroCopy);
-  const price = html.indexOf('<strong>Kits from £65</strong>', heroCopy);
+  const price = html.indexOf('<strong>Kits from £65 with GROUND</strong>', heroCopy);
+  const heading = html.indexOf('Get properly clean. Step out with confidence.', heroCopy);
   const kitPhoto = html.indexOf('alt="The SOLUM Back Scrub Cloth in use across the shoulders');
   const seal = html.indexOf('alt="RITUAL: Best Grooming Kit winner');
   const why = html.indexOf('Why it works', heroCopy);
@@ -30,20 +31,23 @@ it('leads with the kit guide and shows the back cloth in use before the routine'
   const publications = html.indexOf('aria-label="In the press"');
   expect(heroCopy).toBeGreaterThan(-1);
   expect(price).toBeGreaterThan(heroCopy);
-  expect(price).toBeLessThan(start);
+  expect(price).toBeLessThan(heading);
+  expect(heading).toBeLessThan(start);
   expect(html).toContain('Compare kits</button>');
   expect(html).toMatch(/<button[^>]*>Why SOLUM<\/button>/);
   expect(html).not.toMatch(/href="\/full#what"[^>]*>Why SOLUM<\/a>/);
-  expect(html).toContain('03 Back Scrub Cloth · Included in RITUAL');
-  expect(html.slice(heroCopy, start)).toContain('A better clean from scalp to toe.');
+  expect(html).toContain('03 Back Scrub Cloth · Included in both kits');
+  expect(html.slice(heroCopy, start)).toContain('Get properly clean. Step out with confidence.');
   expect(why).toBeGreaterThan(kitPhoto);
   expect(expert).toBeGreaterThan(kitPhoto);
   expect(expert).toBeLessThan(why);
   expect(why).toBeLessThan(publications);
   expect(html.slice(why, publications)).toContain('A 10-minute daily routine with a step-by-step guide in the box.');
-  expect(html.slice(heroCopy, start)).toContain('Cleanse, exfoliate and moisturise');
-  expect(html.slice(heroCopy, start)).toContain('step-by-step guide in every kit');
-  expect(html.slice(heroCopy, start)).toContain('A daily routine for skin that feels softer and more comfortable.');
+  expect(html.slice(heroCopy, start)).toContain('GROUND and RITUAL both');
+  expect(html.slice(heroCopy, start)).toContain('Wash away sweat and grime');
+  expect(html.slice(heroCopy, start)).toContain('after a workout, a sweaty commute or a long day');
+  expect(html.slice(heroCopy, start)).toContain('scalp-to-toe clean');
+  expect(html.slice(heroCopy, start)).toContain('RITUAL adds organic argan oil and a clay mixing bowl.');
   expect(html.slice(heroCopy, start)).toContain('Free UK delivery');
   const benefits = html.slice(why, publications);
   expect(benefits).toContain('<dt>Gentle cleanse</dt><dd>Our sulphate-free amino acid body wash lifts sweat and grime. Formulated at pH 4.5.');
@@ -54,6 +58,7 @@ it('leads with the kit guide and shows the back cloth in use before the routine'
   expect(kitPhoto).toBeGreaterThan(start);
   expect(html.slice(start, kitPhoto)).toContain('Get a kit recommendation in about 30 seconds.');
   expect(seal).toBeGreaterThan(kitPhoto);
+  expect(html.slice(seal, why)).toContain('<span>RITUAL</span>');
   expect(esquire).toBeGreaterThan(publications);
   expect(publications).toBeGreaterThan(kitPhoto);
   expect(publications).toBeLessThan(html.indexOf('id="products"'));
@@ -99,7 +104,7 @@ it('shows the regular and discounted prices as soon as an offer is applied', () 
   const render = (page) => renderToStaticMarkup(<MemoryRouter><MetaPromoContext.Provider value={active}>{page}</MetaPromoContext.Provider></MemoryRouter>);
   const guided = render(<GuidedShowerPage />);
   const hero = guided.match(/<p class="guided-purchase-perks">.*?<\/p>/s)?.[0];
-  expect(hero).toMatch(/Kits from.*<s>.*£65.*<\/s>.*£58\.50/);
+  expect(hero).toMatch(/Kits from.*<s>.*£65.*<\/s>.*£58\.50.*with GROUND/);
   const kits = render(<FullSite />).match(/<section class="kits-section".*?<\/section>/s)?.[0];
   expect(kits).toMatch(/<s>.*£85.*<\/s>.*£76\.50/);
   expect(kits).toMatch(/<s>.*£65.*<\/s>.*£58\.50/);

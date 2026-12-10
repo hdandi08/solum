@@ -58,9 +58,12 @@ function BackClothPhoto() {
           alt="The SOLUM Back Scrub Cloth in use across the shoulders"
           fetchPriority="high"
         />
-        <AwardProof sealOnly />
+        <div className="guided-hero-award">
+          <AwardProof sealOnly />
+          <span>RITUAL</span>
+        </div>
       </div>
-      <figcaption>03 Back Scrub Cloth · Included in RITUAL</figcaption>
+      <figcaption>03 Back Scrub Cloth · Included in both kits</figcaption>
     </figure>
   );
 }
@@ -68,15 +71,25 @@ function BackClothPhoto() {
 export default function ShowerHero({ headingRef, actionsRef, guided = false, children }) {
   const { promo } = useMetaPromo();
   const startingPrice = kitDisplayPrice(ground, promo);
+  const purchasePerks = (
+    <p className="guided-purchase-perks">
+      <strong>Kits from <PriceComparison {...startingPrice} />{guided && ' with GROUND'}</strong>
+      <span><TruckIcon className="guided-detail-icon" />Free UK delivery</span>
+    </p>
+  );
   return (
     <>
       <div className="guided-split guided-hero">
         <div className="guided-hero-copy">
+          {guided && purchasePerks}
           <h1 ref={headingRef} tabIndex={-1}>
-            {guided ? 'A better clean from scalp to toe.' : 'Shower every day and still don’t feel properly clean?'}
+            {guided ? 'Get properly clean. Step out with confidence.' : 'Shower every day and still don’t feel properly clean?'}
           </h1>
           {guided ? (
-            <p className="guided-proposition">Cleanse, exfoliate and moisturise with the products, tools and step-by-step guide in every kit. A daily routine for skin that feels softer and more comfortable.</p>
+            <>
+              <p className="guided-proposition">GROUND and RITUAL both give you a step-by-step, scalp-to-toe clean. Wash away sweat and grime after a workout, a sweaty commute or a long day.</p>
+              <p className="guided-note">RITUAL adds organic argan oil and a clay mixing bowl.</p>
+            </>
           ) : (
             <p className="guided-proposition">An <strong>award-winning shower kit</strong> that makes a scalp-to-toe clean an easy daily habit.</p>
           )}
@@ -86,10 +99,7 @@ export default function ShowerHero({ headingRef, actionsRef, guided = false, chi
             </svg>
             <span>Signature scent: <strong>Cedarwood + Vetiver</strong></span>
           </p>}
-          <p className="guided-purchase-perks">
-            <strong>Kits from <PriceComparison {...startingPrice} /></strong>
-            <span><TruckIcon className="guided-detail-icon" />Free UK delivery</span>
-          </p>
+          {!guided && purchasePerks}
           <div className="guided-actions" ref={actionsRef}>{children}</div>
           {guided && <p className="guided-cta-note">Get a kit recommendation in about 30 seconds.</p>}
           <WelcomeOffer />
