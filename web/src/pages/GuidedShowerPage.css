@@ -130,6 +130,7 @@
 .guided-hero-copy .guided-purchase-perks { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--stone); font-size: 15px; }
 .guided-purchase-perks strong { color: var(--bone); font-weight: 600; }
 .guided-purchase-perks .price-comparison { font-size: 1.15em; }
+.guided-hero-copy .guided-cta-note { margin: 6px 0 0; color: var(--mist); font-size: 15px; }
 .guided-purchase-perks > span { display: inline-flex; align-items: center; gap: 6px; padding-left: 10px; border-left: 1px solid var(--guided-edge); }
 .guided-screen .guided-preview-offer { color: var(--stone); font-size: 15px; }
 .guided-preview-offer strong { color: var(--bone); font-weight: 600; }

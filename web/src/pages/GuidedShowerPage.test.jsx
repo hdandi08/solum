@@ -21,7 +21,7 @@ it('leads with the kit guide and shows the back cloth in use before the routine'
   const html = renderToStaticMarkup(<MemoryRouter><GuidedShowerPage /></MemoryRouter>);
   const heroCopy = html.indexOf('class="guided-hero-copy"');
   const esquire = html.indexOf('alt="Esquire"');
-  const start = html.indexOf('>Find the right kit</button>', heroCopy);
+  const start = html.indexOf('>Find my shower upgrade</button>', heroCopy);
   const price = html.indexOf('<strong>Kits from £65</strong>', heroCopy);
   const kitPhoto = html.indexOf('alt="The SOLUM Back Scrub Cloth in use across the shoulders');
   const seal = html.indexOf('alt="RITUAL: Best Grooming Kit winner');
@@ -41,7 +41,8 @@ it('leads with the kit guide and shows the back cloth in use before the routine'
   expect(expert).toBeLessThan(why);
   expect(why).toBeLessThan(publications);
   expect(html.slice(why, publications)).toContain('A 10-minute daily routine with a step-by-step guide in the box.');
-  expect(html.slice(heroCopy, start)).toContain('Reach your back, scrub your scalp and step out with softer skin.');
+  expect(html.slice(heroCopy, start)).toContain('Reach your back, clean your scalp and step out with softer skin.');
+  expect(html.slice(heroCopy, start)).toContain('Every kit includes a step-by-step shower guide.');
   expect(html.slice(heroCopy, start)).toContain('Free UK delivery');
   const benefits = html.slice(why, publications);
   expect(benefits).toContain('<dt>Gentle cleanse</dt><dd>Our sulphate-free amino acid body wash lifts sweat and grime. Formulated at pH 4.5.');
@@ -50,6 +51,7 @@ it('leads with the kit guide and shows the back cloth in use before the routine'
   expect(html).toContain('src="/products/kit/model-back.webp"');
   expect(html).toContain('/products/kit/model-back@600.webp 600w');
   expect(kitPhoto).toBeGreaterThan(start);
+  expect(html.slice(start, kitPhoto)).toContain('Get a kit recommendation in about 30 seconds.');
   expect(seal).toBeGreaterThan(kitPhoto);
   expect(esquire).toBeGreaterThan(publications);
   expect(publications).toBeGreaterThan(kitPhoto);

@@ -450,7 +450,7 @@ export default function GuidedShowerPage() {
   function guideStartActions() {
     return (
       <>
-        <button className="guided-primary" type="button" onClick={startGuide}>Find the right kit</button>
+        <button className="guided-primary" type="button" onClick={startGuide}>Find my shower upgrade</button>
         <button className="guided-secondary" type="button" onClick={() => go('kits')}>Compare kits</button>
       </>
     );

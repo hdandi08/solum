@@ -76,7 +76,7 @@ export default function ShowerHero({ headingRef, actionsRef, guided = false, chi
             {guided ? 'A better clean for the places you miss.' : 'Shower every day and still don’t feel properly clean?'}
           </h1>
           {guided ? (
-            <p className="guided-proposition">Reach your back, scrub your scalp and step out with softer skin. Each kit includes the tools and body care for a simple routine.</p>
+            <p className="guided-proposition">Reach your back, clean your scalp and step out with softer skin. Every kit includes a step-by-step shower guide.</p>
           ) : (
             <p className="guided-proposition">An <strong>award-winning shower kit</strong> that makes a scalp-to-toe clean an easy daily habit.</p>
           )}
@@ -91,6 +91,7 @@ export default function ShowerHero({ headingRef, actionsRef, guided = false, chi
             <span><TruckIcon className="guided-detail-icon" />Free UK delivery</span>
           </p>
           <div className="guided-actions" ref={actionsRef}>{children}</div>
+          {guided && <p className="guided-cta-note">Get a kit recommendation in about 30 seconds.</p>}
           <WelcomeOffer />
         </div>
         {guided ? <BackClothPhoto /> : <KitPhoto kit={ritual} hero promo={promo} />}
