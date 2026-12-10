@@ -456,24 +456,11 @@ export default function GuidedShowerPage() {
     );
   }
 
-  function ritualActions(placement) {
-    return (
-      <>
-        <button className="guided-primary" type="button" onClick={() => {
-          capture('hero_cta_clicked', { variant: 'guided_ritual', kit: ritual.id, placement });
-          viewKit(ritual);
-        }}>See what’s in RITUAL</button>
-        <button className="guided-secondary" type="button" onClick={() => go('kits')}>Compare kits</button>
-      </>
-    );
-  }
-
   function scrollActions() {
     if (screen === 'kit') return buyLink(kit, 'guided-primary');
     if (screen === 'kits') return [buyLink(ritual, 'guided-primary'), buyLink(ground, 'guided-secondary')];
     if (screen === 'benefits') return recommendationActions();
-    if (screen === 'intro') return ritualActions('sticky');
-    if (screen === 'products') return guideStartActions();
+    if (screen === 'intro' || screen === 'products') return guideStartActions();
     return <button className="guided-primary" type="button" onClick={() => go('kits')}>Compare kits</button>;
   }
 
@@ -496,16 +483,13 @@ export default function GuidedShowerPage() {
         <div className={hasSharedContent ? undefined : `guided-screen guided-screen-${screen}`}>
           {screen === 'intro' && (
             <>
-              <ShowerHero headingRef={headingRef} actionsRef={actionsRef} shopRitual>
-                {ritualActions('hero')}
+              <ShowerHero headingRef={headingRef} actionsRef={actionsRef} guided>
+                {guideStartActions()}
               </ShowerHero>
               <section className="guided-why" aria-labelledby="guided-why-heading">
                 <h2 id="guided-why-heading">Why it works</h2>
                 <p className="guided-why-intro">A 10-minute daily routine with a step-by-step guide in the box.</p>
                 <ShowerBenefits />
-                <div className="guided-actions">
-                  <button className="guided-text" type="button" onClick={startGuide}>Find the right kit</button>
-                </div>
               </section>
               <PressStrip />
               <ProductLineup onExplore={openProducts} />

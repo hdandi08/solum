@@ -131,19 +131,26 @@ test('product names, original images and links remain available without JavaScri
 });
 
 
-test('the homepage CTA opens RITUAL details without requiring the guide', async ({ page }) => {
+test('the homepage leads into the guided kit recommendation and preserves the offer', async ({ page }) => {
   await page.goto('/?utm_source=fb&utm_campaign=shop-test&offer=WELCOME10');
   const hero = page.locator('.guided-hero');
-  const primary = hero.getByRole('button', { name: 'See what’s in RITUAL', exact: true });
+  const primary = hero.getByRole('button', { name: 'Find the right kit', exact: true });
   await expect(primary).toBeInViewport({ ratio: 1 });
-  await expect(hero.locator('.guided-purchase-perks')).toContainText('RITUAL £85');
+  await expect(hero.getByRole('heading', { name: 'A better clean for the places you miss.' })).toBeVisible();
+  await expect(hero.locator('.guided-purchase-perks')).toContainText('Kits from £65');
   await expect(hero.getByRole('button', { name: 'Compare kits', exact: true })).toBeVisible();
 
   await primary.click();
-  const kit = page.locator('.guided-kit-details');
-  await expect(kit.getByRole('heading', { name: /^RITUAL/ })).toBeFocused();
-  await expect(kit.getByRole('heading', { name: 'Everything in the box' })).toBeVisible();
-  const buy = kit.getByRole('link', { name: 'Buy RITUAL', exact: true });
+  await expect(page.getByRole('heading', { name: 'Who are you shopping for?' })).toBeFocused();
+  await page.getByRole('button', { name: 'For myself', exact: true }).click();
+  await page.getByRole('button', { name: 'I miss spots like my back or scalp', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('button', { name: 'Skin that feels soft and comfortable', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+
+  await expect(page.getByRole('heading', { name: 'Step out clean and confident.' })).toBeFocused();
+  await expect(page.locator('.guided-recommendation')).toContainText('We recommend RITUAL.');
+  const buy = page.locator('.guided-recommendation').getByRole('link', { name: 'Buy RITUAL', exact: true });
   const destination = new URL((await buy.getAttribute('href'))!, page.url());
   expect(destination.pathname).toBe('/buy');
   expect(destination.searchParams.get('kit')).toBe('ritual');

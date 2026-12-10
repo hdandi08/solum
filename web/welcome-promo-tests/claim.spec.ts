@@ -123,10 +123,11 @@ test('scrolling keeps the next kit action reachable without leaving the guide', 
   const { claims } = await mockWelcome(page);
   const actions = page.getByRole('group', { name: 'Quick kit actions' });
   await page.goto('/?offer=WELCOME20');
-  await expect(page.locator('.guided-purchase-perks')).toContainText('£68.00');
+  await expect(page.locator('.guided-purchase-perks')).toContainText('£52.00');
   await expect(actions).toHaveCount(0);
   const scrollToFooter = () => page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
   await scrollToFooter();
+  await expect(actions.getByRole('button', { name: 'Find the right kit' })).toBeInViewport();
   await expect(actions.getByRole('button', { name: 'Compare kits' })).toBeInViewport();
   await actions.getByRole('button', { name: 'Compare kits' }).click();
   await expect(page.getByRole('heading', { name: 'Compare the shower kits' })).toBeVisible();
@@ -221,12 +222,9 @@ for (const offer of sharedQuotes) {
     const { claims } = await mockWelcome(page);
     await page.goto(`/?offer=${offer.code}`);
     const hero = page.locator('.guided-purchase-perks');
-    await expect(hero).toContainText('RITUAL');
-    await expect(hero.locator('s')).toContainText('£85');
-    await expect(hero).toContainText(offer.ritualPrice);
-    await page.getByRole('button', { name: 'See what’s in RITUAL', exact: true }).click();
-    await expect(page.locator('.guided-kit-intro h1')).toContainText(offer.ritualPrice);
-    await page.getByRole('button', { name: '‹ Back', exact: true }).click();
+    await expect(hero).toContainText('Kits from');
+    await expect(hero.locator('s')).toContainText('£65');
+    await expect(hero).toContainText(offer.groundPrice);
     await page.getByRole('button', { name: 'Compare kits' }).click();
     const ritual = page.locator('.guided-kits article').first();
     const ground = page.locator('.guided-kits article').last();

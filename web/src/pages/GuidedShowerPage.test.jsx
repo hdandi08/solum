@@ -17,12 +17,12 @@ it('makes four original product previews and the full library crawlable on the g
 vi.mock('../lib/analytics.js', () => ({ capture: () => {} }));
 await vi.hoisted(async () => { globalThis.React = (await import('react')).default; });
 
-it('leads with RITUAL pricing and shows the back cloth in use before the routine', () => {
+it('leads with the kit guide and shows the back cloth in use before the routine', () => {
   const html = renderToStaticMarkup(<MemoryRouter><GuidedShowerPage /></MemoryRouter>);
   const heroCopy = html.indexOf('class="guided-hero-copy"');
   const esquire = html.indexOf('alt="Esquire"');
-  const start = html.indexOf('See what’s in RITUAL');
-  const price = html.indexOf('<strong>RITUAL £85</strong>', heroCopy);
+  const start = html.indexOf('>Find the right kit</button>', heroCopy);
+  const price = html.indexOf('<strong>Kits from £65</strong>', heroCopy);
   const kitPhoto = html.indexOf('alt="The SOLUM Back Scrub Cloth in use across the shoulders');
   const seal = html.indexOf('alt="RITUAL: Best Grooming Kit winner');
   const why = html.indexOf('Why it works', heroCopy);
@@ -41,7 +41,6 @@ it('leads with RITUAL pricing and shows the back cloth in use before the routine
   expect(expert).toBeLessThan(why);
   expect(why).toBeLessThan(publications);
   expect(html.slice(why, publications)).toContain('A 10-minute daily routine with a step-by-step guide in the box.');
-  expect(html.slice(why, publications)).toContain('Find the right kit</button>');
   expect(html.slice(heroCopy, start)).toContain('Reach your back, scrub your scalp and step out with softer skin.');
   expect(html.slice(heroCopy, start)).toContain('Free UK delivery');
   const benefits = html.slice(why, publications);
@@ -97,7 +96,7 @@ it('shows the regular and discounted prices as soon as an offer is applied', () 
   const render = (page) => renderToStaticMarkup(<MemoryRouter><MetaPromoContext.Provider value={active}>{page}</MetaPromoContext.Provider></MemoryRouter>);
   const guided = render(<GuidedShowerPage />);
   const hero = guided.match(/<p class="guided-purchase-perks">.*?<\/p>/s)?.[0];
-  expect(hero).toMatch(/RITUAL.*<s>.*£85.*<\/s>.*£76\.50/);
+  expect(hero).toMatch(/Kits from.*<s>.*£65.*<\/s>.*£58\.50/);
   const kits = render(<FullSite />).match(/<section class="kits-section".*?<\/section>/s)?.[0];
   expect(kits).toMatch(/<s>.*£85.*<\/s>.*£76\.50/);
   expect(kits).toMatch(/<s>.*£65.*<\/s>.*£58\.50/);
