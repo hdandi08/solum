@@ -104,6 +104,7 @@
 
 .guided-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(18px, 4vw, 54px); }
 .guided-hero { align-items: center; }
+.guided-hero-kit { align-items: start; }
 .guided-hero-copy { padding-inline-start: clamp(16px, 3vw, 32px); }
 .guided-hero h1 { max-width: 20ch; }
 .guided-hero-copy .guided-proposition,
@@ -145,14 +146,10 @@
 .guided-kit-photo > div > img,
 .guided-benefit img { display: block; width: 100%; }
 .guided-kit-photo > div > img { height: auto; }
-.guided-kit-photo > div > .guided-hero-in-use {
-  aspect-ratio: 5 / 4;
-  object-fit: cover;
-  object-position: center 35%;
-}
+.guided-hero-visual > .award-proof { margin-top: 14px; }
 .guided-kit-photo figcaption { margin-top: 6px; }
 .guided-hero-photo figcaption .price-comparison { color: var(--bone); font-weight: 600; }
-.guided-kit-photo > div > .award-proof, .guided-hero-award {
+.guided-kit-photo > div > .award-proof {
   position: absolute;
   right: clamp(10px, 3%, 16px);
   top: clamp(10px, 3%, 16px);
@@ -161,7 +158,6 @@
   border: 0;
   background: transparent;
 }
-.guided-hero-award { display: grid; gap: 2px; text-align: center; font-size: 13px; font-weight: 700; color: var(--bone); }
 .guided-kit-photo .award-proof-seal { width: 100%; height: auto; aspect-ratio: 1; }
 
 .guided-actions, .guided-survey-actions { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin-top: 16px; }

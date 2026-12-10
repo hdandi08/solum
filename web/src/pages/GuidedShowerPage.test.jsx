@@ -17,14 +17,14 @@ it('makes four original product previews and the full library crawlable on the g
 vi.mock('../lib/analytics.js', () => ({ capture: () => {} }));
 await vi.hoisted(async () => { globalThis.React = (await import('react')).default; });
 
-it('leads with the GROUND starting price and explains what both kits do', () => {
+it('leads with the GROUND starting price and shows what comes in the advertised kit', () => {
   const html = renderToStaticMarkup(<MemoryRouter><GuidedShowerPage /></MemoryRouter>);
   const heroCopy = html.indexOf('class="guided-hero-copy"');
   const esquire = html.indexOf('alt="Esquire"');
-  const start = html.indexOf('>Find my shower upgrade</button>', heroCopy);
+  const start = html.indexOf('>Find my kit</button>', heroCopy);
   const price = html.indexOf('<strong>Kits from £65 with GROUND</strong>', heroCopy);
-  const heading = html.indexOf('Get properly clean. Step out with confidence.', heroCopy);
-  const kitPhoto = html.indexOf('alt="The SOLUM Back Scrub Cloth in use across the shoulders');
+  const heading = html.indexOf('One kit. A proper clean from scalp to toe.', heroCopy);
+  const kitPhoto = html.indexOf('alt="Inside the SOLUM GROUND box with all included products and tools');
   const seal = html.indexOf('alt="RITUAL: Best Grooming Kit winner');
   const why = html.indexOf('Why it works', heroCopy);
   const expert = html.indexOf('SOLUM turns the shower into a consistent habit', kitPhoto);
@@ -36,29 +36,27 @@ it('leads with the GROUND starting price and explains what both kits do', () => 
   expect(html).toContain('Compare kits</button>');
   expect(html).toMatch(/<button[^>]*>Why SOLUM<\/button>/);
   expect(html).not.toMatch(/href="\/full#what"[^>]*>Why SOLUM<\/a>/);
-  expect(html).toContain('03 Back Scrub Cloth · Included in both kits');
-  expect(html.slice(heroCopy, start)).toContain('Get properly clean. Step out with confidence.');
+  expect(html).toContain('<figcaption>Inside GROUND</figcaption>');
+  expect(html.slice(heroCopy, start)).toContain('One kit. A proper clean from scalp to toe.');
   expect(why).toBeGreaterThan(kitPhoto);
   expect(expert).toBeGreaterThan(kitPhoto);
   expect(expert).toBeLessThan(why);
   expect(why).toBeLessThan(publications);
   expect(html.slice(why, publications)).toContain('A 10-minute daily routine with a step-by-step guide in the box.');
-  expect(html.slice(heroCopy, start)).toContain('GROUND and RITUAL both');
-  expect(html.slice(heroCopy, start)).toContain('Wash away sweat and grime');
-  expect(html.slice(heroCopy, start)).toContain('after a workout, a sweaty commute or a long day');
-  expect(html.slice(heroCopy, start)).toContain('scalp-to-toe clean');
+  expect(html.slice(heroCopy, start)).toContain('Both kits give you body wash, tools for your back and scalp, and moisturiser.');
+  expect(html.slice(heroCopy, start)).toContain('A step-by-step guide shows you what to use and when.');
   expect(html.slice(heroCopy, start)).toContain('RITUAL adds organic argan oil and a clay mixing bowl.');
   expect(html.slice(heroCopy, start)).toContain('Free UK delivery');
   const benefits = html.slice(why, publications);
   expect(benefits).toContain('<dt>Gentle cleanse</dt><dd>Our sulphate-free amino acid body wash lifts sweat and grime. Formulated at pH 4.5.');
   expect(benefits).toContain('<dt>A more thorough clean</dt><dd>The silicone massager helps loosen scalp buildup. A long cloth reaches your back, with a separate soft cloth for intimate areas.');
   expect(benefits).toContain('<dt>Softer skin</dt><dd>Fast-absorbing lotion helps hold in moisture. Both kits pair a Korean bathhouse-inspired exfoliating mitt with Moroccan clay for a deeper weekly reset. RITUAL adds argan oil.');
-  expect(html).toContain('src="/products/kit/model-back.webp"');
-  expect(html).toContain('/products/kit/model-back@600.webp 600w');
+  expect(html).toContain('src="/products/kit/ground.webp"');
+  expect(html).toContain('/products/kit/ground@600.webp 600w');
   expect(kitPhoto).toBeGreaterThan(start);
   expect(html.slice(start, kitPhoto)).toContain('Get a kit recommendation in about 30 seconds.');
   expect(seal).toBeGreaterThan(kitPhoto);
-  expect(html.slice(seal, why)).toContain('<span>RITUAL</span>');
+  expect(html.slice(seal, why)).toContain('RITUAL · Winner 2026');
   expect(esquire).toBeGreaterThan(publications);
   expect(publications).toBeGreaterThan(kitPhoto);
   expect(publications).toBeLessThan(html.indexOf('id="products"'));
