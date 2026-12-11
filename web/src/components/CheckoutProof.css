@@ -10,6 +10,8 @@
 .checkout-proof-condensed{display:flex;flex-direction:column;align-items:stretch;gap:4px;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid var(--line);}
 .checkout-proof-award{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--bone);text-decoration:none;}
 .checkout-proof-condensed .award-proof-seal{width:44px;height:44px;}
+.checkout-proof-esquire{display:block;flex:none;width:clamp(108px,28vw,152px);height:auto;filter:invert(1);}
+.checkout-proof-esquire + .checkout-proof-award-text strong{font-size:18px;}
 .checkout-proof-award-text{display:flex;flex-direction:column;gap:2px;}
 .checkout-proof-award-text strong{font-size:15px;font-weight:600;line-height:1.2;}
 .checkout-proof-award-text>span{font-size:12px;font-weight:300;color:var(--stone);line-height:1.3;}

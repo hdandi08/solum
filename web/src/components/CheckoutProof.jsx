@@ -4,14 +4,16 @@ import './CheckoutProof.css';
 
 const publications = [...PRESS.filter(item => item.tier === 'lead'), ...PRESS.filter(item => item.tier !== 'lead')];
 
-export default function CheckoutProof({ kitId, prominent = false, condensed = false }) {
+export default function CheckoutProof({ kitId, prominent = false, condensed = false, esquireWordmark = false }) {
   if (condensed) return (
     <div className="checkout-proof checkout-proof-condensed" aria-label="Awards and press">
       <a className="checkout-proof-award" href="/awards" target="_blank" rel="noreferrer">
-        <AwardProof compact sealOnly />
+        {esquireWordmark
+          ? <img className="checkout-proof-esquire" src="/press/esquire-logo.svg" alt="Esquire" width="783" height="116" />
+          : <AwardProof compact sealOnly />}
         <span className="checkout-proof-award-text">
-          <strong>RITUAL · Best Grooming Kit</strong>
-          <span>Esquire Grooming Awards 2026</span>
+          <strong>{esquireWordmark ? 'Best Grooming Kit' : 'RITUAL · Best Grooming Kit'}</strong>
+          <span>{esquireWordmark ? 'Grooming Awards 2026' : 'Esquire Grooming Awards 2026'}</span>
         </span>
       </a>
       <div className="checkout-proof-logos" aria-label="Featured in">

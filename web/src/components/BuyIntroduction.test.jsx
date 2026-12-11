@@ -21,6 +21,10 @@ describe('buy entry experience', () => {
     expect(html.indexOf('Clean that lasts. Confidence that shows.')).toBeLessThan(html.indexOf('checkout-proof-condensed'));
     expect(html).toContain('Signature scent · Cedarwood + Vetiver');
     expect(html).toContain('checkout-proof-condensed');
+    expect(html).toContain('src="/press/esquire-logo.svg" alt="Esquire"');
+    expect(html).toContain('<strong>Best Grooming Kit</strong>');
+    expect(html).toContain('Grooming Awards 2026');
+    expect(html).not.toContain('RITUAL · Best Grooming Kit');
   });
 
   it.each(['ritual', 'ground'])('skips the sales introduction after choosing %s on site', kitId => {
@@ -31,6 +35,7 @@ describe('buy entry experience', () => {
     expect(html).not.toContain('Signature scent · Cedarwood + Vetiver');
     expect(html).toContain('checkout-proof-condensed');
     expect(html).toContain('RITUAL · Best Grooming Kit');
+    expect(html).not.toContain('checkout-proof-esquire');
     for (const name of ['T3', 'Luxury Lifestyle Magazine', 'Carl Thompson', 'Men’s Fashion Magazine']) {
       expect(html).toContain(`alt="${name}"`);
     }

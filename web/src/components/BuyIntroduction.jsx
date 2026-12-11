@@ -12,7 +12,7 @@ export default function BuyIntroduction({ kitId }) {
         <p className="by-intro-sub">The guided shower routine for men. Ten minutes, scalp to toe, every step laid out, so it becomes a habit you keep.</p>
         <p className="by-intro-value"><strong>Signature scent · Cedarwood + Vetiver</strong></p>
       </>}
-      <CheckoutProof kitId={kitId} condensed />
+      <CheckoutProof kitId={kitId} condensed esquireWordmark={!fromSite} />
     </div>
   );
 }
