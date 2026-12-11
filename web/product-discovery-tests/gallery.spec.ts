@@ -136,6 +136,27 @@ test('product names, original images and links remain available without JavaScri
 });
 
 
+test('returning home from the guide hides the Back button, including after refresh', async ({ page }) => {
+  await page.goto('/');
+  const hero = page.locator('.guided-hero');
+  const back = page.getByRole('button', { name: '‹ Back', exact: true });
+  await expect(back).toHaveCount(0);
+
+  await hero.getByRole('button', { name: 'Get my kit', exact: true }).click();
+  await expect(back).toBeVisible();
+  await page.getByRole('link', { name: /^SOLUM Your body\. Done right\.$/i }).click();
+  await expect(hero).toBeVisible();
+  await expect(back).toHaveCount(0);
+
+  await page.reload();
+  await expect(hero).toBeVisible();
+  await expect(back).toHaveCount(0);
+
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Who are you shopping for?' })).toBeVisible();
+  await expect(back).toBeVisible();
+});
+
 test('the homepage leads into the guided kit recommendation and preserves the offer', async ({ page }) => {
   await page.goto('/?utm_source=fb&utm_campaign=shop-test&offer=WELCOME10');
   const hero = page.locator('.guided-hero');

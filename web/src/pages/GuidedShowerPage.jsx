@@ -299,7 +299,7 @@ export default function GuidedShowerPage() {
   const [scrolledActionsKey, setScrolledActionsKey] = useState(null);
   const showScrollActions = scrollActionScreens.has(screen) && scrolledActionsKey === key;
   const gift = intent === 'gift';
-  const canGoBack = depth > 0 || (incomingKit && screen !== 'intro');
+  const canGoBack = screen !== 'intro' && (depth > 0 || Boolean(incomingKit));
   const fullHref = href('/full');
   const nav = [
     [openWhy, 'Why SOLUM'],
