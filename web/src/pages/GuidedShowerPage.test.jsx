@@ -21,7 +21,7 @@ it('leads with the GROUND starting price and shows what comes in the advertised 
   const html = renderToStaticMarkup(<MemoryRouter><GuidedShowerPage /></MemoryRouter>);
   const heroCopy = html.indexOf('class="guided-hero-copy"');
   const esquire = html.indexOf('alt="Esquire"');
-  const start = html.indexOf('>Find the right kit</button>', heroCopy);
+  const start = html.indexOf('>Get my kit</button>', heroCopy);
   const price = html.indexOf('<strong>Kits from £65</strong>', heroCopy);
   const heading = html.indexOf('Shower every day and still don’t feel properly clean?', heroCopy);
   const kitPhoto = html.indexOf('alt="Inside the SOLUM GROUND box with all included products and tools');

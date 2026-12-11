@@ -124,11 +124,11 @@ test('scrolling keeps the next kit action reachable without leaving the guide', 
   const actions = page.getByRole('group', { name: 'Quick kit actions' });
   await page.goto('/?offer=WELCOME20');
   await expect(page.locator('.guided-purchase-perks')).toContainText('£52.00');
-  await expect(page.locator('.guided-hero').getByRole('button', { name: 'Find the right kit' })).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.guided-hero').getByRole('button', { name: 'Get my kit' })).toBeInViewport({ ratio: 1 });
   await expect(actions).toHaveCount(0);
   const scrollToFooter = () => page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
   await scrollToFooter();
-  await expect(actions.getByRole('button', { name: 'Find the right kit' })).toBeInViewport();
+  await expect(actions.getByRole('button', { name: 'Get my kit' })).toBeInViewport();
   await expect(actions.getByRole('button', { name: 'Compare kits' })).toBeInViewport();
   await actions.getByRole('button', { name: 'Compare kits' }).click();
   await expect(page.getByRole('heading', { name: 'Compare the shower kits' })).toBeVisible();
@@ -147,7 +147,7 @@ test('questions use compact press logos and the awards menu opens the complete c
   const logos = page.getByRole('group', { name: 'Press coverage' });
   await expect(fullPress).toHaveCount(1);
   await expect(logos).toHaveCount(0);
-  await page.getByRole('button', { name: 'Find the right kit' }).click();
+  await page.getByRole('button', { name: 'Get my kit' }).click();
   await page.getByRole('button', { name: 'For myself' }).click();
   await expect(fullPress).toHaveCount(0);
   await expect(logos.getByRole('img', { name: 'Esquire' })).toBeVisible();
@@ -168,7 +168,7 @@ test('both storefronts share the same awards, contact and ritual content and the
   const viewport = page.viewportSize()!;
   if (viewport.width < 500) await page.setViewportSize({ ...viewport, width: 320 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Find the right kit' }).click();
+  await page.getByRole('button', { name: 'Get my kit' }).click();
   await page.getByRole('button', { name: 'For myself' }).click();
   const answer = page.locator('.guided-answer-grid button').first();
   await answer.click();
@@ -208,7 +208,7 @@ test('the survey keeps Continue in view on short screens', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 460 });
   await mockWelcome(page);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Find the right kit' }).click();
+  await page.getByRole('button', { name: 'Get my kit' }).click();
   await page.getByRole('button', { name: 'For myself' }).click();
   const next = page.getByRole('button', { name: 'Continue', exact: true });
   await expect(next).toBeDisabled();
@@ -250,7 +250,7 @@ for (const offer of sharedQuotes) {
 test('recommendation Explore kits retains the lower starting price',async({page})=>{
   await mockWelcome(page);
   await page.goto('/?offer=WELCOME20');
-  await page.getByRole('button',{name:'Find the right kit'}).click();
+  await page.getByRole('button',{name:'Get my kit'}).click();
   await page.getByRole('button',{name:'For myself'}).click();
   await page.getByRole('button',{name:'My routine works for me'}).click();
   await page.getByRole('button',{name:'Feel clean for longer'}).click();
