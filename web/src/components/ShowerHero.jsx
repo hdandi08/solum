@@ -1,5 +1,6 @@
 import AwardProof from './AwardProof.jsx';
 import PriceComparison from './PriceComparison.jsx';
+import RitualPreview from './RitualPreview.jsx';
 import WelcomeOffer from './metaPromo/WelcomeOffer.jsx';
 import { useMetaPromo } from './metaPromo/metaPromoContext.js';
 import { TruckIcon } from './TrustBar.jsx';
@@ -8,6 +9,8 @@ import { kitDisplayPrice } from '../lib/kitOrder.js';
 
 const ground = KITS.find(({ id }) => id === 'ground');
 const ritual = KITS.find(({ id }) => id === 'ritual');
+
+export const HABIT_QUOTE = 'SOLUM turns the shower into a consistent habit';
 
 export function ExpertQuote({ children }) {
   return (
@@ -49,7 +52,7 @@ export function KitPhoto({ kit, hero = false, promo, showAward = true }) {
   );
 }
 
-export default function ShowerHero({ headingRef, actionsRef, guided = false, children }) {
+export default function ShowerHero({ headingRef, actionsRef, guided = false, press, children }) {
   const { promo } = useMetaPromo();
   const startingPrice = kitDisplayPrice(ground, promo);
   return (
@@ -78,9 +81,15 @@ export default function ShowerHero({ headingRef, actionsRef, guided = false, chi
           <div className="guided-actions" ref={actionsRef}>{children}</div>
           <WelcomeOffer />
         </div>
-        {guided ? <KitPhoto kit={ground} hero /> : <KitPhoto kit={ritual} hero promo={promo} />}
+        {guided && <RitualPreview id="ritual-preview" showAward />}
+        {guided ? (
+          <div className="guided-hero-media">
+            {press}
+            <KitPhoto kit={ritual} hero promo={promo} showAward={false} />
+          </div>
+        ) : <KitPhoto kit={ritual} hero promo={promo} />}
       </div>
-      <ExpertQuote>SOLUM turns the shower into a consistent habit</ExpertQuote>
+      {!guided && <ExpertQuote>{HABIT_QUOTE}</ExpertQuote>}
     </>
   );
 }

@@ -57,6 +57,23 @@
   object-fit: cover;
 }
 
+.ritual-preview-frame > .award-proof {
+  position: absolute;
+  inset: 10px 10px auto auto;
+  width: clamp(70px, 21%, 92px);
+  padding: 3px;
+  border: 1px solid #efd6a7;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #f0d9ac, #b38b4f 58%, #dec18f);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .4);
+}
+
+.ritual-preview-frame > .award-proof .award-proof-seal {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
 .ritual-preview-frame video { visibility: hidden; background: #08090b; }
 .ritual-preview-frame[data-active="true"] video { visibility: visible; }
 .ritual-preview-frame[data-active="true"] .ritual-preview-poster { visibility: hidden; }

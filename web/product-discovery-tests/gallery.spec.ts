@@ -76,6 +76,9 @@ test('homepage press logos fit on desktop and can be browsed on mobile', async (
   const press = page.getByRole('complementary', { name: 'In the press' });
   await press.scrollIntoViewIfNeeded();
   await expect(press).toHaveCSS('background-color', 'rgb(240, 236, 226)');
+  const kitPhoto = page.locator('.guided-hero-photo');
+  expect((await press.boundingBox())!.y).toBeLessThan((await kitPhoto.boundingBox())!.y);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
   const logos = press.getByRole('list');
   const esquire = logos.getByRole('link', { name: 'Esquire' });
   const last = logos.getByRole('link', { name: 'Men’s Fashion Magazine' });
@@ -89,7 +92,7 @@ test('homepage press logos fit on desktop and can be browsed on mobile', async (
     await expect(next).toBeHidden();
   } else {
     await expect(esquire).toBeInViewport({ ratio: 1 });
-    await expect(last).not.toBeInViewport();
+    await expect(last).not.toBeInViewport({ ratio: 1 });
     await next.focus();
     await page.keyboard.press('Enter');
     await expect.poll(() => logos.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
@@ -140,14 +143,15 @@ test('the homepage leads into the guided kit recommendation and preserves the of
   await expect(hero.getByRole('heading', { name: 'Clean that lasts. Confidence that shows.' })).toBeVisible();
   await expect(hero.locator('.guided-purchase-perks')).toContainText('Kits from £65');
   await expect(hero.getByRole('button', { name: 'Compare kits', exact: true })).toBeVisible();
-  const kitPhoto = hero.getByRole('img', { name: 'Inside the SOLUM GROUND box with all included products and tools' });
+  const kitPhoto = hero.getByRole('img', { name: 'Inside the SOLUM RITUAL box with all included products and tools' });
   await expect(kitPhoto).toBeVisible();
   await expect.poll(() => kitPhoto.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
   const award = hero.getByRole('group', { name: 'Esquire Grooming Awards 2026 winner' });
   await expect(award).toBeInViewport();
   await expect(award.getByText('Best Grooming Kit', { exact: true })).toBeVisible();
-  const seal = hero.locator('.guided-hero-photo > div > .award-proof img');
-  await expect(seal).toBeInViewport();
+  await expect(hero.locator('.guided-hero-photo .award-proof')).toHaveCount(0);
+  const seal = hero.locator('.ritual-preview-frame .award-proof img');
+  await expect(seal).toBeVisible();
   await expect.poll(() => seal.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
 
   await primary.click();
@@ -208,15 +212,16 @@ test('the homepage selects one responsive ritual preview only after the shopper 
   await expect(hero.getByRole('link', { name: /Watch the routine/ })).toHaveCount(0);
 
   const preview = page.getByRole('region', { name: 'A preview of your ritual' });
-  await preview.getByRole('heading').scrollIntoViewIfNeeded();
+  const play = preview.getByRole('button', { name: 'See the routine · 30 sec' });
   await expect(preview.getByRole('heading')).toBeInViewport();
+  await expect(play).toBeInViewport();
   const poster = preview.locator('picture img');
   await expect.poll(() => poster.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0 && img.currentSrc)).toMatch(new RegExp(`ritual-preview-v4-${format}\\.webp$`));
   await expect(preview.locator('video')).toHaveAttribute('preload', 'none');
   await expect(preview.locator('video')).not.toHaveAttribute('src', /.+/);
   expect(filmRequests).toEqual([]);
 
-  await preview.getByRole('button', { name: 'See the routine · 30 sec' }).click();
+  await play.click();
   await expect(preview.getByRole('button', { name: 'Try video again' })).toBeVisible();
   expect(filmRequests).toEqual([expect.stringMatching(new RegExp(`solum-routine-v4-${format}\\.mp4$`))]);
   await preview.getByText('Read the product benefits', { exact: true }).click();

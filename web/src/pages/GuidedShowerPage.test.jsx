@@ -17,18 +17,19 @@ it('makes four original product previews and the full library crawlable on the g
 vi.mock('../lib/analytics.js', () => ({ capture: () => {} }));
 await vi.hoisted(async () => { globalThis.React = (await import('react')).default; });
 
-it('leads with the GROUND starting price and shows what comes in the advertised kit', () => {
+it('leads with the starting price and features RITUAL with press above the kit photo', () => {
   const html = renderToStaticMarkup(<MemoryRouter><GuidedShowerPage /></MemoryRouter>);
   const heroCopy = html.indexOf('class="guided-hero-copy"');
   const esquire = html.indexOf('alt="Esquire"');
   const start = html.indexOf('>Get my kit</button>', heroCopy);
   const price = html.indexOf('<strong>Kits from £65</strong>', heroCopy);
   const heading = html.indexOf('Clean that lasts. Confidence that shows.', heroCopy);
-  const kitPhoto = html.indexOf('alt="Inside the SOLUM GROUND box with all included products and tools');
+  const kitPhoto = html.indexOf('alt="Inside the SOLUM RITUAL box with all included products and tools');
   const award = html.indexOf('class="guided-hero-award"', heroCopy);
   const preview = html.indexOf('A preview of your ritual', heroCopy);
   const expert = html.indexOf('SOLUM turns the shower into a consistent habit', kitPhoto);
   const publications = html.indexOf('aria-label="In the press"');
+  const products = html.indexOf('>Explore all 9 products', publications);
   expect(heroCopy).toBeGreaterThan(-1);
   expect(price).toBeGreaterThan(heroCopy);
   expect(price).toBeLessThan(heading);
@@ -38,14 +39,15 @@ it('leads with the GROUND starting price and shows what comes in the advertised 
   expect(html).toContain('Compare kits</button>');
   expect(html).toMatch(/<button[^>]*>Why SOLUM<\/button>/);
   expect(html).not.toMatch(/href="\/full#what"[^>]*>Why SOLUM<\/a>/);
-  expect(html).toContain('<figcaption>Inside GROUND</figcaption>');
-  const heroImage = html.slice(kitPhoto, html.indexOf('<figcaption>Inside GROUND'));
-  expect(heroImage).toContain('src="/awards/esquire-grooming-awards-2026-winner.webp"');
+  expect(html).toContain('<figcaption>Inside RITUAL · £85</figcaption>');
+  const heroImage = html.slice(kitPhoto, html.indexOf('<figcaption>Inside RITUAL'));
+  expect(heroImage).not.toContain('src="/awards/esquire-grooming-awards-2026-winner.webp"');
   expect(html.slice(heroCopy, start)).toContain('Clean that lasts. Confidence that shows.');
-  expect(preview).toBeGreaterThan(kitPhoto);
-  expect(expert).toBeGreaterThan(kitPhoto);
-  expect(expert).toBeLessThan(preview);
+  expect(preview).toBeGreaterThan(start);
   expect(preview).toBeLessThan(publications);
+  expect(publications).toBeLessThan(kitPhoto);
+  expect(products).toBeGreaterThan(publications);
+  expect(expert).toBeGreaterThan(products);
   expect(html.slice(preview, publications)).toContain('A 10-minute daily clean and a 22-minute weekly spa-style reset at home.');
   expect(html.slice(heading, start)).toContain('The guided shower routine for men. Ten minutes, scalp to toe, every step laid out, so it becomes a habit you keep.');
   expect(html.slice(heroCopy, start)).toContain('Cedarwood + Vetiver');
@@ -55,6 +57,7 @@ it('leads with the GROUND starting price and shows what comes in the advertised 
   expect(html.slice(heroCopy, start)).toContain('Free UK delivery');
   const film = html.slice(preview, publications);
   expect(film).toContain('See the routine');
+  expect(film).toContain('src="/awards/esquire-grooming-awards-2026-winner.webp"');
   expect(film).toContain('<video');
   expect(film).toContain('preload="none"');
   expect(film).not.toMatch(/<video[^>]* src=/);
@@ -63,8 +66,8 @@ it('leads with the GROUND starting price and shows what comes in the advertised 
   expect(film).toContain('Weekly spa-style reset · 22 min');
   expect(film).toContain('Amino acid formula at pH 4.5. Clean skin without the tight feel.');
   expect(film).toContain('Cold-pressed organic argan. Soft, comfortable skin after rinsing.');
-  expect(html).toContain('src="/products/kit/ground.webp"');
-  expect(html).toContain('/products/kit/ground@600.webp 600w');
+  expect(html).toContain('src="/products/kit/still.webp"');
+  expect(html).toContain('/products/kit/still@600.webp 600w');
   expect(kitPhoto).toBeGreaterThan(start);
   expect(award).toBeGreaterThan(heading);
   expect(award).toBeLessThan(start);
@@ -73,7 +76,6 @@ it('leads with the GROUND starting price and shows what comes in the advertised 
   expect(html.slice(award, start)).toContain('Best Grooming Kit');
   expect(html.slice(award, start)).toContain('Esquire Grooming Awards');
   expect(esquire).toBeGreaterThan(publications);
-  expect(publications).toBeGreaterThan(kitPhoto);
   expect(publications).toBeLessThan(html.indexOf('id="products"'));
   expect(html).not.toContain('Pause press strip');
   for (const name of ['T3', 'Luxury Lifestyle Magazine', 'Carl Thompson', 'Men’s Fashion Magazine']) {

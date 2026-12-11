@@ -3,6 +3,7 @@ import { CDN } from '../data/ritualVideo.js';
 import benefits from '../data/ritualPreviewBenefits.json';
 import { capture } from '../lib/analytics.js';
 import { createRitualPreviewEngagement } from '../lib/ritualPreviewEngagement.js';
+import AwardProof from './AwardProof.jsx';
 import './RitualPreview.css';
 
 const mobileQuery = '(max-width: 600px)';
@@ -18,7 +19,7 @@ function BenefitList({ products }) {
   );
 }
 
-export default function RitualPreview({ id }) {
+export default function RitualPreview({ id, showAward = false }) {
   const videoRef = useRef(null);
   const playRef = useRef(null);
   const posterRef = useRef(null);
@@ -76,6 +77,7 @@ export default function RitualPreview({ id }) {
           <source media={mobileQuery} srcSet="/video/ritual-preview-v4-mobile.webp" />
           <img ref={posterRef} src="/video/ritual-preview-v4-desktop.webp" alt="" loading="lazy" decoding="async" width="960" height="540" />
         </picture>
+        {showAward && status !== 'playing' && <AwardProof sealOnly />}
         <video
           ref={videoRef}
           controls

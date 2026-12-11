@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import ShowerHero, { ExpertQuote, KitPhoto } from '../components/ShowerHero.jsx';
+import ShowerHero, { ExpertQuote, HABIT_QUOTE, KitPhoto } from '../components/ShowerHero.jsx';
 import AwardProof from '../components/AwardProof.jsx';
 import Nav from '../components/Nav.jsx';
 import PriceComparison from '../components/PriceComparison.jsx';
@@ -8,7 +8,6 @@ import WelcomeOffer from '../components/metaPromo/WelcomeOffer.jsx';
 import { useMetaPromo } from '../components/metaPromo/metaPromoContext.js';
 import ProductPhotoSwitcher from '../components/ProductPhotoSwitcher.jsx';
 import ProductLineup from '../components/ProductLineup.jsx';
-import RitualPreview from '../components/RitualPreview.jsx';
 import ProductCards from '../components/ProductCards.jsx';
 import {productPhotography,productLeadPhoto} from '../data/productPhotography.js';
 import { ARGAN_QUOTE, BARRIER_ALTERNATIVES, BENEFITS, INTENT_LABELS, INTENT_QUESTION, KIT_SUMMARIES, RITUAL_OUTCOME_PORTRAIT, SURVEY } from '../data/guidedShower.js';
@@ -484,12 +483,11 @@ export default function GuidedShowerPage() {
         <div className={hasSharedContent ? undefined : `guided-screen guided-screen-${screen}`}>
           {screen === 'intro' && (
             <>
-              <ShowerHero headingRef={headingRef} actionsRef={actionsRef} guided>
+              <ShowerHero headingRef={headingRef} actionsRef={actionsRef} guided press={<PressStrip />}>
                 {guideStartActions()}
               </ShowerHero>
-              <RitualPreview id="ritual-preview" />
-              <PressStrip />
               <ProductLineup onExplore={openProducts} />
+              <ExpertQuote>{HABIT_QUOTE}</ExpertQuote>
             </>
           )}
           {screen === 'why' && (
