@@ -84,6 +84,7 @@ test('homepage press logos fit on desktop and can be browsed on mobile', async (
   const last = logos.getByRole('link', { name: 'Men’s Fashion Magazine' });
   await expect(logos.getByRole('link')).toHaveCount(5);
   await expect(esquire).toHaveAttribute('href', /^https:\/\/www\.esquire\.com\//);
+  expect((await esquire.getByRole('img').boundingBox())!.width).toBeGreaterThanOrEqual(116);
   await expect(logos).toHaveCSS('animation-name', 'none');
 
   const next = press.getByRole('button', { name: 'Next press logos' });

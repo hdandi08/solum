@@ -65,6 +65,7 @@
 .guided-press-logos {
   display: grid;
   grid-auto-flow: column;
+  grid-template-columns: minmax(116px, 1.55fr);
   grid-auto-columns: minmax(78px, 1fr);
   gap: 8px;
   overflow-x: auto;
@@ -85,6 +86,7 @@
 .guided-press-item:focus-visible { outline-offset: -3px; }
 .guided-press :is(a, button):focus-visible { outline-color: #1a4a78; }
 .guided-press-item img { width: min(100%, 94px); height: 30px; object-fit: contain; }
+.guided-press-item img[src$="/esquire-logo.svg"] { width: min(100%, 132px); height: 34px; }
 .guided-press-dark-logo { filter: brightness(0) invert(1); }
 .guided-press-item img[src$="/t3-logo.svg"] { height: 39px; filter: invert(1) contrast(2); mix-blend-mode: multiply; }
 .guided-press-item img[src$="/mens-fashion-magazine.jpg"] { height: 42px; mix-blend-mode: multiply; }
