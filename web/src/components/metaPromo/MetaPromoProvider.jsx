@@ -5,7 +5,7 @@ import {captureAwinAttribution} from '../../lib/awinAttribution.js';
 import {resolveAwcAttribution} from '../../lib/awinCookieBridge.js';
 import {guidedLandingEnabled} from '../../lib/guidedLanding.js';
 import {isOfferPercent} from '../../lib/kitOrder.js';
-import {readSharedOfferCode,saveSharedOfferCode,sharedOfferCode} from '../../lib/sharedOffer.js';
+import {normalizeSharedOfferCode,readSharedOfferCode,saveSharedOfferCode,sharedOfferCode} from '../../lib/sharedOffer.js';
 import {capture, fbLead} from '../../lib/analytics.js';
 import {META_PROMO_STORAGE_KEY, WELCOME_PROMO_STORAGE_KEY, metaPromoEnabled, welcomePromoEnabled, promoIsEligible, shouldAutoShowPromo, META_PROMO_CONSENT} from '../../lib/metaPromo.js';
 import './metaPromo.css';
@@ -49,7 +49,9 @@ export default function MetaPromoProvider({children}){
  const [now,setNow]=useState(Date.now());
  const [suppressed,setSuppressed]=useState(false);
  const visibleMs=useRef(0),browsed=useRef(false),autoShown=useRef(false);
- const dialog=useRef(null),emailInput=useRef(null);
+ const dialog=useRef(null),emailInput=useRef(null),codeInput=useRef(null);
+ const personalCode=useCode&&/^WELCOME-/i.test(code.trim());
+ const needsEmail=!useCode||personalCode||Boolean(recoveryNotice);
  useEffect(()=>{
   if(!linkOffer)return;
   setSavedOffer(linkOffer);
@@ -65,10 +67,10 @@ export default function MetaPromoProvider({children}){
   });
   const data=await response.json();if(!response.ok)throw Error(data.message ?? data.error ?? 'We could not check your invitation. Please try again.');return data;
  },[]);
- const refreshVisit=useCallback(()=>{
+ const refreshVisit=useCallback(requestedOffer=>{
   const version=++revision.current;
   const landingUrl=window.location.href;
-  const checkedOffer=activeOffer??(welcome?'WELCOME10':null);
+  const checkedOffer=requestedOffer??activeOffer??(welcome?'WELCOME10':null);
   const attribution=captureAwinAttribution();
   commit({...stateRef.current,eligible:false});
   // Serialize every landing, including routes entered while the initial token
@@ -78,10 +80,14 @@ export default function MetaPromoProvider({children}){
     const {shared_offer:offer,...data}=await request('visit',checkedOffer?{offer:checkedOffer}:{},landingUrl,attribution);
     const current=stateRef.current;
     commit({...current,...data,blocked:current.blocked||data.blocked,eligible:version===revision.current&&data.eligible&&!current.blocked,optedOut:data.redeemed?true:current.optedOut,claimed:data.redeemed||current.optedOut?undefined:(welcome?data.claimed:(data.claimed??current.claimed))});
-    if(checkedOffer&&version===revision.current)checkedSharedOffer({code:checkedOffer,offer:offer?.code===checkedOffer?{...offer,visitor_token:data.visitor_token}:null});
+    if(checkedOffer&&version===revision.current){
+     const result={code:checkedOffer,offer:offer?.code===checkedOffer?{...offer,visitor_token:data.visitor_token}:null};
+     if(!requestedOffer)checkedSharedOffer(result);
+     return result;
+    }
    }catch{
     commit({...stateRef.current,eligible:false});
-    if(checkedOffer&&version===revision.current)checkedSharedOffer({code:checkedOffer,offer:null});
+    if(checkedOffer&&version===revision.current&&!requestedOffer)checkedSharedOffer({code:checkedOffer,offer:null});
    }
   });
   return visits.current;
@@ -113,6 +119,7 @@ export default function MetaPromoProvider({children}){
   ?{...quote,email:state.offerEmail,valid:true,shared:true}:null;
  const personalPromo=enabled&&state.claimed?{...state.claimed,visitor_token:state.visitor_token,ends_at:state.claimed.ends_at??state.ends_at,valid:eligible&&Date.parse(state.claimed.ends_at??state.ends_at)>now}:null;
  const promo=sharedOffer?sharedPromo:personalPromo;
+ const canEnterCode=welcome&&!state.blocked&&!promo&&!sharedOffer?.pending;
  useEffect(()=>{if(open&&!busy&&(suppressed||modalSuppressed||pendingWithoutGuard||(!welcome&&!eligible)))setOpen(false);},[open,busy,suppressed,modalSuppressed,pendingWithoutGuard,eligible]);
  function close(){setOpen(false);setError('');commit({...stateRef.current,dismissedUntil:Math.min(Date.now()+7*86400000,Date.parse(stateRef.current.ends_at))});}
  useEffect(()=>{
@@ -120,7 +127,7 @@ export default function MetaPromoProvider({children}){
   const previous=document.activeElement;
   const overflow=document.body.style.overflow;document.body.style.overflow='hidden';
   const closeButton=dialog.current?.querySelector('button');
-  const initialFocus=window.matchMedia('(max-width:650px), (pointer:coarse)').matches ? closeButton : emailInput.current ?? closeButton;
+  const initialFocus=window.matchMedia('(max-width:650px), (pointer:coarse)').matches ? closeButton : codeInput.current ?? emailInput.current ?? closeButton;
   initialFocus?.focus({preventScroll:true});
   const key=e=>{
    if(e.key==='Escape'&&!busy){e.preventDefault();close();}
@@ -138,24 +145,32 @@ export default function MetaPromoProvider({children}){
   if(!enabled||claimInFlight.current)throw Error('Please wait before trying again.');
   claimInFlight.current=true;
   try{
-   // Public discounts do not depend on a private claim, inbox recovery or email
-   // delivery. Capture the lead separately after applying a server-checked quote.
-   if(welcome&&code===undefined){
+   const enteredOffer=welcome?normalizeSharedOfferCode(code):null;
+   if(welcome&&code!==undefined&&!enteredOffer&&!/^WELCOME-[A-F0-9]{16}$/i.test(code.trim())){
+    throw Error('Check your discount code and try again.');
+   }
+   // Shared offers use the same server-checked quote as offer links.
+   if(welcome&&(code===undefined||enteredOffer)){
+    const offerCode=enteredOffer??'WELCOME10';
     if(guard.current?.suppressed||forbiddenRoute.current)throw Error('Finish your current checkout step before applying your invitation.');
     await visits.current;
-    if(!promoIsEligible(stateRef.current)&&!stateRef.current.blocked)await refreshVisit();
-    const latest=sharedCheckRef.current;
-    const checked=latest?.code==='WELCOME10'?latest.offer:null;
-    if(!promoIsEligible(stateRef.current)||!checked||checked.discount_percent!==10||Date.parse(checked.ends_at)<=Date.now())throw Error('We couldn’t check your offer. Please try again.');
+    if(!enteredOffer&&!stateRef.current.blocked&&(!promoIsEligible(stateRef.current)||sharedCheckRef.current?.code!==offerCode))await refreshVisit();
+    const latest=enteredOffer?await refreshVisit(offerCode):sharedCheckRef.current;
+    const checked=latest?.code===offerCode?latest.offer:null;
+    if(!promoIsEligible(stateRef.current)||!isOfferPercent(checked?.discount_percent)||(!enteredOffer&&checked.discount_percent!==10)||!(Date.parse(checked.ends_at)>Date.now())){
+     throw Error(enteredOffer?'We couldn’t apply that discount code. Check the code and try again.':'We couldn’t check your offer. Please try again.');
+    }
     if(!guard.current){assertReservationEditable('buy',null);assertReservationEditable('express',null);}
     await guard.current?.beforeApply?.();
     if(stateRef.current.blocked||guard.current?.suppressed||forbiddenRoute.current)throw Error('We couldn’t check your offer. Please try again.');
-    const normalizedEmail=typeof email==='string'?email.trim().toLowerCase():undefined;
+    const normalizedEmail=!enteredOffer&&typeof email==='string'?email.trim().toLowerCase():undefined;
     commit({...stateRef.current,offerEmail:normalizedEmail,optedOut:false,claimed:undefined});
-    setSavedOffer('WELCOME10');saveSharedOfferCode('WELCOME10');
-    guard.current?.onApplied?.(normalizedEmail??'');
+    if(enteredOffer)checkedSharedOffer(latest);
+    setSavedOffer(offerCode);saveSharedOfferCode(offerCode);
+    if(linkOffer!==offerCode)clearOfferLink();
     if(normalizedEmail){
-     void request('capture',{email:normalizedEmail,kit,code:'WELCOME10',marketing_consent:consent}).then(data=>{
+     guard.current?.onApplied?.(normalizedEmail);
+     void request('capture',{email:normalizedEmail,kit,code:offerCode,marketing_consent:consent}).then(data=>{
       if(data.lead_event_id){capture('welcome_offer_claimed',{offer:'welcome',$insert_id:data.lead_event_id});fbLead(data.lead_event_id);}
      }).catch(()=>{/* Lead capture must never prevent using the public offer. */});
     }
@@ -187,6 +202,11 @@ export default function MetaPromoProvider({children}){
     claimed:{code:data.code,email:data.email,discount_percent:10,email_delivery:data.email_delivery},
    };
    commit(next);autoShown.current=true;
+   if(welcome&&activeOffer){
+    setSavedOffer(null);
+    saveSharedOfferCode(null);
+    clearOfferLink();
+   }
    guard.current?.onApplied?.(data.email);
    if(welcome && data.lead_event_id){
     capture('welcome_offer_claimed',{offer:'first_order_welcome',$insert_id:data.lead_event_id});
@@ -201,6 +221,12 @@ export default function MetaPromoProvider({children}){
    if(result?.recoveryNotice){setRecoveryNotice(result.recoveryNotice);setUseCode(true);}
   }catch(cause){setError(cause.message);}finally{setBusy(false);}
  }
+ function clearOfferLink(){
+  if(!linkOffer)return;
+  const params=new URLSearchParams(location.search);
+  params.delete('offer');
+  navigate({pathname:location.pathname,search:params.toString(),hash:location.hash},{replace:true,state:location.state});
+ }
  async function remove(){
   if(busy||claimInFlight.current)return;setBusy(true);setError('');
   try{
@@ -210,14 +236,12 @@ export default function MetaPromoProvider({children}){
    setSavedOffer(null);
    checkedSharedOffer(null);
    saveSharedOfferCode(null);
-   if(linkOffer){
-    const params=new URLSearchParams(location.search);params.delete('offer');
-    navigate({pathname:location.pathname,search:params.toString(),hash:location.hash},{replace:true,state:location.state});
-   }
+   clearOfferLink();
   }catch(cause){setError(cause.message);}finally{setBusy(false);}
  }
  function reopen(options={}){
-  if(!(welcome?welcomeAvailable:eligible)||guard.current?.suppressed||(!guard.current&&pendingCheckout())||modalForbidden.current||document.querySelector('[aria-modal="true"],dialog[open]'))return false;
+  const mayOpen=welcome?(options.useCode?canEnterCode:welcomeAvailable):eligible;
+  if(!mayOpen||guard.current?.suppressed||(!guard.current&&pendingCheckout())||modalForbidden.current||document.querySelector('[aria-modal="true"],dialog[open]'))return false;
   if(welcome){
    setKit(options.kit);setUseCode(options.useCode===true);setCode('');setRecoveryNotice('');
    setEmail(options.email ?? promo?.email ?? '');setConsent(false);
@@ -225,7 +249,7 @@ export default function MetaPromoProvider({children}){
   setError('');setOpen(true);
   return true;
  }
- const value={promo,eligible,welcome,welcomeAvailable,sharedOffer,submitClaim,setCheckoutGuard,reopen,remove,error};
+ const value={promo,eligible,welcome,welcomeAvailable,canEnterCode,sharedOffer,submitClaim,setCheckoutGuard,reopen,remove,error};
  return <Context.Provider value={enabled?value:EMPTY}>{children}
   {!welcome&&enabled&&eligible&&!suppressed&&!modalSuppressed&&!pendingWithoutGuard&&!open&&!state.claimed&&Boolean(state.dismissedUntil)&&<button type="button" className="meta-promo-reopen" onClick={value.reopen}>Your 10% invitation</button>}
   {open&&(welcome||eligible)&&(!suppressed||busy)&&!modalSuppressed&&!pendingWithoutGuard&&<div className="meta-promo-overlay" onClick={e=>{if(e.target===e.currentTarget&&!busy)close();}}>
@@ -235,16 +259,18 @@ export default function MetaPromoProvider({children}){
     <div className="meta-promo-content">
      <p className="meta-promo-eyebrow" id="meta-promo-title">{welcome?'Your SOLUM welcome.':'Your Black Friday invitation.'}</p>
      <PromoAvailability />
-     {promo?.valid?<><h2>10% applied.</h2><p>Your code</p><PromoCode code={promo.code}/>{!promo.shared&&<p>Use {promo.email} at checkout.</p>}
+     {promo?.valid?<><h2>{promo.discount_percent}% applied.</h2><p>Your code</p><PromoCode code={promo.code}/>{!promo.shared&&<p>Use {promo.email} at checkout.</p>}
       {welcome&&!promo.shared&&state.claimed?.email_delivery==='sent'&&<p role="status">We’ve emailed a copy of your code.</p>}
       {welcome&&!promo.shared&&state.claimed?.email_delivery==='failed'&&<p role="status">Your offer is ready. Copy the code above to keep it handy.</p>}
       <button type="button" className="meta-promo-submit" onClick={close}>{welcome&&location.pathname==='/buy'?'Continue to checkout':'Continue shopping'}</button></>:<>
-      <h2><span>10% off</span> {welcome?'your order.':'your entire order.'}</h2>
-      <p className="meta-promo-intro" role={recoveryNotice?'status':undefined}>{welcome?(recoveryNotice||(useCode?'Enter the email address you used to claim your code.':'Enter your email to get your 10% code. Your discount won’t depend on email delivery.')) : <>A daily ritual. A weekly reset.<br/>Yours for a little less.</>}</p>
+      <h2>{useCode?'Apply a discount code':<><span>10% off</span> {welcome?'your order.':'your entire order.'}</>}</h2>
+      {(!useCode||personalCode||recoveryNotice)&&<p className="meta-promo-intro" role={recoveryNotice?'status':undefined}>{welcome?(recoveryNotice||(personalCode?'Use the email address you used to claim your personal code.':'Enter your email to get your 10% code. Your discount won’t depend on email delivery.')) : <>A daily ritual. A weekly reset.<br/>Yours for a little less.</>}</p>}
       <form onSubmit={claim}>
-       <label className="meta-promo-label" htmlFor="meta-promo-email">Email address</label>
-       <input ref={emailInput} id="meta-promo-email" type="email" autoComplete="email" inputMode="email" required value={email} onChange={e=>setEmail(e.target.value)} disabled={busy}/>
-       {useCode ? <><label className="meta-promo-label" htmlFor="welcome-code">Welcome code</label><input id="welcome-code" type="text" autoComplete="off" required value={code} onChange={e=>setCode(e.target.value)} disabled={busy}/></>
+       {needsEmail&&<>
+        <label className="meta-promo-label" htmlFor="meta-promo-email">Email address</label>
+        <input ref={emailInput} id="meta-promo-email" type="email" autoComplete="email" inputMode="email" required value={email} onChange={e=>setEmail(e.target.value)} disabled={busy}/>
+       </>}
+       {useCode ? <><label className="meta-promo-label" htmlFor="welcome-code">Discount code</label><input ref={codeInput} id="welcome-code" type="text" autoComplete="off" required value={code} onChange={e=>setCode(e.target.value)} disabled={busy}/></>
         : <label className="meta-promo-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} disabled={busy}/><span>{META_PROMO_CONSENT} <small>(optional)</small></span></label>}
        {error&&<p role="alert" className="meta-promo-error">{error}</p>}
        <button className="meta-promo-submit" disabled={busy}>{busy?'Checking your invitation…':useCode?'Apply my code':welcome?'Claim my welcome offer':'Unlock my 10%'}</button>

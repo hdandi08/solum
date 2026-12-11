@@ -292,6 +292,64 @@ test('expired cached private claims do not reappear as usable discounts',async({
     claimed:{code:'WELCOME-ABCDEF1234567890',email:'old@example.test',discount_percent:10},
   })));
   await page.goto('/buy?kit=ritual');
-  await expect(page.getByRole('button',{name:'Have a code?'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Add discount code'})).toBeVisible();
   await expect(page.getByTestId('meta-promo-applied')).toHaveCount(0);
+});
+
+test('a shopper can apply WELCOME10 directly without a registered email', async ({ page }) => {
+  const { claims } = await mockWelcome(page);
+  await page.goto(checkout);
+  await page.getByRole('button', { name: 'Add discount code' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Email address')).toHaveCount(0);
+  await dialog.getByLabel('Discount code').fill(' welcome10 ');
+  await dialog.getByRole('button', { name: 'Apply my code' }).click();
+  await expect(dialog.getByRole('heading', { name: '10% applied.' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Continue to checkout' }).click();
+  await expect(page.getByTestId('meta-promo-applied')).toContainText('Order total £76.50');
+  await expect(page.getByTestId('email')).toHaveValue('');
+  expect(claims).toHaveLength(0);
+  await page.reload();
+  await expect(page.getByTestId('meta-promo-applied')).toContainText('Order total £76.50');
+});
+
+test('checkout rejects an unknown discount and still accepts a personal code with its email', async ({ page }) => {
+  const { claims } = await mockWelcome(page);
+  await page.goto(checkout);
+  await page.getByRole('button', { name: 'Add discount code' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Discount code').fill('UNKNOWN123');
+  await dialog.getByRole('button', { name: 'Apply my code' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('We couldn’t apply that discount code.');
+  await expect(page.getByTestId('meta-promo-applied')).toHaveCount(0);
+  await dialog.getByLabel('Discount code').fill(code);
+  await dialog.getByLabel('Email address').fill(email);
+  await dialog.getByRole('button', { name: 'Apply my code' }).click();
+  await expect(dialog.getByRole('heading', { name: '10% applied.' })).toBeVisible();
+  expect(claims).toHaveLength(1);
+  expect(claims[0]).toMatchObject({ action: 'claim', email, code });
+});
+
+test('a shopper can add a code after a linked offer fails or is removed', async ({ page }) => {
+  await mockWelcome(page, { failFirstVisit: true });
+  await page.goto(`${checkout}&offer=WELCOME10&utm_source=meta`);
+  await expect(page.getByText('This offer is unavailable.', { exact: false })).toBeVisible();
+
+  const addCode = page.getByRole('button', { name: 'Add discount code' });
+  const dialog = page.getByRole('dialog');
+  await addCode.click();
+  await dialog.getByLabel('Discount code').fill('WELCOME15');
+  await dialog.getByRole('button', { name: 'Apply my code' }).click();
+  await expect(dialog.getByRole('heading', { name: '15% applied.' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Continue to checkout' }).click();
+  await expect(page).toHaveURL(/\/buy\?kit=ritual&utm_source=meta$/);
+  await expect(page.getByTestId('meta-promo-applied')).toContainText('Order total £72.25');
+
+  await page.getByRole('button', { name: 'Remove offer' }).click();
+  await expect(page.getByTestId('meta-promo-applied')).toHaveCount(0);
+  await addCode.click();
+  await dialog.getByLabel('Discount code').fill('WELCOME10');
+  await dialog.getByRole('button', { name: 'Apply my code' }).click();
+  await expect(dialog.getByRole('heading', { name: '10% applied.' })).toBeVisible();
+  await expect(page.getByTestId('meta-promo-applied')).toContainText('Order total £76.50');
 });

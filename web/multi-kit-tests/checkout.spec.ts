@@ -164,7 +164,7 @@ test('quantity edits preserve the compact on-site checkout introduction',async({
   await setup(page);await page.goto('/');await page.evaluate(()=>history.pushState({idx:1,usr:{checkoutEntry:'site'}},'','/buy?kit=ritual'));await page.reload();
   await expect(page.getByRole('heading',{name:'Checkout',exact:true})).toBeVisible();await makeMixed(page);
   await expect(page.getByRole('heading',{name:'Checkout',exact:true})).toBeVisible();
-  await expect(page.getByRole('heading',{name:'The shower routine for men who want to feel their best.',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('heading',{name:'Clean that lasts. Confidence that shows.',exact:true})).toHaveCount(0);
 });
 
 test('switching from a sold-out mixed order clears old quantities on refresh',async({page})=>{

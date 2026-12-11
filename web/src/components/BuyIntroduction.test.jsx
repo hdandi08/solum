@@ -10,22 +10,25 @@ const render = (entry, kitId = 'ritual') => renderToStaticMarkup(
 );
 
 describe('buy entry experience', () => {
-  it.each(['/buy', '/buy?kit=ritual&utm_source=meta'])('shows the guided ritual introduction for direct %s arrivals', entry => {
-    const html = render(entry);
-    expect(html).toContain('The shower routine for men who want to feel their best.');
-    expect(html).toContain('An award-winning kit');
-    expect(html).toContain('to take you beyond a 3-in-1.');
-    expect(html).toContain('22-minute weekly spa reset.');
-    expect(html).toContain('Signature fragrance · Cedarwood + Vetiver');
+  it.each([
+    ['/buy', 'ritual'],
+    ['/buy?kit=ritual&utm_source=meta', 'ritual'],
+    ['/buy?kit=ground&utm_source=meta', 'ground'],
+  ])('shows the guided shower introduction for direct %s arrivals', (entry, kitId) => {
+    const html = render(entry, kitId);
+    expect(html).toContain('Clean that lasts. Confidence that shows.');
+    expect(html).toContain('The guided shower routine for men. Ten minutes, scalp to toe, every step laid out, so it becomes a habit you keep.');
+    expect(html.indexOf('Clean that lasts. Confidence that shows.')).toBeLessThan(html.indexOf('checkout-proof-condensed'));
+    expect(html).toContain('Signature scent · Cedarwood + Vetiver');
     expect(html).toContain('checkout-proof-condensed');
   });
 
   it.each(['ritual', 'ground'])('skips the sales introduction after choosing %s on site', kitId => {
     const html = render({ pathname: '/buy', search: `?kit=${kitId}`, state: { checkoutEntry: 'site' } }, kitId);
     expect(html).toContain('>Checkout</h1>');
-    expect(html).not.toContain('The shower routine for men who want to feel their best.');
-    expect(html).not.toContain('to take you beyond a 3-in-1.');
-    expect(html).not.toContain('Signature fragrance · Cedarwood + Vetiver');
+    expect(html).not.toContain('Clean that lasts. Confidence that shows.');
+    expect(html).not.toContain('The guided shower routine for men. Ten minutes, scalp to toe, every step laid out, so it becomes a habit you keep.');
+    expect(html).not.toContain('Signature scent · Cedarwood + Vetiver');
     expect(html).toContain('checkout-proof-condensed');
     expect(html).toContain('RITUAL · Best Grooming Kit');
     for (const name of ['T3', 'Luxury Lifestyle Magazine', 'Carl Thompson', 'Men’s Fashion Magazine']) {
@@ -35,8 +38,7 @@ describe('buy entry experience', () => {
 
   it('does not mistake unrelated navigation state for a kit decision', () => {
     const html = render({ pathname: '/buy', state: { previousPage: '/contact' } }, 'ground');
-    expect(html).toContain('The shower routine for men who want to feel their best.');
-    expect(html).toContain('A complete kit');
-    expect(html).not.toContain('An award-winning kit');
+    expect(html).toContain('Clean that lasts. Confidence that shows.');
+    expect(html).toContain('The guided shower routine for men. Ten minutes, scalp to toe, every step laid out, so it becomes a habit you keep.');
   });
 });

@@ -101,7 +101,9 @@ function isValidUKPhone(raw) {
 // ── Inline CSS — kit selector only (everything else reuses checkout.css) ──────
 
 const CSS = `
-.by-intro .by-intro-value{font-size:15px;font-weight:500;color:var(--blit);margin-top:10px;line-height:1.4;}
+.by-intro-direct .by-intro-head{font-size:clamp(28px,3.3vw,38px);font-weight:700;line-height:1.12;text-wrap:balance;}
+.by-intro-direct .by-intro-sub{font-size:17px;font-weight:400;color:var(--mist);line-height:1.35;max-width:53ch;text-wrap:balance;}
+.by-intro-direct .by-intro-value{font-size:15px;color:var(--blit);margin:6px 0 12px;line-height:1.35;}
 
 .by-intro{margin-bottom:24px;}
 .by-intro-eyebrow{font-size:11px;letter-spacing:4px;text-transform:uppercase;color:var(--blit);font-weight:700;display:block;margin-bottom:10px;}
@@ -858,6 +860,7 @@ export default function BuyPage() {
     ? { originalPrice: `£${order.subtotalPence / 100}`, price: `£${price.toFixed(2)}` }
     : { price: `£${price}` };
   const checkoutBusy = loading || expressBusy;
+  const canAddCode = metaPromo.canEnterCode && !pendingRecovery && !quantityEditorOpen;
   const claimedWelcomeEmail = metaPromo.welcome && promo?.valid ? promo.email : null;
   useEffect(() => {
     if (claimedWelcomeEmail) setForm(current => current.email ? current : { ...current, email: claimedWelcomeEmail });
@@ -1468,15 +1471,18 @@ export default function BuyPage() {
                   warm arrivals get it below the details form. */}
               {step === 'details' && kitPickerOpen && <details className="by-more"><summary>See how the ritual works</summary><MittDemo /></details>}
 
-              {step === 'details' && metaPromo.welcomeAvailable && !promo && !pendingRecovery && !quantityEditorOpen && (
+              {step === 'details' && !promo && (metaPromo.sharedOffer || canAddCode) && (
                 <div className="meta-promo-inline">
-                  <button type="button" disabled={checkoutBusy} onClick={() => metaPromo.reopen({kit:kitPickerOpen?undefined:selectedKit,email:form.email,useCode:true})}>Have a code?</button>
+                  {metaPromo.sharedOffer && <p role="status">
+                    {offerPending ? 'Checking your offer…' : 'This offer is unavailable. You can continue at the regular price.'}
+                  </p>}
+                  {canAddCode && (
+                    <button type="button" disabled={checkoutBusy} onClick={() => metaPromo.reopen({ kit: kitPickerOpen ? undefined : selectedKit, email: form.email, useCode: true })}>
+                      Add discount code
+                    </button>
+                  )}
                 </div>
               )}
-
-              {step === 'details' && metaPromo.sharedOffer && !promo && <div className="meta-promo-inline" role="status">
-                {offerPending ? 'Checking your offer…' : 'This offer is unavailable. You can continue at the regular price.'}
-              </div>}
 
               {step === 'details' && promo && <div className={metaPromo.welcome ? 'meta-promo-inline ph-no-capture' : 'meta-promo-inline'} data-testid="meta-promo-applied">
                 <strong>{promo.valid ? (metaPromo.welcome ? `${promo.discount_percent}% saving applied` : `${promo.discount_percent}% applied to your entire order`) : 'Your personal offer needs checking'}</strong>
