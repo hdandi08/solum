@@ -213,7 +213,7 @@ test('the homepage selects one responsive ritual preview only after the shopper 
 
   await preview.getByRole('button', { name: 'See the routine · 30 sec' }).click();
   await expect(preview.getByRole('button', { name: 'Try video again' })).toBeVisible();
-  expect(filmRequests).toEqual([expect.stringMatching(new RegExp(`solum-routine-v1-${format}\\.mp4$`))]);
+  expect(filmRequests).toEqual([expect.stringMatching(new RegExp(`solum-routine-v2-${format}\\.mp4$`))]);
   await preview.getByText('Read the product benefits', { exact: true }).click();
-  await expect(preview.getByText('Leaves skin feeling softer.')).toBeVisible();
+  await expect(preview.getByText('Cold-pressed organic argan. Soft, comfortable skin after rinsing.')).toBeVisible();
 });

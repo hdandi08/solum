@@ -42,7 +42,7 @@ it('leads with the GROUND starting price and shows what comes in the advertised 
   expect(expert).toBeGreaterThan(kitPhoto);
   expect(expert).toBeLessThan(preview);
   expect(preview).toBeLessThan(publications);
-  expect(html.slice(preview, publications)).toContain('a weekly spa-style reset at home');
+  expect(html.slice(preview, publications)).toContain('A 10-minute daily clean and a 22-minute weekly spa-style reset at home.');
   expect(html.slice(heroCopy, start)).toContain('Body care products and tools for your whole body');
   expect(html.slice(heroCopy, start)).toContain('Cedarwood + Vetiver');
   expect(html.slice(start, kitPhoto)).toContain('href="#ritual-preview"');
@@ -55,6 +55,10 @@ it('leads with the GROUND starting price and shows what comes in the advertised 
   expect(film).toContain('preload="none"');
   expect(film).not.toMatch(/<video[^>]* src=/);
   expect(film).toContain('Read the product benefits');
+  expect(film).toContain('Daily clean · 10 min');
+  expect(film).toContain('Weekly spa-style reset · 22 min');
+  expect(film).toContain('Amino acid formula at pH 4.5. Clean skin without the tight feel.');
+  expect(film).toContain('Cold-pressed organic argan. Soft, comfortable skin after rinsing.');
   expect(html).toContain('src="/products/kit/ground.webp"');
   expect(html).toContain('/products/kit/ground@600.webp 600w');
   expect(kitPhoto).toBeGreaterThan(start);

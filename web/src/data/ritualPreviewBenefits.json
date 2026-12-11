@@ -1,0 +1,17 @@
+{
+  "daily": [
+    { "number": "04", "name": "Scalp Massager", "feature": "Flexible silicone pins", "outcome": "Loosens buildup for fresher roots." },
+    { "number": "01", "name": "Body Wash", "feature": "Amino acid formula at pH 4.5", "outcome": "Clean skin without the tight feel." },
+    { "number": "03", "name": "Back Scrub Cloth", "feature": "Long cloth with two handles", "outcome": "Reaches right across your back." },
+    { "number": "08", "name": "Intimate Cleansing Cloth", "feature": "Soft bamboo + cotton", "outcome": "Gentle cleansing for intimate areas." },
+    { "number": "07", "name": "Body Lotion", "feature": "Fast-absorbing formula", "outcome": "Moisturised skin without stickiness." }
+  ],
+  "weekly": [
+    { "number": "02", "name": "Italy Towel Mitt", "feature": "Textured viscose", "outcome": "Lifts dead skin for a smoother feel." },
+    { "number": "05", "name": "Atlas Clay Mask", "feature": "Moroccan rhassoul clay", "outcome": "Helps lift excess oil and buildup." }
+  ],
+  "ritualExtras": [
+    { "number": "11", "name": "Clay Mixing Bowl", "feature": "Sized for one clay mix", "outcome": "An even paste with less mess." },
+    { "number": "06", "name": "Argan Body Oil", "feature": "Cold-pressed organic argan", "outcome": "Soft, comfortable skin after rinsing." }
+  ]
+}
