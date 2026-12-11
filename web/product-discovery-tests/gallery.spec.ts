@@ -144,6 +144,9 @@ test('the homepage leads into the guided kit recommendation and preserves the of
   await expect(kitPhoto).toBeVisible();
   await expect.poll(() => kitPhoto.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
   await expect(hero.getByText('Esquire’s Best Grooming Kit 2026', { exact: true })).toBeInViewport();
+  const seal = hero.locator('.guided-hero-photo > div > .award-proof img');
+  await expect(seal).toBeInViewport();
+  await expect.poll(() => seal.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
 
   await primary.click();
   await expect(page.getByRole('heading', { name: 'Who are you shopping for?' })).toBeFocused();

@@ -162,6 +162,14 @@
   background: transparent;
 }
 .guided-kit-photo .award-proof-seal { width: 100%; height: auto; aspect-ratio: 1; }
+.guided-hero-photo > div > .award-proof {
+  width: clamp(68px, 22%, 100px);
+  padding: 4px;
+  border-radius: 50%;
+  border: 1px solid #efd6a7;
+  background: linear-gradient(145deg, #f0d9ac, #b38b4f 58%, #dec18f);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .4);
+}
 
 .guided-actions, .guided-survey-actions { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin-top: 16px; }
 

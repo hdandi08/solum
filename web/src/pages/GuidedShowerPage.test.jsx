@@ -37,6 +37,8 @@ it('leads with the GROUND starting price and shows what comes in the advertised 
   expect(html).toMatch(/<button[^>]*>Why SOLUM<\/button>/);
   expect(html).not.toMatch(/href="\/full#what"[^>]*>Why SOLUM<\/a>/);
   expect(html).toContain('<figcaption>Inside GROUND</figcaption>');
+  const heroImage = html.slice(kitPhoto, html.indexOf('<figcaption>Inside GROUND'));
+  expect(heroImage).toContain('src="/awards/esquire-grooming-awards-2026-winner.webp"');
   expect(html.slice(heroCopy, start)).toContain('One kit. A proper clean from scalp to toe.');
   expect(preview).toBeGreaterThan(kitPhoto);
   expect(expert).toBeGreaterThan(kitPhoto);

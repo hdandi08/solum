@@ -39,7 +39,7 @@ export function KitPhoto({ kit, hero = false, promo, showAward = true }) {
           loading={hero ? 'eager' : 'lazy'}
           fetchPriority={hero ? 'high' : undefined}
         />
-        {kit.id === 'ritual' && showAward && <AwardProof sealOnly />}
+        {showAward && (hero || kit.id === 'ritual') && <AwardProof sealOnly />}
       </div>
       {hero && (
         <figcaption>
@@ -94,7 +94,7 @@ export default function ShowerHero({ headingRef, actionsRef, guided = false, chi
           </div>
           <WelcomeOffer />
         </div>
-        {guided ? <KitPhoto kit={ground} hero /> : <KitPhoto kit={ritual} hero promo={promo} showAward={false} />}
+        {guided ? <KitPhoto kit={ground} hero /> : <KitPhoto kit={ritual} hero promo={promo} />}
       </div>
       <ExpertQuote>SOLUM turns the shower into a consistent habit</ExpertQuote>
     </>
