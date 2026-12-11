@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { CDN } from '../data/ritualVideo.js';
 import benefits from '../data/ritualPreviewBenefits.json';
 import { capture } from '../lib/analytics.js';
+import { createRitualPreviewEngagement } from '../lib/ritualPreviewEngagement.js';
 import './RitualPreview.css';
 
 const mobileQuery = '(max-width: 600px)';
@@ -23,6 +24,7 @@ export default function RitualPreview({ id }) {
   const posterRef = useRef(null);
   const playback = useRef({ format: null, started: false });
   const [status, setStatus] = useState('ready');
+  const [recordEngagement] = useState(createRitualPreviewEngagement);
   const page = id === 'ritual-preview' ? 'guided' : 'full';
 
   function play() {
@@ -54,6 +56,15 @@ export default function RitualPreview({ id }) {
     capture('ritual_preview_started', { page, format: playback.current.format });
   }
 
+  function trackEngagement(event) {
+    recordEngagement(event.currentTarget, { page, format: playback.current.format });
+  }
+
+  function trackCompletion(event) {
+    trackEngagement(event);
+    capture('ritual_preview_completed', { page, format: playback.current.format });
+  }
+
   return (
     <section className="ritual-preview" id={id} aria-labelledby={`${id}-title`}>
       <header className="ritual-preview-copy">
@@ -74,7 +85,8 @@ export default function RitualPreview({ id }) {
           tabIndex={status === 'playing' ? 0 : -1}
           aria-hidden={status !== 'playing'}
           onPlaying={trackStart}
-          onEnded={() => capture('ritual_preview_completed', { page, format: playback.current.format })}
+          onTimeUpdate={trackEngagement}
+          onEnded={trackCompletion}
           onError={showError}
         />
         {status !== 'playing' && (
