@@ -230,10 +230,10 @@ describe('premium homepage direction', () => {
   it('places recognition before the kit choices and closes with FAQs', () => {
     const home = page('FullSite');
 
-    expect(home.indexOf('<ShowerHero>')).toBeLessThan(home.indexOf('<PressSection />'));
-    expect(home.indexOf('<ProblemSection />')).toBeLessThan(home.indexOf('<PressSection />'));
-    expect(home.indexOf('<PressSection />')).toBeLessThan(home.indexOf('<KitComparison />'));
-    expect(home.indexOf('<PressSection />')).toBeLessThan(home.indexOf('<FAQ />'));
+    expect(home.indexOf('<ShowerHero>')).toBeLessThan(home.indexOf('<PressSection light showPublicationLogos />'));
+    expect(home.indexOf('<ProblemSection />')).toBeLessThan(home.indexOf('<PressSection light showPublicationLogos />'));
+    expect(home.indexOf('<PressSection light showPublicationLogos />')).toBeLessThan(home.indexOf('<KitComparison />'));
+    expect(home.indexOf('<PressSection light showPublicationLogos />')).toBeLessThan(home.indexOf('<FAQ />'));
     expect(home.indexOf('<FAQ />')).toBeLessThan(home.indexOf('<CTASection />'));
     expect(home.indexOf('<Marquee />')).toBeLessThan(home.indexOf('<ProblemSection />'));
     expect(home.indexOf('<ProblemSection />')).toBeLessThan(home.indexOf('<KitComparison />'));

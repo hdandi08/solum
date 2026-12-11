@@ -34,9 +34,9 @@ describe('homepage press proof', () => {
     expect(press).toContain('Essentially, it removes the guesswork.');
     expect(press).toContain('https://www.luxurylifestylemag.co.uk/style-and-beauty/solum-pioneering-a-new-era-of-mens-body-care/');
     expect(press).toContain('https://www.carlthompson.co.uk/further-reading-blogs/2026/8/24/solum-the-new-mens-grooming-brand-rethinking-body-care');
-    expect(home.indexOf('<Hero />')).toBeLessThan(home.indexOf('<PressSection />'));
-    expect(home.indexOf('<ProblemSection />')).toBeLessThan(home.indexOf('<PressSection />'));
-    expect(home.indexOf('<PressSection />')).toBeLessThan(home.indexOf('<KitComparison />'));
+    expect(home.indexOf('<ShowerHero>')).toBeLessThan(home.indexOf('<PressSection light showPublicationLogos />'));
+    expect(home.indexOf('<ProblemSection />')).toBeLessThan(home.indexOf('<PressSection light showPublicationLogos />'));
+    expect(home.indexOf('<PressSection light showPublicationLogos />')).toBeLessThan(home.indexOf('<KitComparison />'));
     expect(home.indexOf('<Marquee />')).toBeLessThan(home.indexOf('<ProblemSection />'));
     expect(home.indexOf('<ProblemSection />')).toBeLessThan(home.indexOf('<KitComparison />'));
   });

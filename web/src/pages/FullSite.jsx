@@ -97,7 +97,7 @@ export default function FullSite() {
       </section>
       <Marquee />
       <ProblemSection />
-      <PressSection />
+      <PressSection light showPublicationLogos />
       <KitComparison />
       <WhatsInside />
       <RitualPreview id="ritual" />

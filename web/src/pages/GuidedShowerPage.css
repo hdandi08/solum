@@ -37,11 +37,17 @@
 .guided-mini-press a { display: flex; align-items: center; min-height: 44px; min-width: 44px; }
 .guided-mini-press img { display: block; width: auto; max-width: 86px; height: 20px; object-fit: contain; }
 
-.guided-press { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--guided-edge); scroll-margin-top: 76px; }
+.guided-press {
+  margin-top: 24px;
+  padding: 12px clamp(14px, 3vw, 30px) 18px;
+  background: var(--bone);
+  color: var(--black);
+  scroll-margin-top: 76px;
+}
 .guided-press-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
 .guided-screen .guided-press h2 { font-size: 22px; line-height: 1.1; }
 .guided-press-arrows { display: flex; gap: 4px; }
-.guided-press-arrows .guided-text { min-width: 44px; color: var(--bone); font-size: 26px; text-decoration: none; }
+.guided-press-arrows .guided-text { min-width: 44px; color: var(--black); font-size: 26px; text-decoration: none; }
 .guided-press-arrows .guided-text[aria-disabled='true'] { opacity: .42; cursor: default; }
 .guided-press-logos {
   display: grid;
@@ -51,7 +57,7 @@
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: thin;
-  scrollbar-color: var(--guided-edge) transparent;
+  scrollbar-color: rgba(8, 9, 11, .32) transparent;
   margin: 0;
   padding: 0 0 6px;
   list-style: none;
@@ -62,12 +68,14 @@
   place-items: center;
   min-height: 62px;
 }
-.guided-press-item:hover { background: var(--mid); }
+.guided-press-item:hover { background: rgba(8, 9, 11, .06); }
 .guided-press-item:focus-visible { outline-offset: -3px; }
+.guided-press :is(a, button):focus-visible { outline-color: #1a4a78; }
 .guided-press-item img { width: min(100%, 122px); height: 40px; object-fit: contain; }
 .guided-press-dark-logo { filter: brightness(0) invert(1); }
-.guided-press-item img[src$="/t3-logo.svg"] { filter: contrast(2); mix-blend-mode: screen; }
-.guided-press-item img[src$="/mens-fashion-magazine.jpg"] { filter: invert(1) contrast(2); mix-blend-mode: screen; }
+.guided-press-item img[src$="/t3-logo.svg"] { filter: invert(1) contrast(2); mix-blend-mode: multiply; }
+.guided-press-item img[src$="/mens-fashion-magazine.jpg"] { mix-blend-mode: multiply; }
+.guided-press-item img[src$="/luxury-lifestyle-magazine.png"] { filter: brightness(0); }
 
 @media (prefers-reduced-motion: no-preference) {
   .guided-press-logos { scroll-behavior: smooth; }
@@ -149,7 +157,27 @@
 .guided-kit-photo > div > img,
 .guided-benefit img { display: block; width: 100%; }
 .guided-kit-photo > div > img { height: auto; }
-.guided-hero-copy .guided-hero-award-text { margin: 14px 0 0; color: var(--blit); font-size: 17px; font-weight: 700; }
+.guided-hero-award {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  margin-top: 12px;
+}
+.guided-hero-award-winner {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  min-width: 58px;
+  padding: 6px 8px;
+  border: 1px solid #e1c28a;
+  color: #e9cf9b;
+  font: 19px / 1 'Bebas Neue', sans-serif;
+  letter-spacing: .08em;
+}
+.guided-hero-award-winner > span { margin-top: 2px; font: 600 12px / 1 'Barlow Condensed', sans-serif; }
+.guided-hero-award-copy { display: grid; gap: 2px; color: var(--mist); font-size: 15px; font-weight: 500; line-height: 1.08; }
+.guided-hero-award-copy strong { color: var(--bone); font-size: 21px; font-weight: 700; }
 .guided-kit-photo figcaption { margin-top: 6px; }
 .guided-hero-photo figcaption .price-comparison { color: var(--bone); font-weight: 600; }
 .guided-kit-photo > div > .award-proof {

@@ -5,7 +5,7 @@ import { capture } from '../lib/analytics.js';
 import './RitualPreview.css';
 
 const mobileQuery = '(max-width: 600px)';
-const previewPath = `${CDN}/video/preview/solum-routine-v2`;
+const previewPath = `${CDN}/video/preview/solum-routine-v3`;
 
 function BenefitList({ products }) {
   return (

@@ -107,10 +107,10 @@ function PressStrip() {
         )}
       </div>
       <ul className="guided-press-logos" id="guided-press-logos" ref={listRef}>
-        {publications.map(({ name, logo, checkoutLogo, darkLogo, url }) => (
+        {publications.map(({ name, logo, checkoutLogo, url }) => (
           <li key={name}>
             <a className="guided-press-item" href={url} target="_blank" rel="noreferrer">
-              <img className={darkLogo ? 'guided-press-dark-logo' : undefined} src={logo ?? checkoutLogo} alt={name} width="112" height="40" loading="lazy" />
+              <img src={logo ?? checkoutLogo} alt={name} width="112" height="40" loading="lazy" />
             </a>
           </li>
         ))}

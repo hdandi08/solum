@@ -25,7 +25,7 @@ it('leads with the GROUND starting price and shows what comes in the advertised 
   const price = html.indexOf('<strong>Kits from £65 with GROUND</strong>', heroCopy);
   const heading = html.indexOf('One kit. A proper clean from scalp to toe.', heroCopy);
   const kitPhoto = html.indexOf('alt="Inside the SOLUM GROUND box with all included products and tools');
-  const award = html.indexOf('Esquire’s Best Grooming Kit 2026', heroCopy);
+  const award = html.indexOf('class="guided-hero-award"', heroCopy);
   const preview = html.indexOf('A preview of your ritual', heroCopy);
   const expert = html.indexOf('SOLUM turns the shower into a consistent habit', kitPhoto);
   const publications = html.indexOf('aria-label="In the press"');
@@ -67,6 +67,10 @@ it('leads with the GROUND starting price and shows what comes in the advertised 
   expect(html.slice(start, kitPhoto)).toContain('Get a kit recommendation in about 30 seconds.');
   expect(award).toBeGreaterThan(heading);
   expect(award).toBeLessThan(start);
+  expect(html.slice(award, start)).toContain('Winner');
+  expect(html.slice(award, start)).toContain('2026');
+  expect(html.slice(award, start)).toContain('Best Grooming Kit');
+  expect(html.slice(award, start)).toContain('Esquire Grooming Awards');
   expect(esquire).toBeGreaterThan(publications);
   expect(publications).toBeGreaterThan(kitPhoto);
   expect(publications).toBeLessThan(html.indexOf('id="products"'));

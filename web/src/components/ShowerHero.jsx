@@ -79,7 +79,13 @@ export default function ShowerHero({ headingRef, actionsRef, guided = false, chi
             <span>Signature scent <strong>Cedarwood + Vetiver</strong></span>
           </p>
           {!guided && purchasePerks}
-          <p className="guided-hero-award-text">Esquire’s Best Grooming Kit 2026</p>
+          <div className="guided-hero-award" role="group" aria-label="Esquire Grooming Awards 2026 winner">
+            <span className="guided-hero-award-winner">Winner <span>2026</span></span>
+            <div className="guided-hero-award-copy">
+              <strong>Best Grooming Kit</strong>
+              <span>Esquire Grooming Awards</span>
+            </div>
+          </div>
           <div className="guided-actions" ref={actionsRef}>{children}</div>
           <div className="guided-hero-followup">
             {guided && <p className="guided-cta-note">Get a kit recommendation in about 30 seconds.</p>}

@@ -75,6 +75,7 @@ test('homepage press logos fit on desktop and can be browsed on mobile', async (
   await page.goto('/');
   const press = page.getByRole('complementary', { name: 'In the press' });
   await press.scrollIntoViewIfNeeded();
+  await expect(press).toHaveCSS('background-color', 'rgb(240, 236, 226)');
   const logos = press.getByRole('list');
   const esquire = logos.getByRole('link', { name: 'Esquire' });
   const last = logos.getByRole('link', { name: 'Men’s Fashion Magazine' });
@@ -143,7 +144,9 @@ test('the homepage leads into the guided kit recommendation and preserves the of
   const kitPhoto = hero.getByRole('img', { name: 'Inside the SOLUM GROUND box with all included products and tools' });
   await expect(kitPhoto).toBeVisible();
   await expect.poll(() => kitPhoto.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
-  await expect(hero.getByText('Esquire’s Best Grooming Kit 2026', { exact: true })).toBeInViewport();
+  const award = hero.getByRole('group', { name: 'Esquire Grooming Awards 2026 winner' });
+  await expect(award).toBeInViewport();
+  await expect(award.getByText('Best Grooming Kit', { exact: true })).toBeVisible();
   const seal = hero.locator('.guided-hero-photo > div > .award-proof img');
   await expect(seal).toBeInViewport();
   await expect.poll(() => seal.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
@@ -216,7 +219,7 @@ test('the homepage selects one responsive ritual preview only after the shopper 
 
   await preview.getByRole('button', { name: 'See the routine · 30 sec' }).click();
   await expect(preview.getByRole('button', { name: 'Try video again' })).toBeVisible();
-  expect(filmRequests).toEqual([expect.stringMatching(new RegExp(`solum-routine-v2-${format}\\.mp4$`))]);
+  expect(filmRequests).toEqual([expect.stringMatching(new RegExp(`solum-routine-v3-${format}\\.mp4$`))]);
   await preview.getByText('Read the product benefits', { exact: true }).click();
   await expect(preview.getByText('Cold-pressed organic argan. Soft, comfortable skin after rinsing.')).toBeVisible();
 });

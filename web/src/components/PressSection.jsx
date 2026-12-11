@@ -50,6 +50,18 @@ const CSS = `
 }
 .press-lead-logo{display:block;width:72px;height:72px;object-fit:contain;}
 .press-publication-logo{display:block;width:64px;height:64px;object-fit:contain;flex-shrink:0;}
+.press-section-light{--line:rgba(8,9,11,.18);background:var(--bone);color:var(--black);}
+.press-section-light .press-ledger{border-color:var(--line);}
+.press-section-light :is(.press-head,.press-copy,.press-quote,.press-link,.press-motion-toggle,.press-logo-main){color:var(--black);}
+.press-section-light :is(.press-logo-sub,.press-award-year,.press-support-label){color:#41454c;}
+.press-section-light :is(.press-award-winner,.press-read,.press-quote-publication){color:#1a4a78;}
+.press-section-light :is(a,button):focus-visible{outline-color:#1a4a78;}
+.press-section-light .press-link:hover .press-quote-excerpt{color:#1a4a78;}
+.press-section-light .press-esquire-logo{filter:none;}
+.press-section-light .press-lead-logo{filter:invert(1) contrast(2);mix-blend-mode:multiply;}
+.press-section-light .press-publication-logo[src$="/mens-fashion-magazine.jpg"]{mix-blend-mode:multiply;}
+.press-section-light .press-publication-logo[src$="/luxury-lifestyle-magazine.png"]{filter:brightness(0);}
+
 @media(min-width:840px){
   .press-section{padding:70px 48px;}
   .press-intro{grid-template-columns:1fr;align-items:end;padding:30px 0 26px;}
@@ -70,7 +82,7 @@ const CSS = `
 }
 `;
 
-export default function PressSection({ showPublicationLogos = false } = {}) {
+export default function PressSection({ light = false, showPublicationLogos = false } = {}) {
   const [quotesPaused, setQuotesPaused] = useState(false);
   const lead = PRESS.find((item) => item.tier === 'lead');
   const support = PRESS.filter((item) => item.tier !== 'lead');
@@ -78,7 +90,7 @@ export default function PressSection({ showPublicationLogos = false } = {}) {
   return (
     <>
       <style>{CSS}</style>
-      <section className="press-section" id="press" data-track="press">
+      <section className={light ? "press-section press-section-light" : "press-section"} id="press" data-track="press">
         <div className="press-ledger reveal">
           <div className="press-intro">
             <h2 className="press-head">Awards and press.</h2>
