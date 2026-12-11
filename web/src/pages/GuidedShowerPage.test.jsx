@@ -23,7 +23,7 @@ it('leads with the GROUND starting price and shows what comes in the advertised 
   const esquire = html.indexOf('alt="Esquire"');
   const start = html.indexOf('>Get my kit</button>', heroCopy);
   const price = html.indexOf('<strong>Kits from £65</strong>', heroCopy);
-  const heading = html.indexOf('Shower every day and still don’t feel properly clean?', heroCopy);
+  const heading = html.indexOf('Clean that lasts. Confidence that shows.', heroCopy);
   const kitPhoto = html.indexOf('alt="Inside the SOLUM GROUND box with all included products and tools');
   const award = html.indexOf('class="guided-hero-award"', heroCopy);
   const preview = html.indexOf('A preview of your ritual', heroCopy);
@@ -31,7 +31,8 @@ it('leads with the GROUND starting price and shows what comes in the advertised 
   const publications = html.indexOf('aria-label="In the press"');
   expect(heroCopy).toBeGreaterThan(-1);
   expect(price).toBeGreaterThan(heroCopy);
-  expect(price).toBeGreaterThan(heading);
+  expect(price).toBeLessThan(heading);
+  expect(html.slice(price, heading)).toContain('Free UK delivery');
   expect(price).toBeLessThan(start);
   expect(heading).toBeLessThan(start);
   expect(html).toContain('Compare kits</button>');
@@ -40,15 +41,15 @@ it('leads with the GROUND starting price and shows what comes in the advertised 
   expect(html).toContain('<figcaption>Inside GROUND</figcaption>');
   const heroImage = html.slice(kitPhoto, html.indexOf('<figcaption>Inside GROUND'));
   expect(heroImage).toContain('src="/awards/esquire-grooming-awards-2026-winner.webp"');
-  expect(html.slice(heroCopy, start)).toContain('Shower every day and still don’t feel properly clean?');
+  expect(html.slice(heroCopy, start)).toContain('Clean that lasts. Confidence that shows.');
   expect(preview).toBeGreaterThan(kitPhoto);
   expect(expert).toBeGreaterThan(kitPhoto);
   expect(expert).toBeLessThan(preview);
   expect(preview).toBeLessThan(publications);
   expect(html.slice(preview, publications)).toContain('A 10-minute daily clean and a 22-minute weekly spa-style reset at home.');
-  expect(html.slice(heroCopy, start)).toContain('that makes a scalp-to-toe clean an easy daily habit.');
+  expect(html.slice(heading, start)).toContain('The guided shower routine for men. Ten minutes, scalp to toe, every step laid out, so it becomes a habit you keep.');
   expect(html.slice(heroCopy, start)).toContain('Cedarwood + Vetiver');
-  expect(html.slice(start, kitPhoto)).toContain('href="#ritual-preview"');
+  expect(html.slice(heroCopy, kitPhoto)).not.toContain('Watch the routine');
   expect(html.slice(heroCopy, start)).toContain('Signature scent:');
   expect(html.slice(heroCopy, kitPhoto)).not.toContain('RITUAL adds');
   expect(html.slice(heroCopy, start)).toContain('Free UK delivery');
@@ -104,8 +105,9 @@ it('highlights the time estimate with a decorative clock on the first step', () 
 it('uses the guided hero on the full storefront with a link to its kit cards', () => {
   const html = renderToStaticMarkup(<MemoryRouter initialEntries={['/full']}><FullSite /></MemoryRouter>);
   const hero = html.match(/<section id="home"[^>]*>.*?<\/section>/s)?.[0];
-  expect(hero).toContain('Shower every day and still don’t feel properly clean?');
-  expect(hero).toContain('An <strong>award-winning shower kit</strong>');
+  expect(hero).toContain('Clean that lasts. Confidence that shows.');
+  expect(hero).toContain('The guided shower routine for men. Ten minutes, scalp to toe, every step laid out, so it becomes a habit you keep.');
+  expect(hero).not.toContain('Watch the routine');
   expect(hero).toContain('src="/products/kit/still.webp"');
   expect(hero).toContain('<a class="guided-primary" href="#kits">Shop the kits</a>');
   expect(html).toContain('id="kits"');

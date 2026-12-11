@@ -137,7 +137,7 @@ test('the homepage leads into the guided kit recommendation and preserves the of
   const hero = page.locator('.guided-hero');
   const primary = hero.getByRole('button', { name: 'Get my kit', exact: true });
   await expect(primary).toBeInViewport({ ratio: 1 });
-  await expect(hero.getByRole('heading', { name: 'Shower every day and still don’t feel properly clean?' })).toBeVisible();
+  await expect(hero.getByRole('heading', { name: 'Clean that lasts. Confidence that shows.' })).toBeVisible();
   await expect(hero.locator('.guided-purchase-perks')).toContainText('Kits from £65');
   await expect(hero.getByRole('button', { name: 'Compare kits', exact: true })).toBeVisible();
   const kitPhoto = hero.getByRole('img', { name: 'Inside the SOLUM GROUND box with all included products and tools' });
@@ -205,10 +205,10 @@ test('the homepage selects one responsive ritual preview only after the shopper 
   await page.goto('/?utm_source=film-test');
   const hero = page.locator('.guided-hero');
   await expect(hero.getByText('Cedarwood + Vetiver', { exact: true })).toBeVisible();
-  await hero.getByRole('link', { name: 'Watch the routine · 30 sec' }).click();
-  await expect(page).toHaveURL(/\?utm_source=film-test#ritual-preview$/);
+  await expect(hero.getByRole('link', { name: /Watch the routine/ })).toHaveCount(0);
 
   const preview = page.getByRole('region', { name: 'A preview of your ritual' });
+  await preview.getByRole('heading').scrollIntoViewIfNeeded();
   await expect(preview.getByRole('heading')).toBeInViewport();
   const poster = preview.locator('picture img');
   await expect.poll(() => poster.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0 && img.currentSrc)).toMatch(new RegExp(`ritual-preview-v4-${format}\\.webp$`));
