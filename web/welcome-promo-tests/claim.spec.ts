@@ -11,7 +11,7 @@ const sharedQuotes = [
   { code: 'WELCOME20', discount_percent: 20, groundPrice: '£52.00', ritualPrice: '£68.00' },
 ];
 
-async function mockWelcome(page: Page, { delivery = 'sent', failFirstVisit = false, requiresRecovery = false, returningBuyer = false, blocked = false, captureDelay = 0 } = {}) {
+async function mockWelcome(page: Page, { delivery = 'sent', failFirstVisit = false, requiresRecovery = false, returningBuyer = false, blocked = false, captureDelay = 0, unavailableOffer = null } = {}) {
   const payments = await setup(page);
   const claims: Record<string, unknown>[] = [];
   let claimed = false;
@@ -39,7 +39,7 @@ async function mockWelcome(page: Page, { delivery = 'sent', failFirstVisit = fal
         failFirstVisit = false;
         return route.fulfill({ status: 503, json: { error: 'Please try again.' } });
       }
-      const offer = sharedQuotes.find(quote => quote.code === body.offer);
+      const offer = sharedQuotes.find(quote => quote.code === body.offer && quote.code !== unavailableOffer);
       return route.fulfill({ json: {
         ...visit, eligible: !blocked, blocked,
         ...(claimed && { claimed: promo }),
@@ -331,7 +331,7 @@ test('checkout rejects an unknown discount and still accepts a personal code wit
 });
 
 test('a shopper can add a code after a linked offer fails or is removed', async ({ page }) => {
-  await mockWelcome(page, { failFirstVisit: true });
+  await mockWelcome(page, { unavailableOffer: 'WELCOME10' });
   await page.goto(`${checkout}&offer=WELCOME10&utm_source=meta`);
   await expect(page.getByText('This offer is unavailable.', { exact: false })).toBeVisible();
 
@@ -348,8 +348,8 @@ test('a shopper can add a code after a linked offer fails or is removed', async 
   await page.getByRole('button', { name: 'Remove offer' }).click();
   await expect(page.getByTestId('meta-promo-applied')).toHaveCount(0);
   await addCode.click();
-  await dialog.getByLabel('Discount code').fill('WELCOME10');
+  await dialog.getByLabel('Discount code').fill('WELCOME15');
   await dialog.getByRole('button', { name: 'Apply my code' }).click();
-  await expect(dialog.getByRole('heading', { name: '10% applied.' })).toBeVisible();
-  await expect(page.getByTestId('meta-promo-applied')).toContainText('Order total £76.50');
+  await expect(dialog.getByRole('heading', { name: '15% applied.' })).toBeVisible();
+  await expect(page.getByTestId('meta-promo-applied')).toContainText('Order total £72.25');
 });
