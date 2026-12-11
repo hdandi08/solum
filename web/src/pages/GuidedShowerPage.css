@@ -38,15 +38,29 @@
 .guided-mini-press img { display: block; width: auto; max-width: 86px; height: 20px; object-fit: contain; }
 
 .guided-press {
-  padding: 4px 12px 8px;
+  padding: 10px clamp(14px, 1.5vw, 20px) 10px;
   background: var(--bone);
   color: var(--black);
   scroll-margin-top: 76px;
 }
-.guided-press-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; }
-.guided-screen .guided-press h2 { font-size: 22px; line-height: 1.1; }
+.guided-press-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 30px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(8, 9, 11, .2);
+}
+.guided-screen .guided-press h2 {
+  font-size: 22px;
+  line-height: 1.1;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
 .guided-press-arrows { display: flex; gap: 4px; }
 .guided-press-arrows .guided-text { min-width: 44px; color: var(--black); font-size: 26px; text-decoration: none; }
+.guided-press-arrows .guided-text:hover { color: var(--black); background: rgba(8, 9, 11, .06); }
 .guided-press-arrows .guided-text[aria-disabled='true'] { opacity: .42; cursor: default; }
 .guided-press-logos {
   display: grid;
@@ -58,7 +72,7 @@
   scrollbar-width: thin;
   scrollbar-color: rgba(8, 9, 11, .32) transparent;
   margin: 0;
-  padding: 0 0 6px;
+  padding: 5px 0 4px;
   list-style: none;
 }
 .guided-press-logos li { scroll-snap-align: start; }
@@ -72,8 +86,8 @@
 .guided-press :is(a, button):focus-visible { outline-color: #1a4a78; }
 .guided-press-item img { width: min(100%, 94px); height: 30px; object-fit: contain; }
 .guided-press-dark-logo { filter: brightness(0) invert(1); }
-.guided-press-item img[src$="/t3-logo.svg"] { filter: invert(1) contrast(2); mix-blend-mode: multiply; }
-.guided-press-item img[src$="/mens-fashion-magazine.jpg"] { mix-blend-mode: multiply; }
+.guided-press-item img[src$="/t3-logo.svg"] { height: 39px; filter: invert(1) contrast(2); mix-blend-mode: multiply; }
+.guided-press-item img[src$="/mens-fashion-magazine.jpg"] { height: 42px; mix-blend-mode: multiply; }
 .guided-press-item img[src$="/luxury-lifestyle-magazine.png"] { filter: brightness(0); }
 
 @media (prefers-reduced-motion: no-preference) {
