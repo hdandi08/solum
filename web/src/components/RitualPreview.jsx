@@ -5,7 +5,7 @@ import { capture } from '../lib/analytics.js';
 import './RitualPreview.css';
 
 const mobileQuery = '(max-width: 600px)';
-const previewPath = `${CDN}/video/preview/solum-routine-v3`;
+const previewPath = `${CDN}/video/preview/solum-routine-v4`;
 
 function BenefitList({ products }) {
   return (
@@ -62,8 +62,8 @@ export default function RitualPreview({ id }) {
       </header>
       <div className="ritual-preview-frame" data-active={status === 'playing'}>
         <picture className="ritual-preview-poster">
-          <source media={mobileQuery} srcSet="/video/ritual-preview-mobile.webp" />
-          <img ref={posterRef} src="/video/ritual-preview-desktop.webp" alt="" loading="lazy" decoding="async" width="960" height="540" />
+          <source media={mobileQuery} srcSet="/video/ritual-preview-v4-mobile.webp" />
+          <img ref={posterRef} src="/video/ritual-preview-v4-desktop.webp" alt="" loading="lazy" decoding="async" width="960" height="540" />
         </picture>
         <video
           ref={videoRef}

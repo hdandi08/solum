@@ -44,16 +44,16 @@ test('home preview opens all nine products inside the guide', async ({ page }) =
   await expect(products.getByRole('heading', { name: 'The products and tools' })).toBeFocused();
   await expect(products.locator('.product-card')).toHaveCount(9);
   await expect(page).toHaveURL('/?utm_source=product-preview');
-  await expect(products.getByRole('button', { name: 'Find my kit', exact: true })).toBeInViewport();
+  await expect(products.getByRole('button', { name: 'Find the right kit', exact: true })).toBeInViewport();
   await expect(products.getByRole('button', { name: 'Compare kits', exact: true })).toBeInViewport();
 
   await products.locator('.product-card').last().scrollIntoViewIfNeeded();
   const quickActions = page.getByRole('group', { name: 'Quick kit actions' });
-  await expect(quickActions.getByRole('button', { name: 'Find my kit', exact: true })).toBeInViewport();
+  await expect(quickActions.getByRole('button', { name: 'Find the right kit', exact: true })).toBeInViewport();
   await quickActions.getByRole('button', { name: 'Compare kits', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Compare the shower kits' })).toBeVisible();
   await page.getByRole('button', { name: '‹ Back', exact: true }).click();
-  await products.getByRole('button', { name: 'Find my kit', exact: true }).click();
+  await products.getByRole('button', { name: 'Find the right kit', exact: true }).click();
   await expect(page.locator('.guided-screen-intent')).toBeVisible();
 
   await page.getByRole('button', { name: 'For myself', exact: true }).click();
@@ -135,11 +135,10 @@ test('product names, original images and links remain available without JavaScri
 test('the homepage leads into the guided kit recommendation and preserves the offer', async ({ page }) => {
   await page.goto('/?utm_source=fb&utm_campaign=shop-test&offer=WELCOME10');
   const hero = page.locator('.guided-hero');
-  const primary = hero.getByRole('button', { name: 'Find my kit', exact: true });
+  const primary = hero.getByRole('button', { name: 'Find the right kit', exact: true });
   await expect(primary).toBeInViewport({ ratio: 1 });
-  await expect(hero.getByText('Get a kit recommendation in about 30 seconds.', { exact: true })).toBeInViewport();
-  await expect(hero.getByRole('heading', { name: 'One kit. A proper clean from scalp to toe.' })).toBeVisible();
-  await expect(hero.locator('.guided-purchase-perks')).toContainText('Kits from £65 with GROUND');
+  await expect(hero.getByRole('heading', { name: 'Shower every day and still don’t feel properly clean?' })).toBeVisible();
+  await expect(hero.locator('.guided-purchase-perks')).toContainText('Kits from £65');
   await expect(hero.getByRole('button', { name: 'Compare kits', exact: true })).toBeVisible();
   const kitPhoto = hero.getByRole('img', { name: 'Inside the SOLUM GROUND box with all included products and tools' });
   await expect(kitPhoto).toBeVisible();
@@ -212,14 +211,14 @@ test('the homepage selects one responsive ritual preview only after the shopper 
   const preview = page.getByRole('region', { name: 'A preview of your ritual' });
   await expect(preview.getByRole('heading')).toBeInViewport();
   const poster = preview.locator('picture img');
-  await expect.poll(() => poster.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0 && img.currentSrc)).toMatch(new RegExp(`ritual-preview-${format}\\.webp$`));
+  await expect.poll(() => poster.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0 && img.currentSrc)).toMatch(new RegExp(`ritual-preview-v4-${format}\\.webp$`));
   await expect(preview.locator('video')).toHaveAttribute('preload', 'none');
   await expect(preview.locator('video')).not.toHaveAttribute('src', /.+/);
   expect(filmRequests).toEqual([]);
 
   await preview.getByRole('button', { name: 'See the routine · 30 sec' }).click();
   await expect(preview.getByRole('button', { name: 'Try video again' })).toBeVisible();
-  expect(filmRequests).toEqual([expect.stringMatching(new RegExp(`solum-routine-v3-${format}\\.mp4$`))]);
+  expect(filmRequests).toEqual([expect.stringMatching(new RegExp(`solum-routine-v4-${format}\\.mp4$`))]);
   await preview.getByText('Read the product benefits', { exact: true }).click();
   await expect(preview.getByText('Cold-pressed organic argan. Soft, comfortable skin after rinsing.')).toBeVisible();
 });

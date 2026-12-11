@@ -138,8 +138,7 @@
 .guided-hero-copy .guided-purchase-perks { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--stone); font-size: 15px; }
 .guided-purchase-perks strong { color: var(--bone); font-weight: 600; }
 .guided-purchase-perks .price-comparison { font-size: 1.15em; }
-.guided-hero-followup { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; margin-top: 5px; }
-.guided-hero-copy .guided-cta-note { margin: 0; color: var(--mist); font-size: 15px; }
+.guided-hero-followup { margin-top: 5px; }
 .guided-film-link { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; color: var(--bone); font-weight: 600; text-underline-offset: 4px; }
 .guided-film-link:hover, .guided-film-link:focus-visible { text-decoration: underline; }
 .guided-film-link svg { color: var(--blit); }

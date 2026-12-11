@@ -53,32 +53,22 @@ export function KitPhoto({ kit, hero = false, promo, showAward = true }) {
 export default function ShowerHero({ headingRef, actionsRef, guided = false, children }) {
   const { promo } = useMetaPromo();
   const startingPrice = kitDisplayPrice(ground, promo);
-  const purchasePerks = (
-    <p className="guided-purchase-perks">
-      <strong>Kits from <PriceComparison {...startingPrice} />{guided && ' with GROUND'}</strong>
-      <span><TruckIcon className="guided-detail-icon" />Free UK delivery</span>
-    </p>
-  );
   return (
     <>
       <div className={`guided-split guided-hero${guided ? ' guided-hero-kit' : ''}`}>
         <div className="guided-hero-copy">
-          {guided && purchasePerks}
-          <h1 ref={headingRef} tabIndex={-1}>
-            {guided ? 'One kit. A proper clean from scalp to toe.' : 'Shower every day and still don’t feel properly clean?'}
-          </h1>
-          {guided ? (
-            <p className="guided-proposition">Body care products and tools for your whole body. The step-by-step guide shows you what to use and when.</p>
-          ) : (
-            <p className="guided-proposition">An <strong>award-winning shower kit</strong> with body care products and tools for a proper clean from scalp to toe.</p>
-          )}
+          <h1 ref={headingRef} tabIndex={-1}>Shower every day and still don’t feel properly clean?</h1>
+          <p className="guided-proposition">An <strong>award-winning shower kit</strong> that makes a scalp-to-toe clean an easy daily habit.</p>
           <p className="guided-scent">
             <svg className="guided-detail-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true" focusable="false">
               <path d="M4 20 19 5M8 16l.5-5.5M8 16l5.5-.5M12 12l.5-5.5M12 12l5.5-.5M16 8l.5-4M16 8l4-.5" />
             </svg>
-            <span>Signature scent <strong>Cedarwood + Vetiver</strong></span>
+            <span>Signature scent: <strong>Cedarwood + Vetiver</strong></span>
           </p>
-          {!guided && purchasePerks}
+          <p className="guided-purchase-perks">
+            <strong>Kits from <PriceComparison {...startingPrice} /></strong>
+            <span><TruckIcon className="guided-detail-icon" />Free UK delivery</span>
+          </p>
           <div className="guided-hero-award" role="group" aria-label="Esquire Grooming Awards 2026 winner">
             <span className="guided-hero-award-winner">Winner <span>2026</span></span>
             <div className="guided-hero-award-copy">
@@ -88,7 +78,6 @@ export default function ShowerHero({ headingRef, actionsRef, guided = false, chi
           </div>
           <div className="guided-actions" ref={actionsRef}>{children}</div>
           <div className="guided-hero-followup">
-            {guided && <p className="guided-cta-note">Get a kit recommendation in about 30 seconds.</p>}
             <a
               className="guided-film-link"
               href={guided ? '#ritual-preview' : '#ritual'}
