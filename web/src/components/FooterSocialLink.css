@@ -1,0 +1,9 @@
+.footer-social-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.footer-social-link svg {
+  flex-shrink: 0;
+}

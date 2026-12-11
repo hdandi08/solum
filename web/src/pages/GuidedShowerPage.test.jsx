@@ -94,6 +94,9 @@ it('keeps the guided menu inside the journey and labels the full-site exit expli
   expect(footer).toContain('href="/terms#s6"');
   expect(footer).toContain('href="/privacy"');
   expect(footer).toContain('href="/full"');
+  expect(footer).toContain('Bysolum Ltd · Company No. 17117056');
+  expect(footer).toMatch(/href="https:\/\/instagram\.com\/bysolum\.body"[^>]*><svg/);
+  expect(footer).toMatch(/href="https:\/\/www\.tiktok\.com\/@bysolum"[^>]*><svg/);
 });
 
 it('highlights the time estimate with a decorative clock on the first step', () => {
@@ -113,6 +116,10 @@ it('uses the guided hero on the full storefront with a link to its kit cards', (
   expect(hero).toContain('src="/products/kit/still.webp"');
   expect(hero).toContain('<a class="guided-primary" href="#kits">Shop the kits</a>');
   expect(html).toContain('id="kits"');
+  const footer = html.match(/<footer[^>]*>.*?<\/footer>/s)?.[0];
+  expect(footer).toContain('Bysolum Ltd · Company No. 17117056');
+  expect(footer).toMatch(/href="https:\/\/instagram\.com\/bysolum\.body"[^>]*><svg/);
+  expect(footer).toMatch(/href="https:\/\/www\.tiktok\.com\/@bysolum"[^>]*><svg/);
 });
 
 it('shows the regular and discounted prices as soon as an offer is applied', () => {

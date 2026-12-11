@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import ShowerHero, { ExpertQuote, HABIT_QUOTE, KitPhoto } from '../components/ShowerHero.jsx';
 import AwardProof from '../components/AwardProof.jsx';
+import FooterSocialLink from '../components/FooterSocialLink.jsx';
 import Nav from '../components/Nav.jsx';
 import PriceComparison from '../components/PriceComparison.jsx';
 import WelcomeOffer from '../components/metaPromo/WelcomeOffer.jsx';
@@ -663,6 +664,11 @@ export default function GuidedShowerPage() {
           <Link className="guided-text" to={href('/guide')}>Shower guides</Link>
           {screen !== 'products' && <Link className="guided-text" to="/products" onClick={openProducts}>All products</Link>}
           <Link className="guided-text" to={fullHref} onClick={() => trackExit('full')}>Full site</Link>
+          <div className="guided-footer-socials">
+            <FooterSocialLink platform="instagram" className="guided-text" />
+            <FooterSocialLink platform="tiktok" className="guided-text" />
+          </div>
+          <p className="guided-footer-company">Bysolum Ltd · Company No. 17117056</p>
         </footer>
         {showScrollActions && <div className="guided-scroll-actions" role="group" aria-label="Quick kit actions">
           <div>{scrollActions()}</div>

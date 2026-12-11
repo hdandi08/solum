@@ -98,6 +98,8 @@
 
 .guided-controls { display: flex; align-items: center; min-height: 44px; }
 .guided-footer { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 24px; border-top: 1px solid var(--guided-edge); font-size: 15px; }
+.guided-footer-socials { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.guided-footer-company { flex-basis: 100%; margin: 6px 0 0; color: var(--mist); font-size: 14px; }
 
 .guided-screen { padding-top: clamp(4px, 2vh, 20px); }
 .guided-screen-intent,
@@ -414,6 +416,7 @@ html:has(.guided-survey-actions), body:has(.guided-survey-actions) { overflow-x:
   .guided-split { grid-template-columns: minmax(0, 1fr); }
   .guided-hero-kit { grid-template-areas: 'copy' 'preview' 'photo'; grid-template-rows: none; }
   .guided-main { width: calc(100% - 28px); }
+  .guided-footer-socials { flex-basis: 100%; }
   .guided-why dl { grid-template-columns: 1fr; gap: 10px; }
   .guided-why dl > div { display: grid; grid-template-columns: 4.5em minmax(0, 1fr); gap: 8px; }
   .guided-why dt { margin-bottom: 0; }
