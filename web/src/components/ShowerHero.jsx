@@ -63,7 +63,9 @@ export default function ShowerHero({ headingRef, actionsRef, guided = false, pre
             <strong>Kits from <PriceComparison {...startingPrice} /></strong>
             <span><TruckIcon className="guided-detail-icon" />Free UK delivery</span>
           </p>
-          <h1 ref={headingRef} tabIndex={-1}>Clean that lasts. Confidence that shows.</h1>
+          <h1 ref={headingRef} tabIndex={-1}>
+            {guided ? <>A deeper clean that lasts.<br />Confidence that shows.</> : 'Clean that lasts. Confidence that shows.'}
+          </h1>
           <p className="guided-proposition">The guided shower routine for men. Ten minutes, scalp to toe, every step laid out, so it becomes a habit you keep.</p>
           <p className="guided-scent">
             <svg className="guided-detail-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true" focusable="false">

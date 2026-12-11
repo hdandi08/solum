@@ -23,7 +23,7 @@ it('leads with the starting price and features RITUAL with press above the kit p
   const esquire = html.indexOf('alt="Esquire"');
   const start = html.indexOf('>Get my kit</button>', heroCopy);
   const price = html.indexOf('<strong>Kits from £65</strong>', heroCopy);
-  const heading = html.indexOf('Clean that lasts. Confidence that shows.', heroCopy);
+  const heading = html.indexOf('A deeper clean that lasts.', heroCopy);
   const kitPhoto = html.indexOf('alt="Inside the SOLUM RITUAL box with all included products and tools');
   const award = html.indexOf('class="guided-hero-award"', heroCopy);
   const preview = html.indexOf('A preview of your ritual', heroCopy);
@@ -42,7 +42,7 @@ it('leads with the starting price and features RITUAL with press above the kit p
   expect(html).toContain('<figcaption>Inside RITUAL · £85</figcaption>');
   const heroImage = html.slice(kitPhoto, html.indexOf('<figcaption>Inside RITUAL'));
   expect(heroImage).not.toContain('src="/awards/esquire-grooming-awards-2026-winner.webp"');
-  expect(html.slice(heroCopy, start)).toContain('Clean that lasts. Confidence that shows.');
+  expect(html.slice(heroCopy, start)).toContain('A deeper clean that lasts.<br/>Confidence that shows.');
   expect(preview).toBeGreaterThan(start);
   expect(preview).toBeLessThan(publications);
   expect(publications).toBeLessThan(kitPhoto);

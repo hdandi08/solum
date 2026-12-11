@@ -150,6 +150,7 @@
 .guided-hero-kit .ritual-preview-error, .guided-hero-kit .ritual-preview-benefits { grid-column: auto; }
 .guided-hero-copy { text-align: center; }
 .guided-hero-copy h1 { max-width: 20ch; margin-inline: auto; }
+.guided-hero-kit .guided-hero-copy h1 { max-width: none; }
 .guided-hero-copy :is(.guided-purchase-perks, .guided-scent, .guided-actions) { justify-content: center; }
 .guided-hero-copy .guided-proposition {
   max-width: 49ch;

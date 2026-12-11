@@ -141,7 +141,7 @@ test('the homepage leads into the guided kit recommendation and preserves the of
   const hero = page.locator('.guided-hero');
   const primary = hero.getByRole('button', { name: 'Get my kit', exact: true });
   await expect(primary).toBeInViewport({ ratio: 1 });
-  await expect(hero.getByRole('heading', { name: 'Clean that lasts. Confidence that shows.' })).toBeVisible();
+  await expect(hero.getByRole('heading', { name: 'A deeper clean that lasts. Confidence that shows.', exact: true })).toBeVisible();
   await expect(hero.locator('.guided-purchase-perks')).toContainText('Kits from £65');
   await expect(hero.getByRole('button', { name: 'Compare kits', exact: true })).toBeVisible();
   const kitPhoto = hero.getByRole('img', { name: 'Inside the SOLUM RITUAL box with all included products and tools' });
