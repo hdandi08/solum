@@ -17,14 +17,15 @@ export async function buildFirstBoxPaymentIntentBody({
 }, tokenResolver) {
   const promoFields = promoPaymentFields(promo, form.email);
   const campaign = captureCampaignAttribution();
-  const resolution = promo ? (tokenResolver ? {checked:true,token:await tokenResolver()} : await resolveAwcAttribution(fetch,{timeoutMs:2500})) : null;
-  if (promo && !resolution.checked) throw Error('We could not check your offer attribution. Please try again before paying.');
-  const awinMetadata = await resolveAwinPaymentIntentMetadata(attribution, promo ? async()=>resolution.token : tokenResolver);
+  const privatePromo = promo && !promo.shared;
+  const resolution = privatePromo ? (tokenResolver ? {checked:true,token:await tokenResolver()} : await resolveAwcAttribution(fetch,{timeoutMs:2500})) : null;
+  if (privatePromo && !resolution.checked) throw Error('We could not check your offer attribution. Please try again before paying.');
+  const awinMetadata = await resolveAwinPaymentIntentMetadata(attribution, privatePromo ? async()=>resolution.token : tokenResolver);
   const selection = items ? normalizeKitItems(items) : promo ? [{kit_id:kitId,quantity:1}] : null;
   return {
     kit_id: kitId,
     ...promoFields,
-    ...(promo ? { attribution_checked: true, landing_url: globalThis.location?.href } : {}),
+    ...(privatePromo ? { attribution_checked: true, landing_url: globalThis.location?.href } : {}),
     ...(selection && (promo || selection.reduce((sum, item) => sum + item.quantity, 0) > 1) ? { items: selection } : {}),
     email: form.email.trim().toLowerCase(),
     first_name: form.first_name.trim(),

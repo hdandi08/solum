@@ -191,11 +191,16 @@ export async function validatePromoPayment(
   env = getEnv,
 ): Promise<number> {
   const welcome = welcomePromoEnabled(env);
+  if (welcome && isSharedOfferCode(body.promo_code)) {
+    const offer = await readSharedOffer(db, body.promo_code);
+    if (!offer) throw new ReservationError("promo_unavailable", 409);
+    return offer.discount_percent;
+  }
   if (
     !(welcome || metaPromoEnabled(env)) ||
     typeof body.promo_code !== "string" ||
     !(welcome
-      ? /^WELCOME-[A-F0-9]{16}$/.test(body.promo_code) || isSharedOfferCode(body.promo_code)
+      ? /^WELCOME-[A-F0-9]{16}$/.test(body.promo_code)
       : body.promo_code.startsWith("BF-")) ||
     typeof body.promo_visitor_token !== "string"
   ) throw new ReservationError("promo_unavailable", 409);
@@ -214,11 +219,6 @@ export async function validatePromoPayment(
     error || !data?.eligible || data.blocked ||
     body.attribution_checked !== true || promoAffiliateEvidence(body)
   ) throw new ReservationError("promo_unavailable", 409);
-  if (welcome && isSharedOfferCode(body.promo_code)) {
-    const offer = await readSharedOffer(db, body.promo_code);
-    if (!offer) throw new ReservationError("promo_unavailable", 409);
-    return offer.discount_percent;
-  }
   return 10;
 }
 export async function preparePromoAttempt(
@@ -238,7 +238,7 @@ export async function preparePromoAttempt(
     p_items: selection.items,
     p_stripe_customer_id: customer,
     p_code: body.promo_code,
-    p_visitor_token: body.promo_visitor_token,
+    p_visitor_token: body.promo_visitor_token ?? null,
     p_email: typeof body.email === "string"
       ? body.email.trim().toLowerCase()
       : "",

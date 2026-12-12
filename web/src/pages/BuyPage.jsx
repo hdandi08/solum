@@ -713,6 +713,7 @@ export default function BuyPage() {
   const metaPromo = useMetaPromo();
   const promo = metaPromo.promo;
   const offerPending = metaPromo.sharedOffer?.pending === true;
+  const offerUnresolved = Boolean(metaPromo.sharedOffer && !promo);
   const [params, setParams] = useSearchParams();
   const { state: entryState } = useLocation();
   const navigate = useNavigate();
@@ -966,7 +967,7 @@ export default function BuyPage() {
 
   async function handleDetailsNext(e) {
     e.preventDefault();
-    if (checkoutBusy || quantityEditorOpen || offerPending) return;
+    if (checkoutBusy || quantityEditorOpen || offerUnresolved) return;
     setError('');
     try { assertReservationEditable('express',expressAttempt.current,true); promoPaymentFields(promo, form.email); } catch(cause) { setError(cause.message); return; }
     if (!form.first_name.trim()) { setError('First name is required.'); return; }
@@ -1015,6 +1016,7 @@ export default function BuyPage() {
   async function handleDeliveryNext(e) {
     e.preventDefault();
     if (checkoutBusy || quantityEditorOpen) return;
+    if (offerUnresolved) { setStep('details'); jumpTop(); return; }
     setError('');
     if (!form.line1.trim()) { setError('Address line 1 is required.'); return; }
     if (!form.city.trim())  { setError('City is required.'); return; }
@@ -1176,7 +1178,7 @@ export default function BuyPage() {
   }
 
   const headerProps = { kit: activeKit, order, price, dispatch, arrival, inventory };
-  const expressCheckoutElement = offerPending ? null : !MULTI_KIT_ENABLED && order.totalQuantity > 1
+  const expressCheckoutElement = offerUnresolved ? null : !MULTI_KIT_ENABLED && order.totalQuantity > 1
     ? <p className="by-express-status" role="status">Your previous order is reserved. Continue below to release it and start with one kit.</p>
     : (
     <>
@@ -1474,13 +1476,23 @@ export default function BuyPage() {
               {step === 'details' && !promo && (metaPromo.sharedOffer || canAddCode) && (
                 <div className="meta-promo-inline">
                   {metaPromo.sharedOffer && <p role="status">
-                    {offerPending ? 'Checking your offer…' : 'This offer is unavailable. You can continue at the regular price.'}
+                    {offerPending ? 'Checking your offer…' : metaPromo.sharedOffer.retryable
+                      ? 'We couldn’t verify your offer right now. Try again to keep your discount.'
+                      : 'This offer is unavailable.'}
                   </p>}
-                  {canAddCode && (
-                    <button type="button" disabled={checkoutBusy} onClick={() => metaPromo.reopen({ kit: kitPickerOpen ? undefined : selectedKit, email: form.email, useCode: true })}>
-                      Add discount code
-                    </button>
-                  )}
+                  {!offerPending && <div className="meta-promo-inline-actions">
+                    {metaPromo.sharedOffer?.retryable && (
+                      <button type="button" disabled={checkoutBusy} onClick={metaPromo.retryOffer}>Try offer again</button>
+                    )}
+                    {offerUnresolved && (
+                      <button type="button" disabled={checkoutBusy} onClick={metaPromo.remove}>Remove offer</button>
+                    )}
+                    {canAddCode && (
+                      <button type="button" disabled={checkoutBusy} onClick={() => metaPromo.reopen({ kit: kitPickerOpen ? undefined : selectedKit, email: form.email, useCode: true })}>
+                        Add discount code
+                      </button>
+                    )}
+                  </div>}
                 </div>
               )}
 
@@ -1562,7 +1574,7 @@ export default function BuyPage() {
 
                   {error && <div className="co-error" data-testid="form-error">{error}</div>}
 
-                  <button className="co-submit" type="submit" disabled={checkoutBusy || offerPending} data-testid="continue-btn">
+                  <button className="co-submit" type="submit" disabled={checkoutBusy || offerUnresolved} data-testid="continue-btn">
                     {loading ? 'Saving…' : 'Next: Delivery →'}
                   </button>
 

@@ -397,3 +397,20 @@ Deno.test("retained affiliate or partnership evidence excludes ordinary direct v
     );
   }
 });
+
+
+Deno.test("public codes use the active registry rate without an attributed visitor or personal claim", async () => {
+  const read = (key: string) => ({ ...env, WELCOME_PROMO_ENABLED: "true" } as Record<string, string>)[key];
+  const calls: string[] = [];
+  const db = {
+    rpc: (name: string, args: { p_code: string }) => {
+      calls.push(name);
+      return Promise.resolve({ data: args.p_code === "WELCOME10"
+        ? { code: "WELCOME10", discount_percent: 10, ends_at: "2099-12-31T00:00:00Z" }
+        : null });
+    },
+  };
+  assertEquals(await validatePromoPayment(db, { promo_code: "WELCOME10", attribution_checked: false }, read), 10);
+  await assertRejects(() => validatePromoPayment(db, { promo_code: "UNKNOWN" }, read), Error, "promo_unavailable");
+  assertEquals(calls, ["read_shared_offer", "read_shared_offer"]);
+});

@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
     const raw = await req.text();
     if (raw.length > 12000) return json({ error: "Invalid request" }, 400);
     const body = JSON.parse(raw);
-    if (!body || !["visit", "claim", "capture"].includes(body.action)) {
+    if (!body || !["visit", "quote", "claim", "capture"].includes(body.action)) {
       return json({ error: "Invalid action" }, 400);
     }
     if (
@@ -49,6 +49,9 @@ Deno.serve(async (req) => {
         body.visitor_token,
       )
     ) return json({ error: "Invalid visitor" }, 400);
+    if (body.action === "quote") {
+      return json({ shared_offer: welcome ? await readSharedOffer(db, body.offer) : null });
+    }
     if (body.action === "capture" && !welcome) {
       return json({ error: "Offer is unavailable.", code: "promo_unavailable" }, 409);
     }

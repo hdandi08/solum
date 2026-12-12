@@ -23,7 +23,7 @@ export function shouldAutoShowPromo(state, {visibleMs, browsed, now = Date.now()
 export function promoPaymentFields(promo, email) {
   if (!promo) return {};
   const validPercent = promo.shared ? isOfferPercent(promo.discount_percent) : promo.discount_percent === 10;
-  if (!promo.valid || !promo.visitor_token || !validPercent || !promo.code || !(Date.parse(promo.ends_at) > Date.now())) throw Error('Your offer needs checking. Return to your details to review it before paying.');
+  if (!promo.valid || (!promo.shared && !promo.visitor_token) || !validPercent || !promo.code || !(Date.parse(promo.ends_at) > Date.now())) throw Error('Your offer needs checking. Return to your details to review it before paying.');
   if (!promo.shared && String(email).trim().toLowerCase() !== promo.email) throw Error(`Use ${promo.email} for your personal offer, or remove the offer before paying. Your wallet email must match too.`);
-  return {promo_code:promo.code,promo_visitor_token:promo.visitor_token};
+  return {promo_code:promo.code,...(promo.visitor_token ? {promo_visitor_token:promo.visitor_token} : {})};
 }

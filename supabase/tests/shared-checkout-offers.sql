@@ -43,12 +43,8 @@ begin
  exception when raise_exception then
   if sqlerrm<>'promo_attempt_active' then raise; end if;
  end;
- begin
-  perform public.prepare_meta_promo_attempt('multi-shared-affiliate-'||suffix,items,'cus_shared_fixture','WELCOME10',affiliate,buyer);
-  raise exception 'affiliate got a shared offer';
- exception when raise_exception then
-  if sqlerrm<>'promo_unavailable' then raise; end if;
- end;
+ if public.prepare_meta_promo_attempt('multi-shared-affiliate-'||suffix,items,'cus_shared_fixture','WELCOME10',affiliate,buyer)->>'amount_pence' is distinct from '7650'
+ then raise exception 'public offer was rejected for an attributed shopper'; end if;
 
  insert into public.customers(email) values(returning_buyer) returning id into returning_customer;
  insert into public.orders(customer_id,kit_id,order_type,amount_pence,status,stripe_payment_id)

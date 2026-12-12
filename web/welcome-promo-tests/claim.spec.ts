@@ -34,6 +34,10 @@ async function mockWelcome(page: Page, { delivery = 'sent', failFirstVisit = fal
       if(captureDelay) await new Promise(resolve=>setTimeout(resolve,captureDelay));
       return route.fulfill({ status: returningBuyer?503:200, json: returningBuyer?{error:'Email save failed'}:{saved:true} });
     }
+    if (body.action === 'quote') {
+      const offer = sharedQuotes.find(quote => quote.code === body.offer && quote.code !== unavailableOffer);
+      return route.fulfill({ json: { shared_offer: offer ? { code: offer.code, discount_percent: offer.discount_percent, ends_at } : null } });
+    }
     if (body.action === 'visit') {
       if (failFirstVisit) {
         failFirstVisit = false;
@@ -281,7 +285,8 @@ test('claimed public offer reaches express checkout at the net price without an 
   await wallet.click();
   await expect(page.getByTestId('success-order')).toContainText('£76.50');
   expect(payments).toHaveLength(1);
-  expect(payments[0]).toMatchObject({payment_flow:'express_wallet',promo_code:'WELCOME10',promo_visitor_token:'new-browser'});
+  expect(payments[0]).toMatchObject({payment_flow:'express_wallet',promo_code:'WELCOME10'});
+  expect(payments[0]).not.toHaveProperty('promo_visitor_token');
   expect(claims[0]).toMatchObject({email:'other-contact@example.test',action:'capture'});
 });
 
@@ -352,4 +357,81 @@ test('a shopper can add a code after a linked offer fails or is removed', async 
   await dialog.getByRole('button', { name: 'Apply my code' }).click();
   await expect(dialog.getByRole('heading', { name: '15% applied.' })).toBeVisible();
   await expect(page.getByTestId('meta-promo-applied')).toContainText('Order total £72.25');
+});
+
+
+test('a paid landing gets the discount even when the attribution service is blocked', async ({ page }) => {
+  await mockWelcome(page);
+  let resolveCalls = 0;
+  await page.route('**/awin/resolve', route => {
+    resolveCalls += 1;
+    return route.abort('blockedbyclient');
+  });
+  await page.goto('/?utm_source=ig&utm_medium=paid&offer=WELCOME10');
+  await expect(page.locator('.guided-purchase-perks')).toContainText('£58.50');
+  expect(resolveCalls).toBe(0);
+  await page.getByRole('button', { name: 'Compare kits', exact: true }).click();
+  await page.getByRole('link', { name: 'Buy RITUAL', exact: true }).click();
+  await expect(page.getByTestId('meta-promo-applied')).toContainText('Order total £76.50');
+});
+
+test('checkout retries a temporary quote failure for an attached offer', async ({ page }) => {
+  await mockWelcome(page);
+  let failedOnce = false;
+  await page.route('**/functions/v1/meta-promo', route => {
+    if (!failedOnce && route.request().postDataJSON()?.offer === 'WELCOME15') {
+      failedOnce = true;
+      return route.fulfill({ status: 503, json: { error: 'Please try again.' } });
+    }
+    return route.fallback();
+  });
+  await page.goto(`${checkout}&offer=WELCOME15`);
+  await expect(page.getByTestId('meta-promo-applied')).toContainText('Order total £72.25');
+  expect(failedOnce).toBe(true);
+  await expect(page.getByText('This offer is unavailable.', { exact: true })).toHaveCount(0);
+});
+
+test('an offer verification outage keeps regular-price checkout off until the shopper chooses', async ({ page }) => {
+  await mockWelcome(page);
+  let unavailable = true;
+  await page.route('**/functions/v1/meta-promo', route => unavailable
+    ? route.fulfill({ status: 503, json: { error: 'Please try again.' } })
+    : route.fallback());
+  await page.goto(`${checkout}&offer=WELCOME10`);
+  const retry = page.getByRole('button', { name: 'Try offer again' });
+  await expect(retry).toBeVisible();
+  await expect(page.getByTestId('continue-btn')).toBeDisabled();
+  await expect(page.getByTestId('mock-wallet')).toHaveCount(0);
+  await expect(page.getByText('This offer is unavailable.', { exact: true })).toHaveCount(0);
+
+  unavailable = false;
+  await retry.click();
+  await expect(page.getByTestId('meta-promo-applied')).toContainText('Order total £76.50');
+  await expect(page.getByTestId('continue-btn')).toBeEnabled();
+
+  await page.getByRole('button', { name: 'Remove offer' }).click();
+  await expect(page).toHaveURL(/kit=ritual$/);
+  await expect(page.getByTestId('kit-confirm')).toContainText('£85');
+  await expect(page.getByTestId('continue-btn')).toBeEnabled();
+});
+
+
+test('a confirmed landing offer stays applied when the checkout recheck is temporarily unavailable', async ({ page }) => {
+  await mockWelcome(page);
+  let failCheckoutQuote = false;
+  await page.route('**/functions/v1/meta-promo', route => {
+    const request = route.request().postDataJSON();
+    return request.action === 'quote' && request.offer === 'WELCOME10' && failCheckoutQuote
+      ? route.fulfill({ status: 503, json: { error: 'Please try again.' } })
+      : route.fallback();
+  });
+  await page.goto('/?offer=WELCOME10');
+  await expect(page.locator('.guided-purchase-perks')).toContainText('£58.50');
+  await page.getByRole('button', { name: 'Compare kits', exact: true }).click();
+  failCheckoutQuote = true;
+  const recheck = page.waitForResponse(response => response.url().endsWith('/functions/v1/meta-promo') &&
+    response.status() === 503 && response.request().postDataJSON().action === 'quote');
+  await page.getByRole('link', { name: 'Buy RITUAL', exact: true }).click();
+  await recheck;
+  await expect(page.getByTestId('meta-promo-applied')).toContainText('Order total £76.50');
 });

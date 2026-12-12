@@ -60,23 +60,45 @@ export default function MetaPromoProvider({children}){
  const commit=useCallback(next=>{stateRef.current=next;setState(next);persist(next);},[]);
  const setCheckoutGuard=useCallback(value=>{guard.current=value;setSuppressed(value.suppressed);return()=>{if(guard.current===value){guard.current=null;setSuppressed(false);}};},[]);
  const request=useCallback(async (action,extra={},landingUrl=window.location.href,attribution=captureAwinAttribution())=>{
-  const resolved=await resolveAwcAttribution(fetch,{timeoutMs:2500});
-  const response=await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/meta-promo`,{
+  const isQuote=action==='quote';
+  const resolved=isQuote ? null : await resolveAwcAttribution(fetch,{timeoutMs:2500});
+  const payload=isQuote ? {action,...extra} : {
+   action,visitor_token:stateRef.current.visitor_token,landing_url:landingUrl,attribution,
+   attribution_checked:resolved.checked,...(resolved.token?{awin_attribution_token:resolved.token}:{}),...extra,
+  };
+  const send=()=>fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/meta-promo`,{
    method:'POST',signal:AbortSignal.timeout(8000),headers:{'Content-Type':'application/json',apikey:import.meta.env.VITE_SUPABASE_ANON_KEY,Authorization:`Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`},
-   body:JSON.stringify({action,visitor_token:stateRef.current.visitor_token,landing_url:landingUrl,attribution,attribution_checked:resolved.checked,...(resolved.token?{awin_attribution_token:resolved.token}:{}),...extra}),
+   body:JSON.stringify(payload),
   });
+  let response;
+  if(isQuote){
+   response=await send().catch(()=>null);
+   if(!response||response.status===408||response.status===429||response.status>=500){
+    await new Promise(resolve=>setTimeout(resolve,400));
+    response=await send();
+   }
+  }else{
+   response=await send();
+  }
   const data=await response.json();if(!response.ok)throw Error(data.message ?? data.error ?? 'We could not check your invitation. Please try again.');return data;
  },[]);
  const refreshVisit=useCallback(requestedOffer=>{
   const version=++revision.current;
   const landingUrl=window.location.href;
   const checkedOffer=requestedOffer??activeOffer??(welcome?'WELCOME10':null);
-  const attribution=captureAwinAttribution();
-  commit({...stateRef.current,eligible:false});
+  const publicCode=requestedOffer??activeOffer;
+  const attribution=publicCode?{}:captureAwinAttribution();
+  if(!publicCode)commit({...stateRef.current,eligible:false});
   // Serialize every landing, including routes entered while the initial token
   // is being issued. Persist that identity before processing later evidence.
   visits.current=visits.current.catch(()=>{}).then(async()=>{
    try{
+    if(publicCode){
+     const {shared_offer:offer}=await request('quote',{offer:publicCode},landingUrl,attribution);
+     const result={code:publicCode,offer:offer?.code===publicCode?offer:null};
+     if(version===revision.current&&!requestedOffer)checkedSharedOffer(result);
+     return result;
+    }
     const {shared_offer:offer,...data}=await request('visit',checkedOffer?{offer:checkedOffer}:{},landingUrl,attribution);
     const current=stateRef.current;
     commit({...current,...data,blocked:current.blocked||data.blocked,eligible:version===revision.current&&data.eligible&&!current.blocked,optedOut:data.redeemed?true:current.optedOut,claimed:data.redeemed||current.optedOut?undefined:(welcome?data.claimed:(data.claimed??current.claimed))});
@@ -86,8 +108,11 @@ export default function MetaPromoProvider({children}){
      return result;
     }
    }catch{
-    commit({...stateRef.current,eligible:false});
-    if(checkedOffer&&version===revision.current&&!requestedOffer)checkedSharedOffer({code:checkedOffer,offer:null});
+    if(!publicCode)commit({...stateRef.current,eligible:false});
+    if(checkedOffer&&version===revision.current&&!requestedOffer){
+     const previous=sharedCheckRef.current;
+     checkedSharedOffer({code:checkedOffer,offer:previous?.code===checkedOffer?previous.offer:null,error:true});
+    }
    }
   });
   return visits.current;
@@ -114,12 +139,16 @@ export default function MetaPromoProvider({children}){
  const eligible=enabled&&promoIsEligible(state,now);
  const welcomeAvailable=welcome&&!activeOffer&&!state.blocked;
  const quote=sharedCheck?.code===activeOffer?sharedCheck.offer:null;
- const sharedOffer=activeOffer?{code:activeOffer,pending:sharedCheck?.code!==activeOffer}:null;
- const sharedPromo=isOfferPercent(quote?.discount_percent)&&quote.visitor_token&&!state.blocked&&Date.parse(quote.ends_at)>now
+ const sharedOffer=activeOffer?{
+  code:activeOffer,
+  pending:sharedCheck?.code!==activeOffer,
+  retryable:sharedCheck?.code===activeOffer&&sharedCheck.error===true,
+ }:null;
+ const sharedPromo=isOfferPercent(quote?.discount_percent)&&Date.parse(quote.ends_at)>now
   ?{...quote,email:state.offerEmail,valid:true,shared:true}:null;
  const personalPromo=enabled&&state.claimed?{...state.claimed,visitor_token:state.visitor_token,ends_at:state.claimed.ends_at??state.ends_at,valid:eligible&&Date.parse(state.claimed.ends_at??state.ends_at)>now}:null;
  const promo=sharedOffer?sharedPromo:personalPromo;
- const canEnterCode=welcome&&!state.blocked&&!promo&&!sharedOffer?.pending;
+ const canEnterCode=welcome&&!promo&&!sharedOffer?.pending;
  useEffect(()=>{if(open&&!busy&&(suppressed||modalSuppressed||pendingWithoutGuard||(!welcome&&!eligible)))setOpen(false);},[open,busy,suppressed,modalSuppressed,pendingWithoutGuard,eligible]);
  function close(){setOpen(false);setError('');commit({...stateRef.current,dismissedUntil:Math.min(Date.now()+7*86400000,Date.parse(stateRef.current.ends_at))});}
  useEffect(()=>{
@@ -157,12 +186,12 @@ export default function MetaPromoProvider({children}){
     if(!enteredOffer&&!stateRef.current.blocked&&(!promoIsEligible(stateRef.current)||sharedCheckRef.current?.code!==offerCode))await refreshVisit();
     const latest=enteredOffer?await refreshVisit(offerCode):sharedCheckRef.current;
     const checked=latest?.code===offerCode?latest.offer:null;
-    if(!promoIsEligible(stateRef.current)||!isOfferPercent(checked?.discount_percent)||(!enteredOffer&&checked.discount_percent!==10)||!(Date.parse(checked.ends_at)>Date.now())){
+    if((!enteredOffer&&!promoIsEligible(stateRef.current))||!isOfferPercent(checked?.discount_percent)||(!enteredOffer&&checked.discount_percent!==10)||!(Date.parse(checked.ends_at)>Date.now())){
      throw Error(enteredOffer?'We couldn’t apply that discount code. Check the code and try again.':'We couldn’t check your offer. Please try again.');
     }
     if(!guard.current){assertReservationEditable('buy',null);assertReservationEditable('express',null);}
     await guard.current?.beforeApply?.();
-    if(stateRef.current.blocked||guard.current?.suppressed||forbiddenRoute.current)throw Error('We couldn’t check your offer. Please try again.');
+    if((!enteredOffer&&stateRef.current.blocked)||guard.current?.suppressed||forbiddenRoute.current)throw Error('We couldn’t check your offer. Please try again.');
     const normalizedEmail=!enteredOffer&&typeof email==='string'?email.trim().toLowerCase():undefined;
     commit({...stateRef.current,offerEmail:normalizedEmail,optedOut:false,claimed:undefined});
     if(enteredOffer)checkedSharedOffer(latest);
@@ -249,7 +278,12 @@ export default function MetaPromoProvider({children}){
   setError('');setOpen(true);
   return true;
  }
- const value={promo,eligible,welcome,welcomeAvailable,canEnterCode,sharedOffer,submitClaim,setCheckoutGuard,reopen,remove,error};
+ function retryOffer(){
+  if(!sharedOffer?.retryable)return;
+  checkedSharedOffer(null);
+  void refreshVisit();
+ }
+ const value={promo,eligible,welcome,welcomeAvailable,canEnterCode,sharedOffer,retryOffer,submitClaim,setCheckoutGuard,reopen,remove,error};
  return <Context.Provider value={enabled?value:EMPTY}>{children}
   {!welcome&&enabled&&eligible&&!suppressed&&!modalSuppressed&&!pendingWithoutGuard&&!open&&!state.claimed&&Boolean(state.dismissedUntil)&&<button type="button" className="meta-promo-reopen" onClick={value.reopen}>Your 10% invitation</button>}
   {open&&(welcome||eligible)&&(!suppressed||busy)&&!modalSuppressed&&!pendingWithoutGuard&&<div className="meta-promo-overlay" onClick={e=>{if(e.target===e.currentTarget&&!busy)close();}}>

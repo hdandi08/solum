@@ -5,7 +5,7 @@ BEGIN;
 DO $test$
 DECLARE
  tag text:=replace(gen_random_uuid()::text,'-','');
- buyer_email text; buyer uuid; visitor uuid; affiliate uuid; private_visitor uuid;
+ buyer_email text; buyer uuid; visitor uuid; private_visitor uuid;
  a jsonb; retry jsonb; next_order jsonb; personal jsonb; result jsonb; params jsonb; frozen jsonb;
  offer record; payment text; claim_count integer; role_name text; rejected boolean;
  address jsonb:='{"name":"Reusable Offer Fixture","line1":"1 Fixture Road","city":"London","postcode":"SW1A 1AA","country":"GB"}';
@@ -13,7 +13,6 @@ BEGIN
  buyer_email:='reusable-'||tag||'@example.invalid';
  update public.meta_promo_campaigns set enabled=true,starts_at=now()-interval '1 day' where id in ('first-order-welcome','first-order-shared');
  visitor:=(public.record_welcome_promo_visit(null,true,false,true)->>'visitor_token')::uuid;
- affiliate:=(public.record_welcome_promo_visit(null,true,true,true)->>'visitor_token')::uuid;
  private_visitor:=(public.record_welcome_promo_visit(null,true,false,true)->>'visitor_token')::uuid;
  personal:=public.claim_welcome_promo(visitor,buyer_email,null,false,'ground');
  update public.meta_promo_claims set ends_at=now()+interval '10 minutes' where id=(personal->>'id')::uuid;
@@ -87,10 +86,8 @@ BEGIN
   exception when others then rejected:=sqlerrm='promo_unavailable'; end;
   if not rejected then raise exception 'TEST unknown/disabled/expired public code accepted'; end if;
  end loop;
- rejected:=false; begin
-  perform public.prepare_meta_promo_attempt('reusable-affiliate-'||tag,'[{"kit_id":"ground","quantity":1}]','cus_reusable_'||tag,'WELCOME10',affiliate,buyer_email);
- exception when others then rejected:=sqlerrm='promo_unavailable'; end;
- if not rejected then raise exception 'TEST affiliate exclusion changed'; end if;
+ if public.prepare_meta_promo_attempt('reusable-no-claim-'||tag,'[{"kit_id":"ground","quantity":1}]','cus_reusable_'||tag,'WELCOME10',null,buyer_email)->>'amount_pence' is distinct from '5850'
+ then raise exception 'TEST active public code failed without a visitor or email claim'; end if;
  rejected:=false; begin
   perform public.prepare_meta_promo_attempt('reusable-private-'||tag,'[{"kit_id":"ground","quantity":1}]','cus_reusable_'||tag,personal->>'code',visitor,buyer_email);
  exception when others then rejected:=sqlerrm='promo_claim_invalid'; end;
@@ -102,6 +99,6 @@ BEGIN
  foreach role_name in array array['anon','authenticated'] loop
   if has_table_privilege(role_name,'public.meta_promo_claims','SELECT') or has_table_privilege(role_name,'public.shared_offer_codes','SELECT') or has_function_privilege(role_name,'public.prepare_meta_promo_attempt(text,jsonb,text,text,uuid,text)','EXECUTE') or has_function_privilege(role_name,'public.record_welcome_promo_visit(uuid,boolean,boolean,boolean)','EXECUTE') then raise exception 'TEST public privileges widened'; end if;
  end loop;
- RAISE NOTICE 'PASS reusable shared offers: paid customer, independent repeat grants, 10/15/20 canonical prices, immutable retries/frozen parameters, paid replay/expiry, private lifecycle, invalid codes, affiliate and privileges';
+ RAISE NOTICE 'PASS reusable shared offers: paid customer, independent repeat grants, 10/15/20 canonical prices, immutable retries/frozen parameters, paid replay/expiry, private lifecycle, invalid codes, anonymous redemption and privileges';
 END $test$;
 ROLLBACK;
