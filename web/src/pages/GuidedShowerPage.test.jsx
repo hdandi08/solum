@@ -36,7 +36,7 @@ it('leads with the starting price and features RITUAL with press above the kit p
   expect(html.slice(price, heading)).toContain('Free UK delivery');
   expect(price).toBeLessThan(start);
   expect(heading).toBeLessThan(start);
-  expect(html.indexOf('>Help me choose</button>', start)).toBeGreaterThan(start);
+  expect(html).not.toContain('Who are you shopping for?');
   expect(html).toMatch(/<button[^>]*>Why SOLUM<\/button>/);
   expect(html).not.toMatch(/href="\/full#what"[^>]*>Why SOLUM<\/a>/);
   expect(html).toContain('<figcaption>Inside RITUAL · £85</figcaption>');

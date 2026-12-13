@@ -11,7 +11,7 @@ import ProductPhotoSwitcher from '../components/ProductPhotoSwitcher.jsx';
 import ProductLineup from '../components/ProductLineup.jsx';
 import ProductCards from '../components/ProductCards.jsx';
 import {productPhotography,productLeadPhoto} from '../data/productPhotography.js';
-import { ARGAN_QUOTE, BARRIER_ALTERNATIVES, BENEFITS, INTENT_LABELS, INTENT_QUESTION, KIT_SUMMARIES, RITUAL_OUTCOME_PORTRAIT, SURVEY } from '../data/guidedShower.js';
+import { ARGAN_QUOTE, KIT_SUMMARIES } from '../data/guidedShower.js';
 import { KITS } from '../data/kits.js';
 import { PRESS } from '../data/press.js';
 import { PRODUCTS } from '../data/products.js';
@@ -45,8 +45,8 @@ const publications = [
 ];
 const availableKits = KITS.filter((kit) => kit.id in KIT_SUMMARIES);
 const [ground, ritual] = availableKits;
-const scrollActionScreens = new Set(['intro', 'why', 'products', 'routine', 'benefits', 'kits', 'kit']);
-const pressByKit = new Set(['benefits', 'kits', 'kit']);
+const scrollActionScreens = new Set(['intro', 'why', 'products', 'routine', 'kits', 'kit']);
+const pressByKit = new Set(['kits', 'kit']);
 const productByNumber = Object.fromEntries(PRODUCTS.map((product) => [product.num, product]));
 const guideVisits = new Map();
 
@@ -157,40 +157,6 @@ function FilmDisclosure({ type }) {
   );
 }
 
-function SurveyQuestion({ question, headingRef, gift, selected, onChange, onNext, alternatives, onAlternative }) {
-  const { step, choices, giftQuestion } = question;
-  const all = selected.length === choices.length;
-  return (
-    <>
-      <p className="guided-step">Step {step} of 3</p>
-      <h1 ref={headingRef} tabIndex={-1}>{gift ? giftQuestion : question.question}</h1>
-      <p className="guided-note">Choose as many as you like.</p>
-      <div className="guided-answer-grid">
-        {choices.map(({ id, label, gift: giftLabel, image }) => (
-          <button
-            className="guided-option" key={id} type="button" aria-pressed={selected.includes(id)}
-            onClick={() => onChange(selected.includes(id) ? selected.filter((answer) => answer !== id) : [...selected, id])}
-          >
-            <img src={image} alt="" width="48" height="48" />
-            <span>{gift && giftLabel ? giftLabel : label}</span>
-          </button>
-        ))}
-      </div>
-      <div className="guided-survey-actions">
-        <button className="guided-option" type="button" aria-pressed={all} onClick={() => onChange(all ? [] : choices.map(({ id }) => id))}>
-          All of the above
-        </button>
-        <button className="guided-primary" type="button" disabled={!selected.length} onClick={() => onNext(selected)}>Continue</button>
-      </div>
-      {alternatives && <div className="guided-survey-alternatives">
-        {alternatives.map(({ id, label }) => (
-          <button className="guided-text" key={id} type="button" onClick={() => onAlternative(id)}>{label}</button>
-        ))}
-      </div>}
-    </>
-  );
-}
-
 function ProductDetails({ numbers }) {
   return (
     <ul className="guided-product-links">
@@ -273,19 +239,11 @@ export default function GuidedShowerPage() {
   const [incomingKit] = useState(() => availableKits.find((item) => item.id === new URLSearchParams(search).get('welcome_kit')));
   const entry = state?.showerGuide;
   const visitKey = entry?.visitKey ?? key;
-  const [visit] = useState(() => guideVisits.get(visitKey) ?? {
-    tracking: createShowerGuideTracker(capture, { previous: entry?.tracking }),
-    draft: entry?.draft ?? {
-      intent: incomingKit && new URLSearchParams(search).get('gift') === '1' ? 'gift' : null,
-      answers: { problems: [], outcomes: [] },
-      activeBenefit: null,
-    },
-  });
-  const [draft, setDraft] = useState(visit.draft);
-  const { intent, answers, activeBenefit } = draft;
-  const { tracking } = visit;
+  const [tracking] = useState(() => guideVisits.get(visitKey) ?? createShowerGuideTracker(capture, { previous: entry?.tracking }));
   const depth = entry?.depth ?? 0;
-  const restoredScreen = { age: 'benefits', welcome: 'kit' }[entry?.screen] ?? entry?.screen;
+  const restoredScreen = {
+    age: 'kits', intent: 'kits', problems: 'kits', outcomes: 'kits', benefits: 'kits', welcome: 'kit',
+  }[entry?.screen] ?? entry?.screen;
   const screen = restoredScreen ?? (incomingKit ? 'kit' : 'intro');
   const hasSharedContent = ['press', 'routine', 'contact'].includes(screen);
   const kit = availableKits.find(({ id }) => id === (entry?.kitId ?? incomingKit?.id));
@@ -298,7 +256,7 @@ export default function GuidedShowerPage() {
   }, []);
   const [scrolledActionsKey, setScrolledActionsKey] = useState(null);
   const showScrollActions = scrollActionScreens.has(screen) && scrolledActionsKey === key;
-  const gift = intent === 'gift';
+  const gift = new URLSearchParams(search).get('gift') === '1' || entry?.draft?.intent === 'gift';
   const canGoBack = screen !== 'intro' && (depth > 0 || Boolean(incomingKit));
   const fullHref = href('/full');
   const nav = [
@@ -323,8 +281,8 @@ export default function GuidedShowerPage() {
   }, [key, screen, sharedHeading]);
 
   useLayoutEffect(() => {
-    guideVisits.set(visitKey, { draft, tracking });
-  }, [draft, tracking, visitKey]);
+    guideVisits.set(visitKey, tracking);
+  }, [tracking, visitKey]);
 
   useEffect(() => {
     tracking.viewed();
@@ -336,10 +294,6 @@ export default function GuidedShowerPage() {
       headingRef.current?.focus({ preventScroll: true });
     }
   }, [screen, tracking]);
-
-  function updateDraft(changes) {
-    setDraft((current) => ({ ...current, ...changes }));
-  }
 
   function go(next, item = kit) {
     if (next === screen) return;
@@ -366,28 +320,11 @@ export default function GuidedShowerPage() {
     go('products');
   }
 
-  function startGuide() {
-    tracking.started();
-    go('intent');
-  }
-
   function openIntro(event) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     if (screen === 'intro') jumpTop();
     else go('intro');
-  }
-
-  function chooseIntent(value) {
-    if (value !== intent) updateDraft({ intent: value, answers: { problems: [], outcomes: [] }, activeBenefit: value === 'gift' ? 'weekly' : null });
-    tracking.answered('intent', [value]);
-    go(value === 'gift' ? 'benefits' : 'problems');
-  }
-
-  function submitAnswers(selected, alternative = false) {
-    updateDraft({ answers: { ...answers, [screen]: alternative ? [] : selected }, activeBenefit: null });
-    tracking.answered(screen, selected);
-    go(screen === 'problems' ? 'outcomes' : 'benefits');
   }
 
   function trackExit(destination) {
@@ -412,11 +349,11 @@ export default function GuidedShowerPage() {
     const attribution = tracking.checkoutAttribution();
     if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && hasAwinMasterTag()) {
       // A document navigation may discard the in-memory guide. Keep this
-      // entry's choices available when the shopper returns to it.
+      // entry's tracking state available when the shopper returns to it.
       const history = window.history;
       try {
         history.replaceState({ ...history.state, usr: { ...state, showerGuide: {
-          visitKey, screen, kitId: kit?.id, depth, draft, tracking: tracking.snapshot(),
+          visitKey, screen, kitId: kit?.id, depth, tracking: tracking.snapshot(),
         } } }, '');
       } catch { /* The kit and checkout still open. */ }
     }
@@ -439,42 +376,20 @@ export default function GuidedShowerPage() {
     return <a key={item.id} className={className} href={destination} data-buy-cta={destination} onClick={(event) => shopKit(event, destination, item)}>Buy {item.name}</a>;
   }
 
-  function recommendationActions() {
-    return (
-      <>
-        {buyLink(ritual, 'guided-primary')}
-        <button className="guided-secondary" type="button" onClick={() => go('kits')}>Explore kits · from <PriceComparison {...kitDisplayPrice(ground, promo)} /></button>
-      </>
-    );
-  }
-
-  function guideStartActions() {
-    return (
-      <>
-        <button className="guided-primary" type="button" onClick={() => go('kits')}>Shop kits</button>
-        <button className="guided-secondary" type="button" onClick={startGuide}>Help me choose</button>
-      </>
-    );
+  function shopKitsButton() {
+    return <button className="guided-primary" type="button" onClick={() => go('kits')}>Shop kits</button>;
   }
 
   function scrollActions() {
     if (screen === 'kit') return buyLink(kit, 'guided-primary');
     if (screen === 'kits') return [buyLink(ritual, 'guided-primary'), buyLink(ground, 'guided-secondary')];
-    if (screen === 'benefits') return recommendationActions();
-    if (screen === 'intro' || screen === 'products') return guideStartActions();
+    if (screen === 'intro' || screen === 'products') return shopKitsButton();
     return <button className="guided-primary" type="button" onClick={() => go('kits')}>Compare kits</button>;
   }
 
   useEffect(() => {
     if (incomingKit) trackKitViewed(incomingKit);
   }, [incomingKit, trackKitViewed]);
-
-  const matchedBenefits = [
-    ...SURVEY.problems.choices.filter(({ id }) => answers.problems.includes(id)).map(({ benefit }) => benefit),
-    ...SURVEY.outcomes.choices.filter(({ id }) => answers.outcomes.includes(id)).map(({ benefit }) => benefit),
-  ];
-  const benefit = BENEFITS[activeBenefit ?? matchedBenefits[0] ?? 'wash'];
-  const ritualPrice = kitDisplayPrice(ritual, promo);
 
   return (
     <div className={`guided-page${showScrollActions ? ' guided-page-with-actions' : ''}`}>
@@ -485,7 +400,7 @@ export default function GuidedShowerPage() {
           {screen === 'intro' && (
             <>
               <ShowerHero headingRef={headingRef} actionsRef={actionsRef} guided press={<PressStrip />}>
-                {guideStartActions()}
+                {shopKitsButton()}
               </ShowerHero>
               <ProductLineup onExplore={openProducts} />
               <ExpertQuote>{HABIT_QUOTE}</ExpertQuote>
@@ -524,7 +439,7 @@ export default function GuidedShowerPage() {
               <h1 ref={headingRef} tabIndex={-1}>The products and tools</h1>
               <p>See the actual products and tools. Every number has a clear place in your daily shower or weekly reset.</p>
               <div className="guided-actions" ref={actionsRef}>
-                {guideStartActions()}
+                {shopKitsButton()}
               </div>
               <ProductCards products={ritual.productNums.map((num) => productByNumber[num])} />
             </>
@@ -538,91 +453,6 @@ export default function GuidedShowerPage() {
             <Suspense fallback={<p role="status">Loading contact details…</p>}>
               <ContactContent headingRef={registerSharedHeading} />
             </Suspense>
-          )}
-          {screen === 'intent' && (
-            <>
-              <p className="guided-step">
-                <span>Step 1 of 3</span>{' '}
-                <span className="guided-step-time">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="M12 7v5l3 2" />
-                  </svg>
-                  About 30 seconds to find your kit
-                </span>
-              </p>
-              <h1 ref={headingRef} tabIndex={-1}>{INTENT_QUESTION}</h1>
-              <div className="guided-intent">
-                <button className="guided-option" type="button" onClick={() => chooseIntent('self')}>
-                  <img src="/products/kit/model-back@600.webp" alt="" width="600" height="899" /><span>{INTENT_LABELS.self}</span>
-                </button>
-                <button className="guided-option" type="button" onClick={() => chooseIntent('gift')}>
-                  <img src="/products/kit/holding-box@600.webp" alt="" width="600" height="750" /><span>{INTENT_LABELS.gift}</span>
-                </button>
-              </div>
-            </>
-          )}
-          {SURVEY[screen] && (
-            <SurveyQuestion
-              question={SURVEY[screen]} headingRef={headingRef} gift={gift} selected={answers[screen]}
-              onChange={(selected) => updateDraft({ answers: { ...answers, [screen]: selected } })}
-              onNext={submitAnswers}
-              alternatives={screen === 'problems' ? BARRIER_ALTERNATIVES[intent] : undefined}
-              onAlternative={(id) => submitAnswers([id], true)}
-            />
-          )}
-          {screen === 'benefits' && (
-            <>
-              <div className="guided-recommendation">
-                <div className="guided-recommendation-copy">
-                  <h1 ref={headingRef} tabIndex={-1}>{gift ? 'Give them a better shower.' : 'Step out clean and confident.'}</h1>
-                  <p><strong>We recommend RITUAL.</strong> {gift
-                    ? 'Our award-winning shower kit comes boxed with a step-by-step guide and a weekly reset with Moroccan clay and organic argan oil.'
-                    : 'It finishes your weekly clay reset with organic Moroccan argan oil to help skin hold on to moisture.'}</p>
-                </div>
-                {gift ? <KitPhoto kit={ritual} showAward={false} /> : (
-                  <img className="guided-recommendation-photo" src={RITUAL_OUTCOME_PORTRAIT} alt="Man holding SOLUM Organic Argan Body Oil with its dropper" width="1200" height="1799" />
-                )}
-                <div className="guided-recommendation-next">
-                  <div className="guided-recommendation-proof">
-                    <p className="guided-recommendation-price">RITUAL · <PriceComparison {...ritualPrice} /></p>
-                    <AwardProof compact />
-                  </div>
-                  <WelcomeOffer prominent />
-                  <div className="guided-actions" ref={actionsRef}>
-                    {recommendationActions()}
-                  </div>
-                </div>
-              </div>
-              <details className="guided-routine" onToggle={(event) => { if (event.currentTarget.open) trackKitViewed(ritual); }}>
-                <summary>What’s in the box</summary>
-                <div className="guided-split">
-                  <KitPhoto kit={ritual} showAward={false} />
-                  <ProductDetails numbers={ritual.productNums} />
-                </div>
-              </details>
-              <h2 className="guided-recommendation-heading">How SOLUM helps</h2>
-              <div className="guided-benefit-options" role="group" aria-label="Shower benefits">
-                {Object.entries(BENEFITS).map(([key, item]) => (
-                  <button className="guided-option" type="button" key={key} aria-pressed={benefit === item} onClick={() => updateDraft({ activeBenefit: key })}>
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-              <div className="guided-split guided-benefit">
-                <figure><img src={benefit.image} alt={benefit.alt} /></figure>
-                <div aria-live="polite">
-                  <h2>{benefit.title}</h2>
-                  <p>{benefit.copy}</p>
-                  <ProductDetails numbers={benefit.products} />
-                  {benefit.quote && <ExpertQuote>{benefit.quote}</ExpertQuote>}
-                </div>
-              </div>
-              <div className="guided-actions">
-                <button className="guided-text" type="button" onClick={openWhy}>Why SOLUM</button>
-              </div>
-              <FilmDisclosure type="ritual" />
-            </>
           )}
           {screen === 'kits' && (
             <>

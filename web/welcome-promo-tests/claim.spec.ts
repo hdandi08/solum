@@ -128,11 +128,10 @@ test('scrolling keeps the next kit action reachable without leaving the guide', 
   const actions = page.getByRole('group', { name: 'Quick kit actions' });
   await page.goto('/?offer=WELCOME20');
   await expect(page.locator('.guided-purchase-perks')).toContainText('£52.00');
-  await expect(page.locator('.guided-hero').getByRole('button', { name: 'Help me choose' })).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.guided-hero').getByRole('button', { name: 'Shop kits' })).toBeInViewport({ ratio: 1 });
   await expect(actions).toHaveCount(0);
   const scrollToFooter = () => page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
   await scrollToFooter();
-  await expect(actions.getByRole('button', { name: 'Help me choose' })).toBeInViewport();
   await expect(actions.getByRole('button', { name: 'Shop kits' })).toBeInViewport();
   await actions.getByRole('button', { name: 'Shop kits' }).click();
   await expect(page.getByRole('heading', { name: 'Compare the shower kits' })).toBeVisible();
@@ -144,15 +143,14 @@ test('scrolling keeps the next kit action reachable without leaving the guide', 
   expect(claims).toHaveLength(0);
 });
 
-test('questions use compact press logos and the awards menu opens the complete coverage inside the guide', async ({ page }) => {
+test('kit selection uses compact press logos and the awards menu opens the complete coverage inside the guide', async ({ page }) => {
   await mockWelcome(page);
   await page.goto('/');
   const fullPress = page.getByRole('complementary', { name: 'In the press' });
   const logos = page.getByRole('group', { name: 'Press coverage' });
   await expect(fullPress).toHaveCount(1);
   await expect(logos).toHaveCount(0);
-  await page.getByRole('button', { name: 'Help me choose' }).click();
-  await page.getByRole('button', { name: 'For myself' }).click();
+  await page.getByRole('button', { name: 'Shop kits' }).click();
   await expect(fullPress).toHaveCount(0);
   await expect(logos.getByRole('img', { name: 'Esquire' })).toBeVisible();
   await expect(logos.getByRole('img', { name: 'T3' })).toBeVisible();
@@ -167,15 +165,14 @@ test('questions use compact press logos and the awards menu opens the complete c
   await expect(page).toHaveURL(/\/$/);
 });
 
-test('both storefronts share the same awards, contact and ritual content and the guide retains its answers', async ({ page }) => {
+test('both storefronts share the same awards, contact and ritual content and the storefront returns to the kits', async ({ page }) => {
   await mockWelcome(page);
   const viewport = page.viewportSize()!;
   if (viewport.width < 500) await page.setViewportSize({ ...viewport, width: 320 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Help me choose' }).click();
-  await page.getByRole('button', { name: 'For myself' }).click();
-  const answer = page.locator('.guided-answer-grid button').first();
-  await answer.click();
+  await page.getByRole('button', { name: 'Shop kits' }).click();
+  const kits = page.getByRole('heading', { name: 'Compare the shower kits' });
+  await expect(kits).toBeFocused();
   const menu = page.getByRole('button', { name: 'Open menu' });
   const nav = page.locator('.nav-links, #nav-mobile-menu');
   for (const { label, heading, proof, path } of [
@@ -190,8 +187,7 @@ test('both storefronts share the same awards, contact and ritual content and the
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
     await expect(page).toHaveURL(/\/$/);
     await page.getByRole('button', { name: '‹ Back', exact: true }).click();
-    await expect(answer).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeEnabled();
+    await expect(kits).toBeFocused();
 
     const full = await page.context().newPage();
     await full.setViewportSize(page.viewportSize()!);
@@ -208,18 +204,14 @@ test('both storefronts share the same awards, contact and ritual content and the
   }
 });
 
-test('the survey keeps Continue in view on short screens', async ({ page }) => {
+test('short screens can open both kits straight from the homepage', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 460 });
   await mockWelcome(page);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Help me choose' }).click();
-  await page.getByRole('button', { name: 'For myself' }).click();
-  const next = page.getByRole('button', { name: 'Continue', exact: true });
-  await expect(next).toBeDisabled();
-  await expect(next).toBeInViewport({ ratio: 1 });
-  await page.locator('.guided-answer-grid button').first().click();
-  await expect(next).toBeEnabled();
-  await expect(next).toBeInViewport({ ratio: 1 });
+  await page.locator('.guided-hero').getByRole('button', { name: 'Shop kits', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Compare the shower kits' })).toBeFocused();
+  await expect(page.getByRole('link', { name: 'Buy RITUAL', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Buy GROUND', exact: true })).toBeVisible();
 });
 
 for (const offer of sharedQuotes) {
@@ -250,21 +242,6 @@ for (const offer of sharedQuotes) {
   });
 }
 
-
-test('recommendation Explore kits retains the lower starting price',async({page})=>{
-  await mockWelcome(page);
-  await page.goto('/?offer=WELCOME20');
-  await page.getByRole('button',{name:'Help me choose'}).click();
-  await page.getByRole('button',{name:'For myself'}).click();
-  await page.getByRole('button',{name:'My routine works for me'}).click();
-  await page.getByRole('button',{name:'Feel clean for longer'}).click();
-  await page.getByRole('button',{name:'Continue',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Step out clean and confident.'})).toBeVisible();
-  const explore=page.locator('.guided-recommendation-next').getByRole('button',{name:/Explore kits/});
-  await expect(explore).toContainText('£52.00');
-  await explore.click();
-  await expect(page.getByRole('heading',{name:'Compare the shower kits'})).toBeVisible();
-});
 
 test('claimed public offer reaches express checkout at the net price without an email-bound private code',async({page})=>{
   const {claims}=await mockWelcome(page,{returningBuyer:true});
