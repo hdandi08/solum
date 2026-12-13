@@ -71,3 +71,7 @@ describe('offer_reached', () => {
     expect(evaluateQualified({ ...base, ritualVideoPct: 55, offerReached: true, dwellMs: 30000 })).toBe('ritual_50');
   });
 });
+
+it('qualifies a visit when the viewer actually watches half a creator clip', () => {
+  expect(evaluateQualified({ creatorVideoEngaged: true })).toBe('creator_50');
+});

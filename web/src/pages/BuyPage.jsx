@@ -1082,7 +1082,7 @@ export default function BuyPage() {
       identify(form.email.trim().toLowerCase(), { first_name: form.first_name.trim(), kit: selectedKit, source });
       capture('checkout_delivery_submitted', { kit: order.totalQuantity > 1 ? null : selectedKit, items: confirmedOrder.items, total_quantity: confirmedOrder.totalQuantity, source });
       capture('checkout_initiated', { ...guidedAttribution, ref: checkoutPaymentReference(data.client_secret), kit: order.totalQuantity > 1 ? null : selectedKit, source, price: confirmedOrder.amountPence / 100, items: confirmedOrder.items, total_quantity: confirmedOrder.totalQuantity, method: 'standard' });
-      fbInitiateCheckout(order.totalQuantity > 1 ? null : selectedKit, confirmedOrder.amountPence / 100, { email: form.email.trim().toLowerCase(), phone: form.phone.trim() }, order.totalQuantity > 1 ? confirmedOrder.items : undefined);
+      fbInitiateCheckout(order.totalQuantity > 1 ? null : selectedKit, confirmedOrder.amountPence / 100, { email: form.email.trim().toLowerCase(), phone: form.phone.trim() }, order.totalQuantity > 1 ? confirmedOrder.items : undefined, checkoutPaymentReference(data.client_secret));
       ttqIdentify(form.email.trim().toLowerCase());
       ttqInitiateCheckout(order.totalQuantity > 1 ? null : selectedKit, confirmedOrder.label, confirmedOrder.amountPence / 100, order.totalQuantity > 1 ? confirmedOrder.items : undefined);
       ttqAddPaymentInfo(order.totalQuantity > 1 ? null : selectedKit, confirmedOrder.label, confirmedOrder.amountPence / 100, order.totalQuantity > 1 ? confirmedOrder.items : undefined);
@@ -1148,6 +1148,11 @@ export default function BuyPage() {
     if (kitOrder(next).totalQuantity > 1) search.set('items', kitSelectionParam(next)); else search.delete('items');
     setParams(search, { replace: true, state: entryState });
     setQuantityEditorOpen(false); setError(''); setQuickOrderError('');
+    for (const item of next) {
+      const previousQuantity = items.find(previous => previous.kit_id === item.kit_id)?.quantity ?? 0;
+      const quantity = item.quantity - previousQuantity;
+      if (quantity > 0) trackAddToCart(item.kit_id, guidedAttribution, { promo, quantity, cartEdit: true });
+    }
   }
 
   function selectSingleKit(id) {
@@ -1431,7 +1436,7 @@ export default function BuyPage() {
                         key={id}
                         data-testid={`kit-${id}`}
                         className={`by-kit${selectedKit === id ? ' selected' : ''}`}
-                        onClick={() => { selectSingleKit(id); trackAddToCart(id); }}
+                        onClick={() => { selectSingleKit(id); trackAddToCart(id, guidedAttribution, { promo }); }}
                       >
                         {kit?.popular && <span className="by-kit-badge">Most Popular</span>}
                         {kit?.image && (
@@ -1466,7 +1471,7 @@ export default function BuyPage() {
                           <button
                             type="button"
                             className="by-kit-cta"
-                            onClick={(e) => { e.stopPropagation(); selectSingleKit(id); trackAddToCart(id); capture('buy_kit_cta_clicked', { kit: id, source }); scrollToForm(); }}
+                            onClick={(e) => { e.stopPropagation(); selectSingleKit(id); trackAddToCart(id, guidedAttribution, { promo }); capture('buy_kit_cta_clicked', { kit: id, source }); scrollToForm(); }}
                           >
                             Buy {kit?.name} →
                           </button>

@@ -3,13 +3,15 @@
 // pixel AND this relay with the SAME event_id, so Meta dedupes to the union.
 // Purchase is NOT relayed here — it is sent server-side by stripe-webhook.
 
+import { relayCustomData } from "./payload.ts";
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
 const META_PIXEL_ID = '690345887768095';
-const ALLOWED_EVENTS = new Set(['AddToCart', 'InitiateCheckout', 'ViewContent']);
+const PRODUCTION_PROJECT_URL = 'https://gvfptmjluxpngfjendbi.supabase.co';
 
 async function sha256hex(value: string): Promise<string> {
   const data = new TextEncoder().encode(value.trim().toLowerCase());
@@ -23,6 +25,10 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: 'method not allowed' }), { status: 405, headers: corsHeaders });
   }
 
+  if (Deno.env.get('SUPABASE_URL') !== PRODUCTION_PROJECT_URL) {
+    return new Response(JSON.stringify({ skipped: true }), { headers: corsHeaders });
+  }
+
   const accessToken = Deno.env.get('META_CAPI_ACCESS_TOKEN');
   if (!accessToken) {
     console.warn('META_CAPI_ACCESS_TOKEN not set — skipping Meta relay');
@@ -32,13 +38,15 @@ Deno.serve(async (req) => {
   let body: Record<string, unknown>;
   try {
     body = await req.json();
+    if (!body || typeof body !== 'object' || Array.isArray(body)) throw Error('invalid body');
   } catch {
     return new Response(JSON.stringify({ error: 'invalid json' }), { status: 400, headers: corsHeaders });
   }
 
   const eventName = String(body.event_name ?? '');
   const eventId = String(body.event_id ?? '');
-  if (!ALLOWED_EVENTS.has(eventName) || !eventId) {
+  const customData = relayCustomData(eventName, body);
+  if (!customData || !/^[A-Za-z0-9_-]{1,100}$/.test(eventId)) {
     return new Response(JSON.stringify({ error: 'bad event' }), { status: 400, headers: corsHeaders });
   }
 
@@ -52,15 +60,6 @@ Deno.serve(async (req) => {
   if (body.fbc) userData['fbc'] = String(body.fbc);
   if (body.email) userData['em'] = [await sha256hex(String(body.email))];
   if (body.phone) userData['ph'] = [await sha256hex(String(body.phone).replace(/\D/g, ''))];
-
-  const kitId = body.kit_id ? String(body.kit_id) : 'unknown';
-  const customData: Record<string, unknown> = {
-    currency: 'GBP',
-    content_ids: [kitId],
-    content_type: 'product',
-    content_name: body.kit_name ? String(body.kit_name) : kitId,
-  };
-  if (typeof body.value === 'number' && isFinite(body.value)) customData['value'] = body.value;
 
   try {
     const res = await fetch(`https://graph.facebook.com/v21.0/${META_PIXEL_ID}/events`, {

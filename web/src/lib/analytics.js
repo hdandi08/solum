@@ -212,16 +212,14 @@ export function fbViewContent(kitId, value = kitId === 'ground' ? 65 : 85) {
   sendMetaCapi('ViewContent', eventId, { kit_id: kitId, value });
 }
 
-// Fires when a user clicks a kit Buy Now / select button (checkout begins)
-export function fbAddToCart(kitId, kitName, value) {
+// An explicit kit addition. Pixel and CAPI use the same amount and item quantities.
+export function fbAddToCart(kitId, kitName, value, quantity = 1) {
   const eventId = newEventId();
-  fbq('track', 'AddToCart', { content_name: kitName, content_ids: [kitId], content_type: 'product', value, currency: 'GBP' }, { eventID: eventId });
-  sendMetaCapi('AddToCart', eventId, { kit_id: kitId, kit_name: kitName, value });
+  const contents = [{ id: kitId, quantity, item_price: Math.round(value * 100 / quantity) / 100 }];
+  fbq('track', 'AddToCart', { content_name: kitName, content_ids: [kitId], content_type: 'product', contents, num_items: quantity, value, currency: 'GBP' }, { eventID: eventId });
+  sendMetaCapi('AddToCart', eventId, { kit_id: kitId, kit_name: kitName, contents, value });
 }
 
-// Fires when user submits details and reaches the payment step.
-// content_ids must match the Meta catalog item id (kit id: 'ground' | 'ritual').
-// contact (email/phone, when the form has them) lifts CAPI match quality.
 function metaOrderFields(kitId, items) {
   return items?.length ? {
     content_ids: items.map(item => item.kit_id), content_type: 'product',
@@ -230,12 +228,23 @@ function metaOrderFields(kitId, items) {
   } : { content_ids: [kitId], content_type: 'product', content_name: kitId };
 }
 
-export function fbInitiateCheckout(kitId, value, contact = {}, items) {
-  const eventId = newEventId();
-  fbq('track', 'InitiateCheckout', { num_items: 1, ...metaOrderFields(kitId, items), value, currency: 'GBP' }, { eventID: eventId });
-  // The legacy Meta relay accepts a single SKU. Multi-kit CAPI is emitted by
-  // the paid webhook with its trusted complete snapshot.
-  if (!items?.length) sendMetaCapi('InitiateCheckout', eventId, {
+const initiatedMetaPayments = new Set();
+
+export function fbInitiateCheckout(kitId, value, contact = {}, items, paymentReference) {
+  if (!IS_PROD) return;
+  const eventId = paymentReference ? `ic_${paymentReference}` : newEventId();
+  if (paymentReference) {
+    const key = `solum_meta_started_${paymentReference}`;
+    if (initiatedMetaPayments.has(eventId)) return;
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, '1');
+    } catch { /* Keep the in-memory guard when storage is unavailable. */ }
+    initiatedMetaPayments.add(eventId);
+  }
+  const { contents, ...orderFields } = metaOrderFields(kitId, items);
+  fbq('track', 'InitiateCheckout', { num_items: 1, ...orderFields, ...(contents && { contents }), value, currency: 'GBP' }, { eventID: eventId });
+  sendMetaCapi('InitiateCheckout', eventId, contents ? { contents, value } : {
     kit_id: kitId, value, email: contact.email || undefined, phone: contact.phone || undefined,
   });
 }
@@ -245,9 +254,10 @@ export function fbPurchase(kitId, value, eventId, items) {
   fbq('track', 'Purchase', { ...metaOrderFields(kitId, items), value, currency: 'GBP' }, { eventID: eventId });
 }
 
-// Custom (non-standard) Meta event — e.g. QualifiedVisit
-export function fbCustom(event, props = {}) {
-  fbq('trackCustom', event, props);
+export function fbQualifiedVisit(reason) {
+  const eventId = newEventId();
+  fbq('trackCustom', 'QualifiedVisit', { reason }, { eventID: eventId });
+  sendMetaCapi('QualifiedVisit', eventId, { reason });
 }
 
 // ─── Google Ads (gtag) helpers ───────────────────────────────────────────────

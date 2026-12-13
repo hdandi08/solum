@@ -388,10 +388,10 @@ export default function GuidedShowerPage() {
       guidedCheckout: { kit: item.id, attribution },
     };
     if (!showWelcome) {
-      buyClick(event, navigate, destination, item.id, checkoutState);
+      buyClick(event, navigate, destination, item.id, checkoutState, promo);
       return;
     }
-    trackAddToCart(item.id, attribution);
+    trackAddToCart(item.id, attribution, { promo });
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     navigate(destination, { state: checkoutState });

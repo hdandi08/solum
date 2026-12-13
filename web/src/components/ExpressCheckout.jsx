@@ -122,7 +122,7 @@ export default function ExpressCheckout({
       const ref = checkoutPaymentReference(data.client_secret);
       capture('checkout_payment_ready', { ...guidedAttribution, ref, kit: analyticsKit, source, method: 'express', wallet: event.expressPaymentType });
       capture(EXPRESS_CHECKOUT_EVENTS.initiated, { ...guidedAttribution, ref, kit: analyticsKit, source, price: value, items: order.items, total_quantity: order.totalQuantity, method: 'express', wallet: event.expressPaymentType });
-      fbInitiateCheckout(analyticsKit, value, { email: buyer.email }, analyticsItems);
+      fbInitiateCheckout(analyticsKit, value, { email: buyer.email }, analyticsItems, ref);
       ttqIdentify(buyer.email);
       ttqInitiateCheckout(analyticsKit, kitName, value, analyticsItems);
       ttqAddPaymentInfo(analyticsKit, kitName, value, analyticsItems);

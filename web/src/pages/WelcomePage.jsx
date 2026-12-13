@@ -27,7 +27,7 @@ export default function WelcomePage() {
   if (!welcomeAvailable || promo?.valid) return <Navigate to={buyHref} replace state={state} />;
 
   function continueToCheckout() {
-    trackAddToCart(kit.id, guidedCheckoutAttribution(state, kit.id));
+    trackAddToCart(kit.id, guidedCheckoutAttribution(state, kit.id), { promo });
     navigateToBuy(navigate, buyHref, state ?? {}, { replace: true });
   }
 

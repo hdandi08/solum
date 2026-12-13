@@ -1,12 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { capture } from '../lib/analytics.js';
+import { markCreatorVideoEngaged } from '../lib/qualifiedVisitTracker.js';
+import { videoWatchProgress } from '../lib/ritualPreviewEngagement.js';
 
 const CLIPS = [
   { id: 'carl-thompson', title: 'A daily reset', creator: 'Carl Thompson', duration: '1:00' },
   { id: 'creator-first-look', title: 'First impressions', duration: '0:51' },
-  { id: 'angelos-morning', title: 'Morning routine', creator: 'Angelos', duration: '0:41' },
-  { id: 'angelos-after-training', title: 'After training', creator: 'Angelos', duration: '0:33' },
-  { id: 'angelos-kit', title: 'Inside the kit', creator: 'Angelos', duration: '0:28' },
   { id: 'fabullier-unboxing', title: 'Unboxing and first shower', creator: 'Fabullier', duration: '1:02' },
   { id: 'fabullier-routine', title: 'The routine step by step', creator: 'Fabullier', duration: '1:02' },
   { id: 'fabullier-after-shower', title: 'After the routine', creator: 'Fabullier', duration: '1:05' },
@@ -16,85 +15,109 @@ const clipLabel = ({ title, creator }) => creator ? `${creator} · ${title}` : t
 const assetBase = '/video/creators/';
 
 export default function KitCreatorVideos() {
-  const [selected, setSelected] = useState(CLIPS[0]);
-  const [requested, setRequested] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const video = useRef(null);
+  const [activeId, setActiveId] = useState(null);
+  const [failedId, setFailedId] = useState(null);
+  const [scrollBounds, setScrollBounds] = useState({ back: false, forward: false });
+  const rail = useRef(null);
+  const players = useRef(new Map());
   const playback = useRef(null);
 
+  useEffect(() => {
+    const list = rail.current;
+    if (!list) return;
+    function updateBounds() {
+      const back = list.scrollLeft > 1;
+      const forward = list.scrollLeft + list.clientWidth < list.scrollWidth - 1;
+      setScrollBounds(previous => previous.back === back && previous.forward === forward ? previous : { back, forward });
+    }
+
+    list.addEventListener('scroll', updateBounds, { passive: true });
+    window.addEventListener('resize', updateBounds);
+    updateBounds();
+    return () => {
+      list.removeEventListener('scroll', updateBounds);
+      window.removeEventListener('resize', updateBounds);
+    };
+  }, []);
+
+  function scrollClips(direction) {
+    const list = rail.current;
+    list.scrollBy({ left: direction * Math.round(list.clientWidth * .8) });
+  }
+
   function play(clip) {
-    const player = video.current;
+    const player = players.current.get(clip.id);
     if (!player) return;
-    if (playback.current?.id !== clip.id || player.error) {
-      playback.current = { id: clip.id, reached: new Set() };
+    const previous = playback.current;
+    if (previous?.id !== clip.id || player.error) {
+      if (previous && previous.player !== player) {
+        previous.player.pause();
+        previous.player.removeAttribute('src');
+        previous.player.load();
+      }
+      playback.current = { id: clip.id, player, reached: new Set() };
       player.src = `${assetBase}${clip.id}.mp4`;
     }
-    setSelected(clip);
-    setRequested(true);
-    setFailed(false);
+    setActiveId(clip.id);
+    setFailedId(null);
     player.play().catch((error) => {
-      if (error.name !== 'AbortError' && playback.current?.id === clip.id) setFailed(true);
+      if (error.name !== 'AbortError' && playback.current?.id === clip.id) setFailedId(clip.id);
     });
   }
 
-  function record(percentage) {
+  function record(id, percentage) {
     const current = playback.current;
-    if (!current || current.reached.has(percentage)) return;
+    if (current?.id !== id || current.reached.has(percentage)) return;
     current.reached.add(percentage);
-    capture('creator_video_progress', { clip: current.id, percent: percentage, placement: 'kit_selection' });
+    capture('creator_video_progress', { clip: id, percent: percentage, placement: 'kit_selection' });
+    if (percentage === 50) markCreatorVideoEngaged();
   }
 
   return (
     <section className="guided-creators" aria-labelledby="guided-creators-heading">
-      <h2 id="guided-creators-heading">See SOLUM in use</h2>
-      <figure className="guided-creators-player">
-        <div className="guided-creators-frame">
-          <video
-            ref={video}
-            poster={`${assetBase}${selected.id}.webp`}
-            controls={requested}
-            preload="none"
-            playsInline
-            aria-label={clipLabel(selected)}
-            onPlay={() => { setFailed(false); record(0); }}
-            onTimeUpdate={(event) => {
-              const { currentTime, duration } = event.currentTarget;
-              if (Number.isFinite(duration) && duration > 0 && currentTime / duration >= .5) record(50);
-            }}
-            onEnded={() => record(100)}
-            onError={() => setFailed(true)}
-          />
-          {!requested && (
-            <button className="guided-creators-play" type="button" aria-label={`Play ${clipLabel(selected)}`} onClick={() => play(selected)}>
-              <svg viewBox="0 0 32 32" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M12 8v16l12-8z" /></svg>
-            </button>
-          )}
+      <div className="guided-creators-header">
+        <h2 id="guided-creators-heading">See SOLUM in use</h2>
+        <div className="guided-creators-arrows" role="group" aria-label="Scroll creator videos">
+          <button type="button" aria-controls="guided-creator-videos" aria-label="Previous creator videos" disabled={!scrollBounds.back} onClick={() => scrollClips(-1)}><span aria-hidden="true">‹</span></button>
+          <button type="button" aria-controls="guided-creator-videos" aria-label="Next creator videos" disabled={!scrollBounds.forward} onClick={() => scrollClips(1)}><span aria-hidden="true">›</span></button>
         </div>
-        <figcaption><span>{clipLabel(selected)}</span><span>{selected.duration}</span></figcaption>
-        {failed && (
-          <div className="guided-creators-error">
-            <p role="status">This video couldn’t play.</p>
-            <button className="guided-text" type="button" onClick={() => play(selected)}>Try again</button>
-          </div>
-        )}
-      </figure>
-      <details className="guided-creators-list">
-        <summary>All {CLIPS.length} videos</summary>
-        <ul>
-          {CLIPS.map(clip => (
-            <li key={clip.id}>
-              <button
-                type="button"
-                aria-current={selected.id === clip.id ? 'true' : undefined}
-                aria-label={`Play ${clipLabel(clip)}`}
-                onClick={() => { play(clip); video.current?.scrollIntoView({ block: 'nearest' }); }}
-              >
-                <span>{clipLabel(clip)}</span><span>{clip.duration}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </details>
+      </div>
+      <ul ref={rail} id="guided-creator-videos" className="guided-creators-rail" role="list" aria-label="Creator videos" tabIndex={0}>
+        {CLIPS.map(clip => (
+          <li key={clip.id}>
+            <figure className="guided-creators-player">
+              <div className="guided-creators-frame">
+                <video
+                  ref={player => { if (player) players.current.set(clip.id, player); else players.current.delete(clip.id); }}
+                  poster={`${assetBase}${clip.id}.webp`}
+                  controls={activeId === clip.id}
+                  preload="none"
+                  playsInline
+                  aria-label={clipLabel(clip)}
+                  onPlay={() => { if (playback.current?.id === clip.id) setFailedId(null); record(clip.id, 0); }}
+                  onTimeUpdate={(event) => {
+                    if (videoWatchProgress(event.currentTarget).percent >= 50) record(clip.id, 50);
+                  }}
+                  onEnded={(event) => { if (videoWatchProgress(event.currentTarget).percent >= 99) record(clip.id, 100); }}
+                  onError={() => { if (playback.current?.id === clip.id) setFailedId(clip.id); }}
+                />
+                {activeId !== clip.id && (
+                  <button className="guided-creators-play" type="button" aria-label={`Play ${clipLabel(clip)}`} onClick={() => play(clip)}>
+                    <svg viewBox="0 0 32 32" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M12 8v16l12-8z" /></svg>
+                  </button>
+                )}
+              </div>
+              <figcaption><span>{clipLabel(clip)}</span><span>{clip.duration}</span></figcaption>
+              {failedId === clip.id && (
+                <div className="guided-creators-error">
+                  <p role="status">This video couldn’t play.</p>
+                  <button className="guided-text" type="button" onClick={() => play(clip)}>Try again</button>
+                </div>
+              )}
+            </figure>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

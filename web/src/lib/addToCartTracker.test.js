@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { buyClick } from './addToCartTracker.js';
+import { buyClick, trackAddToCart } from './addToCartTracker.js';
 import { capture, fbAddToCart, ttqAddToCart } from './analytics';
 
 vi.mock('./analytics', () => ({ capture: vi.fn(), fbAddToCart: vi.fn(), ttqAddToCart: vi.fn() }));
@@ -33,6 +33,17 @@ describe('on-site checkout navigation', () => {
     expect(fbAddToCart).toHaveBeenCalledWith('ritual', 'RITUAL', 85);
     expect(ttqAddToCart).toHaveBeenCalledOnce();
     expect(ttqAddToCart).toHaveBeenCalledWith('ritual', 'RITUAL', 85);
+  });
+
+  it('reports the verified discount on kit selection', () => {
+    buyClick({ button: 0, preventDefault: vi.fn() }, vi.fn(), '/buy?offer=WELCOME10&kit=ritual', 'ritual', undefined, { valid: true, discount_percent: 10 });
+    expect(fbAddToCart).toHaveBeenCalledWith('ritual', 'RITUAL', 76.5);
+  });
+
+  it('reports the quantity actually added during an explicit cart edit', () => {
+    trackAddToCart('ground', {}, { cartEdit: true, quantity: 2, promo: { valid: true, discount_percent: 10 } });
+    expect(fbAddToCart).toHaveBeenCalledWith('ground', 'GROUND', 117, 2);
+    expect(capture).toHaveBeenCalledWith('add_to_cart', expect.objectContaining({ quantity: 2, value: 117 }));
   });
 
   it('navigates straight to a fresh checkout document if the Awin tag is present', () => {
