@@ -12,7 +12,7 @@ import ProductPhotoSwitcher from '../components/ProductPhotoSwitcher.jsx';
 import ProductLineup from '../components/ProductLineup.jsx';
 import ProductCards from '../components/ProductCards.jsx';
 import {productPhotography,productLeadPhoto} from '../data/productPhotography.js';
-import { ARGAN_QUOTE, KIT_SUMMARIES } from '../data/guidedShower.js';
+import { ARGAN_QUOTE, KIT_SUMMARIES, RITUAL_OUTCOME_PORTRAIT } from '../data/guidedShower.js';
 import { KITS } from '../data/kits.js';
 import { PRESS } from '../data/press.js';
 import { PRODUCTS } from '../data/products.js';
@@ -142,23 +142,24 @@ function ShowerBenefits() {
 function KitRoutineBenefits() {
   return (
     <section className="guided-kit-benefits" aria-labelledby="guided-kit-benefits-heading">
-      <h2 id="guided-kit-benefits-heading">How SOLUM works</h2>
+      <h2 id="guided-kit-benefits-heading">Your daily clean. Your weekly reset.</h2>
       <div className="guided-kit-benefits-grid">
-        <div>
-          <h3>Daily clean · 10 minutes</h3>
-          <ul>
-            <li><strong>Wash away sweat and grime.</strong> Use the sulphate-free amino acid wash on your body. The silicone massager helps loosen scalp buildup as you shampoo.</li>
-            <li><strong>Get to your whole body.</strong> The long scrub cloth reaches across your back. A separate soft cloth is for intimate areas.</li>
-            <li><strong>Moisturise after showering.</strong> Cedarwood and vetiver lotion absorbs quickly and leaves skin feeling comfortable.</li>
-          </ul>
-        </div>
-        <div>
-          <h3>Weekly reset · 22 minutes</h3>
-          <ul>
-            <li><strong>Exfoliate and deep clean.</strong> Both kits include a textured mitt to lift dead skin and Moroccan Rhassoul clay for a spa-style body reset.</li>
-            <li><strong>Add the RITUAL finish.</strong> Mix the clay in the bowl. After rinsing, press organic argan oil into damp skin to help it hold on to moisture.</li>
-          </ul>
-        </div>
+        <article className="guided-kit-benefit">
+          <img src="/products/03/use-2.webp" alt="Using the long SOLUM scrub cloth across the back" width="1200" height="1799" loading="lazy" />
+          <div>
+            <p className="guided-kit-benefit-time">Daily · 10 minutes</p>
+            <h3>Clean from scalp to toe</h3>
+            <p>Massage your scalp as you shampoo, wash away sweat and grime with the amino acid wash, and reach across your back with the long cloth. Finish with fast-absorbing cedarwood and vetiver lotion.</p>
+          </div>
+        </article>
+        <article className="guided-kit-benefit">
+          <img src="/products/05/use-1.webp" alt="Applying SOLUM Moroccan Rhassoul clay from a mixing bowl" width="1200" height="1799" loading="lazy" />
+          <div>
+            <p className="guided-kit-benefit-time">Weekly · 22 minutes</p>
+            <h3>A spa-style reset at home</h3>
+            <p>Both kits include Moroccan Rhassoul clay and a textured mitt for a deeper clean. With RITUAL, press organic argan oil into damp skin after rinsing to help it hold on to moisture.</p>
+          </div>
+        </article>
       </div>
     </section>
   );
@@ -482,29 +483,43 @@ export default function GuidedShowerPage() {
           )}
           {screen === 'kits' && (
             <>
-              <h1 ref={headingRef} tabIndex={-1}>{gift ? 'Find their shower kit' : 'Step out clean and confident.'}</h1>
-              <p>{gift
-                ? 'Give them a guided 10-minute shower for a scalp-to-toe clean, softer-feeling skin and a spa-style weekly reset at home.'
-                : 'A guided scalp-to-toe clean in 10 minutes, plus a weekly spa-style clay reset.'} Free UK delivery.</p>
               <div className="guided-kits">
-                {[ritual, ground].map((item) => {
-                  const prices = kitDisplayPrice(item, promo);
-                  return (
-                    <article key={item.id}>
-                      <div>
-                        <p className="guided-note">{item.id === 'ritual' ? 'Our recommendation' : 'The essentials'}</p>
-                        <h2>{item.name} · <PriceComparison {...prices} /></h2>
-                        <p>{KIT_SUMMARIES[item.id]}</p>
-                        {item.id === 'ritual' && <AwardProof compact />}
-                        <div className="guided-actions" ref={item.id === 'ritual' ? actionsRef : undefined}>
-                          {buyLink(item, item.id === 'ritual' ? 'guided-primary' : 'guided-secondary')}
-                          <button className="guided-text" type="button" onClick={() => viewKit(item)}>View {item.name} kit</button>
+                <article className="guided-recommendation">
+                  <div className="guided-recommendation-content">
+                    <div className="guided-recommendation-copy">
+                      <h1 ref={headingRef} tabIndex={-1}>{gift ? 'Find their shower kit' : 'Step out clean and confident.'}</h1>
+                      <p><strong>We recommend RITUAL.</strong> {gift
+                        ? 'Give them a guided shower kit with a weekly Moroccan clay reset and cold-pressed organic argan oil.'
+                        : 'A guided 10-minute clean from scalp to toe, with a weekly Moroccan clay reset finished with cold-pressed organic argan oil.'}</p>
+                    </div>
+                    <div className="guided-recommendation-next">
+                      <div className="guided-recommendation-proof">
+                        <div>
+                          <h2>RITUAL · <PriceComparison {...kitDisplayPrice(ritual, promo)} /></h2>
+                          <p className="guided-note">Free UK delivery</p>
                         </div>
+                        <AwardProof compact />
                       </div>
-                      <KitPhoto kit={item} showAward={false} />
-                    </article>
-                  );
-                })}
+                      <div className="guided-actions" ref={actionsRef}>
+                        {buyLink(ritual, 'guided-primary')}
+                        <button className="guided-text" type="button" onClick={() => viewKit(ritual)}>View RITUAL kit</button>
+                      </div>
+                    </div>
+                  </div>
+                  {gift ? <KitPhoto kit={ritual} showAward={false} /> : (
+                    <img className="guided-recommendation-photo" src={RITUAL_OUTCOME_PORTRAIT} alt="Man holding SOLUM Organic Argan Body Oil with its dropper" width="1200" height="1799" />
+                  )}
+                </article>
+                <article className="guided-ground-option">
+                  <div>
+                    <h2>GROUND · <PriceComparison {...kitDisplayPrice(ground, promo)} /></h2>
+                    <p>{KIT_SUMMARIES.ground}</p>
+                  </div>
+                  <div className="guided-actions">
+                    {buyLink(ground, 'guided-secondary')}
+                    <button className="guided-text" type="button" onClick={() => viewKit(ground)}>View GROUND kit</button>
+                  </div>
+                </article>
               </div>
               <WelcomeOffer prominent />
               <KitRoutineBenefits />

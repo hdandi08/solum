@@ -147,8 +147,8 @@ it('shows both regular and discounted prices beside the kit choices', () => {
 it.each(['self', 'gift'])('places the Esquire award next to the RITUAL choice for %s shoppers', (intent) => {
   const entry = { pathname: '/', state: { showerGuide: { screen: 'kits', draft: { intent } } } };
   const html = renderToStaticMarkup(<MemoryRouter initialEntries={[entry]}><GuidedShowerPage /></MemoryRouter>);
-  const ritual = html.match(/<article>.*?<\/article>/s)?.[0];
-  expect(ritual).toMatch(/Our recommendation.*RITUAL · £85.*The Best Grooming Kit.*Esquire Grooming Awards.*Buy RITUAL/s);
+  const ritual = html.match(/<article class="guided-recommendation">.*?<\/article>/s)?.[0];
+  expect(ritual).toMatch(/We recommend RITUAL.*RITUAL · £85.*The Best Grooming Kit.*Esquire Grooming Awards.*Buy RITUAL/s);
   expect(html.match(/alt="RITUAL: Best Grooming Kit winner/g)).toHaveLength(1);
 });
 

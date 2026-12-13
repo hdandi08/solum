@@ -161,14 +161,16 @@ test('the homepage opens both kits directly and preserves the offer', async ({ p
 
   await primary.click();
   await expect(page.getByRole('heading', { name: 'Step out clean and confident.' })).toBeFocused();
-  await expect(page.getByRole('link', { name: 'Buy RITUAL', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Buy GROUND', exact: true })).toBeVisible();
-  const benefits = page.getByRole('region', { name: 'How SOLUM works' });
-  await expect(benefits.getByRole('heading', { name: 'Daily clean · 10 minutes' })).toBeVisible();
-  await expect(benefits.getByRole('heading', { name: 'Weekly reset · 22 minutes' })).toBeVisible();
-  await expect(benefits).toContainText('Both kits include');
-  await expect(benefits).toContainText('Add the RITUAL finish');
-  const buy = page.locator('.guided-kits').getByRole('link', { name: 'Buy RITUAL', exact: true });
+  const kits = page.locator('.guided-kits');
+  const buy = kits.getByRole('link', { name: 'Buy RITUAL', exact: true });
+  await expect(buy).toBeInViewport({ ratio: 1 });
+  await expect(kits.getByRole('img', { name: 'Man holding SOLUM Organic Argan Body Oil with its dropper' })).toBeInViewport();
+  await expect(kits.getByRole('link', { name: 'Buy GROUND', exact: true })).toBeVisible();
+  const benefits = page.getByRole('region', { name: 'Your daily clean. Your weekly reset.' });
+  await expect(benefits).toContainText('Daily · 10 minutes');
+  await expect(benefits).toContainText('Weekly · 22 minutes');
+  await expect(benefits).toContainText('Both kits include Moroccan Rhassoul clay');
+  await expect(benefits).toContainText('organic argan oil');
   const destination = new URL((await buy.getAttribute('href'))!, page.url());
   expect(destination.pathname).toBe('/buy');
   expect(destination.searchParams.get('kit')).toBe('ritual');
