@@ -176,7 +176,7 @@ test('the homepage opens both kits directly and preserves the offer', async ({ p
   await expect(benefits).toContainText('Daily · 10 minutes');
   await expect(benefits).toContainText('Weekly · 22 minutes');
   await expect(benefits).toContainText('Both kits include Moroccan Rhassoul clay');
-  await expect(benefits).toContainText('organic argan oil');
+  await expect(benefits).toContainText('cold-pressed argan oil');
   const destination = new URL((await buy.getAttribute('href'))!, page.url());
   expect(destination.pathname).toBe('/buy');
   expect(destination.searchParams.get('kit')).toBe('ritual');
@@ -189,6 +189,11 @@ test('the homepage opens both kits directly and preserves the offer', async ({ p
   const why = page.locator('.guided-screen-why');
   await expect(why.getByRole('heading', { level: 1, name: 'Step out clean and confident.' })).toBeFocused();
   await expect(why).toContainText('A guided, scalp-to-toe shower routine for men.');
+  const contents = why.getByRole('region', { name: 'What’s in each kit' });
+  await expect(contents).toContainText('plus cold-pressed organic argan oil');
+  await contents.getByText('Explore every product and tool', { exact: true }).click();
+  await contents.getByText('01 · Body Wash', { exact: true }).click();
+  await expect(contents.getByRole('link', { name: 'Full product details ↗' })).toBeVisible();
   await why.getByRole('button', { name: 'Shop kits', exact: true }).click();
   await expect(kits.getByRole('heading', { name: 'Choose your shower kit.' })).toBeFocused();
   await expect(kits.getByRole('link', { name: 'Buy RITUAL', exact: true })).toHaveAttribute('href', /offer=WELCOME10/);

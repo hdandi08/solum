@@ -341,23 +341,38 @@ html:has(.guided-survey-actions), body:has(.guided-survey-actions) { overflow-x:
 .guided-ground-option p { margin: 4px 0 0; }
 .guided-ground-option .guided-actions { margin-top: 0; gap: 8px 12px; }
 
-.guided-solum-story { margin: clamp(28px, 5vw, 60px) 0; }
-.guided-solum-story-intro {
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  align-items: center;
+.guided-solum-story {
+  display: grid;
+  gap: clamp(28px, 5vw, 64px);
+  margin: clamp(28px, 5vw, 60px) 0;
 }
+.guided-screen-why .guided-solum-story { margin-top: 0; }
+.guided-solum-story-intro {
+  grid-template-columns: minmax(0, 1fr) minmax(0, .92fr);
+  align-items: center;
+  padding-inline-start: clamp(16px, 4vw, 48px);
+  background: var(--mid);
+}
+.guided-solum-story-intro > div { padding-block: 20px; }
 .guided-solum-story-intro :is(h1, h2) {
-  font-size: clamp(36px, 5vw, 68px);
+  font-size: clamp(36px, 5.8vw, 80px);
   max-width: 13ch;
   text-wrap: balance;
 }
-.guided-solum-story-intro p { max-width: 48ch; color: var(--mist); }
+.guided-solum-story-intro p { max-width: 42ch; color: var(--mist); }
 .guided-solum-story-intro .guided-solum-story-value {
   color: var(--bone);
-  font-size: clamp(18px, 2vw, 24px);
+  font-size: clamp(20px, 2.1vw, 28px);
   line-height: 1.3;
 }
-.guided-solum-story-portrait {
+.guided-screen .guided-story-label {
+  margin: 0 0 6px;
+  color: var(--blit);
+  font-size: 16px;
+  font-weight: 600;
+}
+.guided-solum-story-portrait,
+.guided-kit-benefit img {
   display: block;
   width: 100%;
   height: auto;
@@ -365,38 +380,59 @@ html:has(.guided-survey-actions), body:has(.guided-survey-actions) { overflow-x:
   object-fit: cover;
   object-position: center 16%;
 }
-.guided-kit-benefits { margin: clamp(28px, 5vw, 60px) 0; }
-.guided-screen .guided-kit-benefits h2 {
-  font-size: clamp(29px, 4vw, 48px);
+.guided-screen .guided-story-section-heading {
+  font-size: clamp(30px, 4vw, 50px);
+  line-height: 1.05;
   text-wrap: balance;
 }
 .guided-kit-benefits-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(16px, 2.8vw, 32px);
-  margin-top: clamp(14px, 2.4vw, 24px);
+  gap: clamp(20px, 3vw, 36px);
+  margin-top: clamp(14px, 2.4vw, 28px);
 }
 .guided-kit-benefit {
   display: grid;
-  grid-template-columns: minmax(0, 36%) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   align-items: center;
-  gap: clamp(12px, 2vw, 24px);
+  gap: clamp(18px, 4vw, 54px);
+  padding-block: clamp(16px, 3vw, 36px);
+  border-top: 1px solid var(--guided-edge);
 }
 .guided-kit-benefit img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 2 / 3;
-  object-fit: cover;
+  aspect-ratio: 5 / 4;
+  object-position: center 60%;
 }
-.guided-screen .guided-kit-benefit h3 { font-size: clamp(22px, 2.5vw, 30px); }
-.guided-kit-benefit p { max-width: 49ch; color: var(--mist); }
-.guided-kit-benefit .guided-kit-benefit-time {
-  margin: 0 0 4px;
-  color: var(--blit);
-  font-size: 16px;
-  font-weight: 600;
+.guided-kit-benefit-weekly { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+.guided-kit-benefit-weekly img { order: 1; object-position: center 44%; }
+.guided-screen .guided-story-routine-heading {
+  margin: 0;
+  font: 700 clamp(26px, 3.2vw, 42px)/1.12 'Barlow Condensed', sans-serif;
+  color: var(--bone);
 }
+.guided-kit-benefit ul {
+  display: grid;
+  gap: 8px;
+  max-width: 45ch;
+  padding: 0;
+  margin: 14px 0 0;
+  list-style: none;
+  color: var(--mist);
+}
+.guided-kit-benefit li { padding-top: 8px; border-top: 1px solid var(--guided-edge); }
+.guided-kit-benefit strong { color: var(--bone); font-weight: 600; }
+.guided-story-kits {
+  padding: clamp(16px, 3vw, 32px);
+  background: var(--mid);
+}
+.guided-story-kits dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 24px;
+  margin: 16px 0;
+}
+.guided-story-kits dt { font-size: clamp(22px, 2.5vw, 30px); font-weight: 700; }
+.guided-story-kits dd { margin: 4px 0 0; max-width: 44ch; color: var(--mist); }
+.guided-story-kits .guided-routine { background: var(--black); }
 .guided-kit-purchase { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
 .guided-benefit > figure { align-self: start; border: 1px solid var(--guided-edge); }
 .guided-benefit img { max-height: 410px; object-fit: cover; }
@@ -502,16 +538,17 @@ html:has(.guided-survey-actions), body:has(.guided-survey-actions) { overflow-x:
   .guided-solum-story-intro {
     grid-template-columns: minmax(0, 1fr) clamp(102px, 33vw, 202px);
     gap: 12px;
+    padding-inline-start: 12px;
   }
+  .guided-solum-story-intro > div { padding-block: 12px; }
   .guided-solum-story-intro :is(h1, h2) { font-size: clamp(29px, 8vw, 52px); }
   .guided-solum-story-intro p { font-size: 16px; }
   .guided-solum-story-portrait { aspect-ratio: 2 / 3; object-position: center; }
-  .guided-kit-benefits-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .guided-kit-benefit {
-    grid-template-columns: clamp(92px, 32vw, 174px) minmax(0, 1fr);
-    align-items: start;
-  }
-  .guided-kit-benefit p { font-size: 16px; }
+  .guided-kit-benefit, .guided-story-kits dl { grid-template-columns: minmax(0, 1fr); }
+  .guided-kit-benefit { padding-bottom: 0; gap: 12px; }
+  .guided-kit-benefit img { aspect-ratio: 3 / 2; }
+  .guided-kit-benefit-weekly img { order: 0; }
+  .guided-kit-benefit ul { font-size: 16px; }
   .guided-answer-grid .guided-option { font-size: 16px; }
   .guided-answer-grid img { width: 42px; height: 42px; }
 }

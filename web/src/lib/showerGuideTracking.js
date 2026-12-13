@@ -84,6 +84,9 @@ export function createShowerGuideTracker(record, {
       emit('age_range_selected', { age_range: ageRange, age_range_label: AGE_RANGES[ageRange] });
     },
     compareOpened: (step) => emit('compare_opened', { step }),
+    storySectionViewed: (step, section) => once(`story:${step}:${section}`, 'story_section_viewed', { step, section }),
+    storyProductsOpened: (step) => once(`story:${step}:products-opened`, 'story_products_opened', { step }),
+    storyProductOpened: (step, product) => once(`story:${step}:product:${product}`, 'story_product_opened', { step, product }),
     kitViewed: (kit) => once(`kit:${kit}`, 'kit_viewed', { kit }),
     snapshot: () => ({ visitId, viewed: [...viewed], intent, attempt, revision }),
     checkoutAttribution: () => ({ ...context }),

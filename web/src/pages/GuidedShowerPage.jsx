@@ -25,7 +25,7 @@ import { guidedDestination } from '../lib/guidedLanding.js';
 import { kitDisplayPrice } from '../lib/kitOrder.js';
 import { jumpTop } from '../lib/scroll.js';
 import { createShowerGuideTracker } from '../lib/showerGuideTracking.js';
-import { markGuidedKitViewed } from '../lib/qualifiedVisitTracker.js';
+import { markGuidedKitViewed, markProductDetail } from '../lib/qualifiedVisitTracker.js';
 import useStorefrontScroll from '../hooks/useStorefrontScroll.js';
 import { ESQUIRE_AWARD_URL } from '../seo/metadata.js';
 import './GuidedShowerPage.css';
@@ -120,48 +120,93 @@ function PressStrip() {
   );
 }
 
-function SolumStory({ headingRef, children }) {
+function SolumStory({ headingRef, tracking, step, children }) {
+  const { promo } = useMetaPromo();
   const Heading = headingRef ? 'h1' : 'h2';
+  const SectionHeading = headingRef ? 'h2' : 'h3';
+  const RoutineHeading = headingRef ? 'h3' : 'h4';
+  const storyRef = useRef(null);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.intersectionRatio < .6) continue;
+        tracking.storySectionViewed(step, entry.target.dataset.storySection);
+        observer.unobserve(entry.target);
+      }
+    }, { rootMargin: '-64px 0px -64px', threshold: .6 });
+    storyRef.current.querySelectorAll('[data-story-section]').forEach((heading) => observer.observe(heading));
+    return () => observer.disconnect();
+  }, [step, tracking]);
+
+  function openProduct(product) {
+    tracking.storyProductOpened(step, product);
+    markProductDetail();
+  }
+
   return (
-    <section className="guided-solum-story" aria-labelledby="guided-solum-story-heading">
-      <div className="guided-split guided-solum-story-intro">
+    <section ref={storyRef} className="guided-solum-story" aria-labelledby="guided-solum-story-heading">
+      <header className="guided-split guided-solum-story-intro">
         <div>
-          <Heading id="guided-solum-story-heading" ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
+          <p className="guided-story-label">Why SOLUM</p>
+          <Heading id="guided-solum-story-heading" data-story-section="overview" ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
             Step out clean and confident.
           </Heading>
-          <p className="guided-solum-story-value">A guided, scalp-to-toe shower routine for men. The body care and tools come together in one kit, with every step laid out so you know what to use and when.</p>
-          <p>Ten minutes for your daily clean. Once a week, swap it for a 22-minute spa-style reset at home.</p>
+          <p className="guided-solum-story-value">A guided, scalp-to-toe shower routine for men.</p>
+          <p>Numbered body care and tools come together in one kit. The step-by-step guide shows you what to use, where and in what order.</p>
           {children}
         </div>
         <img className="guided-solum-story-portrait" src={RITUAL_OUTCOME_PORTRAIT} alt="Man holding SOLUM Organic Argan Body Oil with its dropper" width="1200" height="1799" loading={headingRef ? 'eager' : 'lazy'} />
-      </div>
-      <KitRoutineBenefits />
-    </section>
-  );
-}
-
-function KitRoutineBenefits() {
-  return (
-    <section className="guided-kit-benefits" aria-labelledby="guided-kit-benefits-heading">
-      <h2 id="guided-kit-benefits-heading">Your daily clean. Your weekly reset.</h2>
-      <div className="guided-kit-benefits-grid">
-        <article className="guided-kit-benefit">
-          <img src="/products/03/use-2.webp" alt="Using the long SOLUM scrub cloth across the back" width="1200" height="1799" loading="lazy" />
+      </header>
+      <section className="guided-kit-benefits" aria-labelledby="guided-kit-benefits-heading">
+        <SectionHeading id="guided-kit-benefits-heading" className="guided-story-section-heading">Your daily clean. Your weekly reset.</SectionHeading>
+        <div className="guided-kit-benefits-grid">
+          <article className="guided-kit-benefit">
+            <img src="/products/03/use-2.webp" alt="Using the long SOLUM scrub cloth across the back" width="1200" height="1799" loading="lazy" />
+            <div>
+              <p className="guided-story-label">Daily · 10 minutes</p>
+              <RoutineHeading className="guided-story-routine-heading" data-story-section="daily">Clean from scalp to toe</RoutineHeading>
+              <ul>
+                <li><strong>Scalp.</strong> The silicone massager helps loosen buildup as you shampoo.</li>
+                <li><strong>Body.</strong> The sulphate-free amino acid wash lifts sweat and grime. The long scrub cloth reaches across your back. A separate soft cloth is for intimate areas.</li>
+                <li><strong>After the shower.</strong> The fast-absorbing cedarwood and vetiver lotion leaves skin feeling comfortable.</li>
+              </ul>
+            </div>
+          </article>
+          <article className="guided-kit-benefit guided-kit-benefit-weekly">
+            <img src="/products/05/use-1.webp" alt="Applying SOLUM Moroccan Rhassoul clay from a mixing bowl" width="1200" height="1799" loading="lazy" />
+            <div>
+              <p className="guided-story-label">Weekly · 22 minutes</p>
+              <RoutineHeading className="guided-story-routine-heading" data-story-section="weekly">A spa-style reset at home</RoutineHeading>
+              <ul>
+                <li><strong>Deep clean.</strong> Both kits include Moroccan Rhassoul clay and a textured mitt to lift dead skin.</li>
+                <li><strong>Scalp.</strong> Use the silicone massager for a longer scalp massage.</li>
+                <li><strong>Finish.</strong> RITUAL includes organic, cold-pressed argan oil. Press it into damp skin after rinsing to help it hold on to moisture.</li>
+              </ul>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section className="guided-story-kits" aria-labelledby="guided-story-kits-heading">
+        <SectionHeading id="guided-story-kits-heading" className="guided-story-section-heading" data-story-section="kit_contents">What’s in each kit</SectionHeading>
+        <dl>
           <div>
-            <p className="guided-kit-benefit-time">Daily · 10 minutes</p>
-            <h3>Clean from scalp to toe</h3>
-            <p>Massage your scalp as you shampoo, wash away sweat and grime with the amino acid wash, and reach across your back with the long cloth. Finish with fast-absorbing cedarwood and vetiver lotion.</p>
+            <dt>GROUND · <PriceComparison {...kitDisplayPrice(ground, promo)} /></dt>
+            <dd>The complete daily routine and weekly clay reset, with a step-by-step guide in the box.</dd>
           </div>
-        </article>
-        <article className="guided-kit-benefit">
-          <img src="/products/05/use-1.webp" alt="Applying SOLUM Moroccan Rhassoul clay from a mixing bowl" width="1200" height="1799" loading="lazy" />
           <div>
-            <p className="guided-kit-benefit-time">Weekly · 22 minutes</p>
-            <h3>A spa-style reset at home</h3>
-            <p>Both kits include Moroccan Rhassoul clay and a textured mitt for a deeper clean. With RITUAL, press organic argan oil into damp skin after rinsing to help it hold on to moisture.</p>
+            <dt>RITUAL · <PriceComparison {...kitDisplayPrice(ritual, promo)} /></dt>
+            <dd>Everything in GROUND, plus cold-pressed organic argan oil to finish and a bowl for mixing your clay.</dd>
           </div>
-        </article>
-      </div>
+        </dl>
+        <details className="guided-routine" onToggle={(event) => {
+          if (event.target === event.currentTarget && event.currentTarget.open) tracking.storyProductsOpened(step);
+        }}>
+          <summary>Explore every product and tool</summary>
+          <ProductDetails numbers={ritual.productNums} onProductOpen={openProduct} />
+        </details>
+      </section>
     </section>
   );
 }
@@ -185,7 +230,7 @@ function FilmDisclosure({ type }) {
   );
 }
 
-function ProductDetails({ numbers }) {
+function ProductDetails({ numbers, onProductOpen }) {
   return (
     <ul className="guided-product-links">
       {numbers.map((number) => {
@@ -193,7 +238,9 @@ function ProductDetails({ numbers }) {
         const photo=productLeadPhoto(product),photography=productPhotography(product);
         return (
           <li key={number}>
-            <details>
+            <details onToggle={onProductOpen && ((event) => {
+              if (event.currentTarget.open) onProductOpen(product.slug);
+            })}>
               <summary><img className="guided-product-summary-photo" src={photo.src} alt="" width="72" height="90" loading="lazy"/><span>{number} · {product.name}</span></summary>
               <div className="guided-product-detail">
                 <Link to={`/product/${product.slug}`} aria-label={`See ${product.name} photographs`}><img src={photo.src} alt={photo.alt} width="600" height="750" loading="lazy" /></Link>
@@ -436,7 +483,7 @@ export default function GuidedShowerPage() {
           )}
           {screen === 'why' && (
             <>
-              <SolumStory headingRef={headingRef}>
+              <SolumStory headingRef={headingRef} tracking={tracking} step={screen}>
                 <div className="guided-actions" ref={actionsRef}>{shopKitsButton()}</div>
               </SolumStory>
               <FilmDisclosure type="ritual" />
@@ -512,7 +559,7 @@ export default function GuidedShowerPage() {
               </div>
               <WelcomeOffer prominent />
               <KitCreatorVideos />
-              <SolumStory />
+              <SolumStory tracking={tracking} step={screen} />
               <MiniPress />
               <FilmDisclosure type="unboxing" />
             </>

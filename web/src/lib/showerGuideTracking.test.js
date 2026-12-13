@@ -31,6 +31,27 @@ describe('guided shower analytics', () => {
     });
   });
 
+  it('records story sections and product inspections once per placement, including after navigation', () => {
+    const record = vi.fn();
+    const tracker = createShowerGuideTracker(record, options);
+    tracker.storySectionViewed('kits', 'daily');
+    tracker.storyProductsOpened('kits');
+    tracker.storyProductOpened('kits', 'body-wash');
+
+    const restored = createShowerGuideTracker(record, { ...options, previous: tracker.snapshot() });
+    restored.storySectionViewed('kits', 'daily');
+    restored.storyProductsOpened('kits');
+    restored.storyProductOpened('kits', 'body-wash');
+    restored.storySectionViewed('why', 'daily');
+
+    expect(record.mock.calls).toEqual([
+      ['shower_guide_story_section_viewed', expect.objectContaining({ step: 'kits', section: 'daily', guide_visit_id: 'guide-test' })],
+      ['shower_guide_story_products_opened', expect.objectContaining({ step: 'kits' })],
+      ['shower_guide_story_product_opened', expect.objectContaining({ step: 'kits', product: 'body-wash' })],
+      ['shower_guide_story_section_viewed', expect.objectContaining({ step: 'why', section: 'daily', guide_visit_id: 'guide-test' })],
+    ]);
+  });
+
   it('logs submitted answers in order, flags revisions and starts a new attempt when intent changes', () => {
     const record = vi.fn();
     const tracker = createShowerGuideTracker(record, options);
