@@ -49,7 +49,7 @@ test('home preview opens all nine products inside the guide', async ({ page }) =
   await products.locator('.product-card').last().scrollIntoViewIfNeeded();
   const quickActions = page.getByRole('group', { name: 'Quick kit actions' });
   await quickActions.getByRole('button', { name: 'Shop kits', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Compare the shower kits' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Choose your shower kit' })).toBeVisible();
   await page.getByRole('button', { name: '‹ Back', exact: true }).click();
   await expect(products.locator('.product-card')).toHaveCount(9);
   await page.getByRole('button', { name: '‹ Back', exact: true }).click();
@@ -137,7 +137,7 @@ test('returning home from the guide hides the Back button, including after refre
   await expect(back).toHaveCount(0);
 
   await page.goBack();
-  await expect(page.getByRole('heading', { name: 'Compare the shower kits' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Choose your shower kit' })).toBeVisible();
   await expect(back).toBeVisible();
 });
 
@@ -160,7 +160,7 @@ test('the homepage opens both kits directly and preserves the offer', async ({ p
   await expect.poll(() => seal.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
 
   await primary.click();
-  await expect(page.getByRole('heading', { name: 'Compare the shower kits' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Choose your shower kit' })).toBeFocused();
   await expect(page.getByRole('link', { name: 'Buy RITUAL', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Buy GROUND', exact: true })).toBeVisible();
   const buy = page.locator('.guided-kits').getByRole('link', { name: 'Buy RITUAL', exact: true });

@@ -456,7 +456,7 @@ export default function GuidedShowerPage() {
           )}
           {screen === 'kits' && (
             <>
-              <h1 ref={headingRef} tabIndex={-1}>{gift ? 'Find their shower kit' : 'Compare the shower kits'}</h1>
+              <h1 ref={headingRef} tabIndex={-1}>{gift ? 'Find their shower kit' : 'Choose your shower kit'}</h1>
               <p>{gift
                 ? 'Give them a guided 10-minute shower for a scalp-to-toe clean, softer-feeling skin and a spa-style weekly reset at home.'
                 : 'Both kits include a guided daily shower and a spa-style weekly reset with Moroccan clay.'} Free UK delivery.</p>
@@ -469,12 +469,13 @@ export default function GuidedShowerPage() {
                         <p className="guided-note">{item.id === 'ritual' ? 'Our recommendation' : 'The essentials'}</p>
                         <h2>{item.name} · <PriceComparison {...prices} /></h2>
                         <p>{KIT_SUMMARIES[item.id]}</p>
+                        {item.id === 'ritual' && <AwardProof compact />}
                         <div className="guided-actions" ref={item.id === 'ritual' ? actionsRef : undefined}>
                           {buyLink(item, item.id === 'ritual' ? 'guided-primary' : 'guided-secondary')}
                           <button className="guided-text" type="button" onClick={() => viewKit(item)}>View {item.name} kit</button>
                         </div>
                       </div>
-                      <KitPhoto kit={item} />
+                      <KitPhoto kit={item} showAward={false} />
                     </article>
                   );
                 })}

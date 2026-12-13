@@ -99,12 +99,13 @@ it('keeps the guided menu inside the journey and labels the full-site exit expli
   expect(footer).toMatch(/href="https:\/\/www\.tiktok\.com\/@bysolum"[^>]*><svg/);
 });
 
-it('highlights the time estimate with a decorative clock on the first step', () => {
-  const entry = { pathname: '/', state: { showerGuide: { screen: 'intent' } } };
+it.each(['intent', 'problems', 'outcomes', 'benefits', 'age'])('opens older %s history on the kit choices', (screen) => {
+  const entry = { pathname: '/', state: { showerGuide: { screen } } };
   const html = renderToStaticMarkup(<MemoryRouter initialEntries={[entry]}><GuidedShowerPage /></MemoryRouter>);
-  const step = html.match(/<p class="guided-step">.*?<\/p>/s)?.[0];
-  expect(step).toContain('Step 1 of 3');
-  expect(step).toMatch(/<span class="guided-step-time"><svg[^>]*aria-hidden="true"[^>]*>.*?<\/svg>About 30 seconds to find your kit<\/span>/);
+  expect(html).toContain('Choose your shower kit');
+  expect(html).toContain('Buy RITUAL</a>');
+  expect(html).toContain('Buy GROUND</a>');
+  expect(html).not.toContain('Who are you shopping for?');
 });
 
 it('uses the guided hero on the full storefront with a link to its kit cards', () => {
@@ -133,22 +134,21 @@ it('shows the regular and discounted prices as soon as an offer is applied', () 
   expect(kits).toMatch(/<s>.*£65.*<\/s>.*£58\.50/);
 });
 
-it('shows the RITUAL price on the recommendation with or without an offer', () => {
-  const entry = { pathname: '/', state: { showerGuide: { screen: 'benefits' } } };
-  const renderPrice = (offer) => renderToStaticMarkup(<MemoryRouter initialEntries={[entry]}>
-    <MetaPromoContext.Provider value={offer}><GuidedShowerPage /></MetaPromoContext.Provider>
-  </MemoryRouter>).match(/<p class="guided-recommendation-price">(.*?)<\/p>/s)?.[1];
-
-  expect(renderPrice(null)).toBe('RITUAL · £85');
-  expect(renderPrice({ promo: { code: 'WELCOME20', discount_percent: 20, valid: true } })).toMatch(/RITUAL · .*<s>.*£85.*<\/s>.*£68\.00/);
+it('shows both regular and discounted prices beside the kit choices', () => {
+  const entry = { pathname: '/', state: { showerGuide: { screen: 'kits' } } };
+  const render = (promo) => renderToStaticMarkup(<MemoryRouter initialEntries={[entry]}>
+    <MetaPromoContext.Provider value={{ promo }}><GuidedShowerPage /></MetaPromoContext.Provider>
+  </MemoryRouter>);
+  expect(render(null)).toMatch(/RITUAL · £85.*Buy RITUAL.*GROUND · £65.*Buy GROUND/s);
+  const discounted = render({ code: 'WELCOME10', discount_percent: 10, valid: true });
+  expect(discounted).toMatch(/RITUAL · .*£76\.50.*Buy RITUAL.*GROUND · .*£58\.50.*Buy GROUND/s);
 });
 
-it.each(['self', 'gift'])('places the Esquire award next to the RITUAL recommendation for %s shoppers', (intent) => {
-  const draft = { intent, answers: { problems: [], outcomes: [] } };
-  const entry = { pathname: '/', state: { showerGuide: { screen: 'benefits', draft } } };
+it.each(['self', 'gift'])('places the Esquire award next to the RITUAL choice for %s shoppers', (intent) => {
+  const entry = { pathname: '/', state: { showerGuide: { screen: 'kits', draft: { intent } } } };
   const html = renderToStaticMarkup(<MemoryRouter initialEntries={[entry]}><GuidedShowerPage /></MemoryRouter>);
-  const purchase = html.slice(html.indexOf('class="guided-recommendation-next"'), html.indexOf('<details class="guided-routine"'));
-  expect(purchase).toMatch(/RITUAL · £85.*The Best Grooming Kit.*Esquire Grooming Awards.*Buy RITUAL/s);
+  const ritual = html.match(/<article>.*?<\/article>/s)?.[0];
+  expect(ritual).toMatch(/Our recommendation.*RITUAL · £85.*The Best Grooming Kit.*Esquire Grooming Awards.*Buy RITUAL/s);
   expect(html.match(/alt="RITUAL: Best Grooming Kit winner/g)).toHaveLength(1);
 });
 
@@ -168,15 +168,4 @@ it('only advertises a welcome offer the shopper can claim at checkout', () => {
 
   expect(render(false)).not.toContain('Your SOLUM welcome.');
   expect(render(true)).toContain('Get 10% off your order before checkout.');
-});
-
-
-it('keeps the GROUND starting price on Explore kits in recommendations', () => {
-  const entry = { pathname: '/', state: { showerGuide: { screen: 'benefits' } } };
-  const render = (promo) => renderToStaticMarkup(<MemoryRouter initialEntries={[entry]}>
-    <MetaPromoContext.Provider value={{ promo }}><GuidedShowerPage /></MetaPromoContext.Provider>
-  </MemoryRouter>).match(/<button class="guided-secondary"[^>]*>Explore kits(.*?)<\/button>/s)?.[1];
-  expect(render(null)).toContain('from £65');
-  expect(render({ code: 'WELCOME10', discount_percent: 10, valid: true })).toMatch(/from .*£58\.50/);
-  expect(render({ code: 'WELCOME20', discount_percent: 20, valid: true })).toMatch(/from .*£52\.00/);
 });
