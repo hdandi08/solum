@@ -16,6 +16,7 @@ const assetBase = '/video/creators/';
 
 export default function KitCreatorVideos() {
   const [activeId, setActiveId] = useState(null);
+  const [readyId, setReadyId] = useState(null);
   const [failedId, setFailedId] = useState(null);
   const [scrollBounds, setScrollBounds] = useState({ back: false, forward: false });
   const rail = useRef(null);
@@ -56,13 +57,27 @@ export default function KitCreatorVideos() {
         previous.player.load();
       }
       playback.current = { id: clip.id, player, reached: new Set() };
+      setReadyId(null);
       player.src = `${assetBase}${clip.id}.mp4`;
     }
     setActiveId(clip.id);
     setFailedId(null);
     player.play().catch((error) => {
-      if (error.name !== 'AbortError' && playback.current?.id === clip.id) setFailedId(clip.id);
+      if (error.name !== 'AbortError') reportFailure(clip.id);
     });
+  }
+
+  function reportFailure(id) {
+    if (playback.current?.id !== id) return;
+    setReadyId(null);
+    setFailedId(id);
+  }
+
+  function showPlayback(id) {
+    if (playback.current?.id !== id) return;
+    setReadyId(id);
+    setFailedId(null);
+    record(id, 0);
   }
 
   function record(id, percentage) {
@@ -86,24 +101,36 @@ export default function KitCreatorVideos() {
         </div>
       </div>
       <ul ref={rail} id="guided-creator-videos" className="guided-creators-rail" role="list" aria-label="Creator videos" tabIndex={0}>
-        {CLIPS.map(clip => (
+        {CLIPS.map((clip, index) => (
           <li key={clip.id}>
             <figure className="guided-creators-player">
               <div className="guided-creators-frame">
                 <video
                   ref={player => { if (player) players.current.set(clip.id, player); else players.current.delete(clip.id); }}
-                  poster={`${assetBase}${clip.id}.webp`}
-                  controls={activeId === clip.id}
+                  controls={readyId === clip.id}
                   preload="none"
                   playsInline
                   aria-label={clipLabel(clip)}
-                  onPlay={() => { if (playback.current?.id === clip.id) setFailedId(null); record(clip.id, 0); }}
+                  onPlaying={() => showPlayback(clip.id)}
                   onTimeUpdate={(event) => {
                     if (videoWatchProgress(event.currentTarget).percent >= 50) record(clip.id, 50);
                   }}
                   onEnded={(event) => { if (videoWatchProgress(event.currentTarget).percent >= 99) record(clip.id, 100); }}
-                  onError={() => { if (playback.current?.id === clip.id) setFailedId(clip.id); }}
+                  onError={() => reportFailure(clip.id)}
                 />
+                <img
+                  className="guided-creators-poster"
+                  src={`${assetBase}${clip.id}.webp`}
+                  width="360"
+                  height="640"
+                  alt=""
+                  decoding="async"
+                  fetchPriority={index === 0 ? 'high' : undefined}
+                  hidden={readyId === clip.id}
+                />
+                {activeId === clip.id && readyId !== clip.id && failedId !== clip.id && (
+                  <span className="guided-creators-loading" role="status">Loading video…</span>
+                )}
                 {activeId !== clip.id && (
                   <button className="guided-creators-play" type="button" aria-label={`Play ${clipLabel(clip)}`} onClick={() => play(clip)}>
                     <svg viewBox="0 0 32 32" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M12 8v16l12-8z" /></svg>

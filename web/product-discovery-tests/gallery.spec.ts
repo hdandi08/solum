@@ -199,12 +199,19 @@ test('the homepage opens both kits directly and preserves the offer', async ({ p
   await expect(kits.getByRole('link', { name: 'Buy RITUAL', exact: true })).toHaveAttribute('href', /offer=WELCOME10/);
 });
 
-test('creator videos scroll horizontally and load only the selected clips', async ({ page }) => {
+test('creator videos show previews while loading and request only selected clips', async ({ page }) => {
   const requested: string[] = [];
   page.on('request', request => {
     const path = new URL(request.url()).pathname;
     if (path.startsWith('/video/creators/') && path.endsWith('.mp4')) requested.push(path);
   });
+  let releaseFirstClip!: () => void;
+  const firstClipReady = new Promise<void>(resolve => { releaseFirstClip = resolve; });
+  await page.route('**/video/creators/carl-thompson.mp4', async route => {
+    await firstClipReady;
+    await route.continue();
+  });
+
   await page.goto('/');
   await page.locator('.guided-hero').getByRole('button', { name: 'Shop kits', exact: true }).click();
   const gallery = page.getByRole('region', { name: 'Creators try the SOLUM routine' });
@@ -212,19 +219,33 @@ test('creator videos scroll horizontally and load only the selected clips', asyn
   await expect(rail.getByRole('listitem')).toHaveCount(5);
   await expect(rail.getByText(/Angelos/)).toHaveCount(0);
   await expect(rail.locator('video[src]')).toHaveCount(0);
+  const posters = rail.locator('img.guided-creators-poster');
+  await expect(posters).toHaveCount(5);
+  await expect.poll(() => posters.evaluateAll(images => images.every(image =>
+    (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0
+  ))).toBe(true);
   await gallery.getByRole('button', { name: 'Next creator videos' }).click();
   await expect.poll(() => rail.evaluate(list => list.scrollLeft)).toBeGreaterThan(0);
   expect(requested).toEqual([]);
 
   const first = rail.getByLabel(/Carl Thompson/).first();
-  await rail.getByRole('button', { name: /Play Carl Thompson/ }).click();
-  await expect(first).toHaveAttribute('src', '/video/creators/carl-thompson.mp4');
+  try {
+    await rail.getByRole('button', { name: /Play Carl Thompson/ }).click();
+    await expect(first).toHaveAttribute('src', '/video/creators/carl-thompson.mp4');
+    await expect(rail.getByRole('status')).toHaveText('Loading video…');
+    await expect(posters.first()).toBeVisible();
+  } finally {
+    releaseFirstClip();
+  }
   await expect.poll(() => first.evaluate(video => (video as HTMLVideoElement).currentTime)).toBeGreaterThan(0);
+  await expect(posters.first()).toBeHidden();
   await rail.getByRole('button', { name: /Play Fabullier · After the routine/ }).click();
   const last = rail.getByLabel('Fabullier · After the routine', { exact: true });
   await expect(last).toHaveAttribute('src', '/video/creators/fabullier-after-shower.mp4');
   await expect.poll(() => last.evaluate(video => (video as HTMLVideoElement).currentTime)).toBeGreaterThan(0);
   await expect(rail.locator('video[src]')).toHaveCount(1);
+  await expect(posters.first()).toBeVisible();
+  await expect(posters.last()).toBeHidden();
   expect(new Set(requested)).toEqual(new Set([
     '/video/creators/carl-thompson.mp4',
     '/video/creators/fabullier-after-shower.mp4',
