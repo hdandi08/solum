@@ -28,13 +28,7 @@ const corsHeaders = {
 
 // ── Dispatch & billing date helpers ───────────────────────────────────────
 //
-// Two dispatch days: Thursday and Monday.
-// Cutoffs (UK time):
-//   Before Wed 12:00 → ships Thursday
-//   Wed 12:00 – Sun 12:00 → ships Monday
-//   After Sun 12:00 → ships Thursday
-//
-// Royal Mail Tracked 48 = +2 calendar days (Sat counts as working day).
+// The first box uses the shared checkout dispatch and delivery estimates.
 // First recurring charge = 30 days from purchase, then every 30 days.
 
 /** First recurring charge = 30 days from now. */

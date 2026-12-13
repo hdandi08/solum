@@ -1,0 +1,23 @@
+.refill-updates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+  align-items: center;
+  width: min(100% - 28px, 1060px);
+  margin: 28px auto;
+  padding: clamp(14px, 3vw, 30px);
+  scroll-margin-top: 76px;
+  background: var(--mid);
+  color: var(--bone);
+  font: 400 16px/1.4 'Barlow Condensed', sans-serif;
+}
+
+.refill-updates h2 { margin: 0; font-size: clamp(24px, 3vw, 34px); line-height: 1.1; }
+.refill-updates p { margin: 4px 0 0; }
+.refill-updates label { display: block; margin-bottom: 4px; }
+.refill-updates-fields { display: flex; gap: 8px; }
+.refill-updates input, .refill-updates button { min-height: 44px; padding: 7px 10px; font: inherit; }
+.refill-updates input { min-width: 0; flex: 1; background: var(--black); color: var(--bone); border: 1px solid var(--lineb); }
+.refill-updates button { color: white; background: var(--blue); border: 0; white-space: nowrap; cursor: pointer; }
+.refill-updates :is(input, button):focus-visible { outline: 2px solid var(--blit); outline-offset: 2px; }
+@media (max-width: 670px) { .refill-updates { grid-template-columns: minmax(0, 1fr); } }

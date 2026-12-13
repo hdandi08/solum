@@ -31,7 +31,14 @@ test('never a weekend', () => {
   }
 });
 
-test('estDeliveryDate = dispatch + 2 working days', () => {
-  assert.equal(ymd(estDeliveryDate(new Date(2026, 6, 7))), '2026-07-09'); // Tue -> Thu
-  assert.equal(ymd(estDeliveryDate(new Date(2026, 6, 10))), '2026-07-14'); // Fri -> Tue
+test('Tracked 24 estimates the next delivery day, including Saturday', () => {
+  assert.equal(ymd(estDeliveryDate(new Date(2026, 6, 7), true)), '2026-07-08');
+  assert.equal(ymd(estDeliveryDate(new Date(2026, 6, 10), true)), '2026-07-11');
+  assert.equal(ymd(estDeliveryDate(new Date(2026, 11, 19), true)), '2026-12-21');
+});
+
+test('dispatch and delivery estimates skip the festive closures', () => {
+  assert.equal(ymd(getDispatchDate(new Date(2026, 11, 24, 10))), '2026-12-29');
+  assert.equal(ymd(estDeliveryDate(new Date(2026, 11, 24), true)), '2026-12-29');
+  assert.equal(ymd(estDeliveryDate(new Date(2026, 11, 31), true)), '2027-01-02');
 });

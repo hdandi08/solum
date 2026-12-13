@@ -1,5 +1,12 @@
+import { deliveryService, deliveryAim } from '../lib/deliveryService.js';
 import { useId, useState } from 'react';
 import { capture } from '../lib/analytics.js';
+import { KITS } from '../data/kits.js';
+import { PRODUCT_BY_NUMBER, formatProductNames } from '../data/products.js';
+
+const ground = KITS.find(kit => kit.id === 'ground');
+const ritual = KITS.find(kit => kit.id === 'ritual');
+const ritualExtras = ritual.productNums.filter(num => !ground.productNums.includes(num));
 
 const CSS = `
 .faq-section{background:var(--black);padding:80px 48px;border-top:1px solid var(--line);}
@@ -36,15 +43,15 @@ const FAQS = [
   },
   {
     q: 'What is the difference between GROUND and RITUAL?',
-    a: 'GROUND is the full daily clean: body wash, exfoliating mitt, back cloth, scalp massager, clay mask, lotion and intimate cleansing cloth. RITUAL adds the weekly finish, Argan Body Oil and the clay mixing bowl. If you want the complete system, choose RITUAL.',
+    a: `GROUND contains ${formatProductNames(ground.productNums)}. RITUAL adds ${formatProductNames(ritualExtras)}.`,
   },
   {
     q: 'Can I buy the products individually?',
-    a: 'No, and that is deliberate. The results come from the ritual, not any single product: the wash prepares the skin, the mitt clears it, the lotion seals it. One piece on its own does half a job, so we only ship complete kits. Together the products in RITUAL are worth £133. The kit is £85.',
+    a: 'You can currently get the products in our GROUND and RITUAL kits. Each comes with a guide to the daily shower and weekly reset.',
   },
   {
     q: 'I have sensitive skin. Is it harsh?',
-    a: 'No. The body wash is sulphate free and pH balanced, made to clean without stripping your skin. If you have known sensitivities, patch test first.',
+    a: `${PRODUCT_BY_NUMBER['01'].name} is sulphate-free and formulated for a gentle daily cleanse. If you have known sensitivities, patch test first.`,
   },
   {
     q: 'Is it complicated to use?',
@@ -52,7 +59,7 @@ const FAQS = [
   },
   {
     q: 'How much is delivery, and how fast will it arrive?',
-    a: 'Free UK delivery, sent Royal Mail Tracked 48. Order before 6 PM on a working day and it is dispatched the next working day. Evening and weekend orders go the second working day. You will get tracking by email.',
+    a: `Free UK delivery with ${deliveryService}. ${deliveryAim} Check your estimated dates at checkout. We email your tracking details when your order ships.`,
   },
   {
     q: 'What if it is not for me?',

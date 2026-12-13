@@ -30,10 +30,9 @@ describe('homepage press proof', () => {
 
     expect(press).toContain('Luxury Lifestyle Magazine');
     expect(press).toContain('Pioneering a new era of men’s body care');
-    expect(press).toContain('Carl Thompson');
-    expect(press).toContain('Essentially, it removes the guesswork.');
+    expect(press).not.toContain('Carl Thompson');
     expect(press).toContain('https://www.luxurylifestylemag.co.uk/style-and-beauty/solum-pioneering-a-new-era-of-mens-body-care/');
-    expect(press).toContain('https://www.carlthompson.co.uk/further-reading-blogs/2026/8/24/solum-the-new-mens-grooming-brand-rethinking-body-care');
+    expect(press).toContain('https://www.mensfashionmagazine.com/solum-daily-ritual/');
     expect(home.indexOf('<ShowerHero>')).toBeLessThan(home.indexOf('<PressSection light showPublicationLogos />'));
     expect(home.indexOf('<ProblemSection />')).toBeLessThan(home.indexOf('<PressSection light showPublicationLogos />'));
     expect(home.indexOf('<PressSection light showPublicationLogos />')).toBeLessThan(home.indexOf('<KitComparison />'));
@@ -47,7 +46,7 @@ describe('homepage press proof', () => {
       const markup = renderToStaticMarkup(React.createElement(PressSection));
       expect(markup).toContain('href="https://www.luxurylifestylemag.co.uk/style-and-beauty/solum-pioneering-a-new-era-of-mens-body-care/"');
       expect(markup).toContain('href="https://www.t3.com/home-living/grooming/5-essential-grooming-products-every-bearded-man-wants-for-christmas"');
-      expect(markup).toContain('href="https://www.carlthompson.co.uk/further-reading-blogs/2026/8/24/solum-the-new-mens-grooming-brand-rethinking-body-care"');
+      expect(markup).toContain('href="https://www.mensfashionmagazine.com/solum-daily-ritual/"');
     } finally { vi.unstubAllGlobals(); }
   });
 

@@ -14,14 +14,6 @@ export const PRESS = [
     tier: 'lead',
   },
   {
-    name: 'Carl Thompson',
-    checkoutLogo: '/press/carl-thompson.webp',
-    darkLogo: true,
-    quote: 'Essentially, it removes the guesswork.',
-    url: 'https://www.carlthompson.co.uk/further-reading-blogs/2026/8/24/solum-the-new-mens-grooming-brand-rethinking-body-care',
-    tier: 'support',
-  },
-  {
     name: 'Men’s Fashion Magazine',
     checkoutLogo: '/press/mens-fashion-magazine.jpg',
     quote: 'a routine that feels manageable rather than demanding',
@@ -29,3 +21,9 @@ export const PRESS = [
     tier: 'support',
   },
 ];
+
+export const CARL_THOMPSON = {
+  name: 'Carl Thompson',
+  quote: 'Essentially, it removes the guesswork.',
+  url: 'https://www.carlthompson.co.uk/further-reading-blogs/2026/8/24/solum-the-new-mens-grooming-brand-rethinking-body-care',
+};

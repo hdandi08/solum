@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { PRODUCTS } from '../data/products.js';
 import { videoFor } from '../data/productMedia.js';
 import Nav from '../components/Nav.jsx';
@@ -11,8 +11,23 @@ import { jumpTop } from '../lib/scroll.js';
 import ProductGallery from '../components/ProductGallery.jsx';
 import {productPhotography} from '../data/productPhotography.js';
 import {KITS} from '../data/kits.js';
+import { useMetaPromo } from '../components/metaPromo/metaPromoContext.js';
+import PriceComparison from '../components/PriceComparison.jsx';
+import { kitDisplayPrice } from '../lib/kitOrder.js';
+import { guidedDestination } from '../lib/guidedLanding.js';
+import { buyClick } from '../lib/addToCartTracker.js';
+import { BUY_FROM_SITE } from '../lib/buyLanding.js';
 
 const CSS = `
+.pp-buy-options{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;}
+.pp-buy-options .pp-cta{margin:0;}
+.pp-buy-alternative{font-size:16px;font-weight:600;color:var(--bone);text-underline-offset:4px;}
+.pp-sticky-buy{display:none;}
+@media(max-width:768px){
+  .pp-sticky-buy{position:fixed;inset:auto 0 0;z-index:60;display:flex;justify-content:center;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:var(--black);border-top:1px solid var(--line);}
+  .pp-sticky-buy .pp-cta{width:100%;margin:0;justify-content:center;padding:10px 16px;}
+  .pp:has(.pp-sticky-buy){padding-bottom:58px;}
+}
 .pp{background:var(--black);color:var(--bone);padding-top:64px;}
 /* back bar — one level below the global header (NOT a <nav>, so the global nav{position:fixed} rule can't pin it) */
 .pp-subbar{position:sticky;top:64px;z-index:90;display:flex;align-items:center;background:rgba(8,9,11,0.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:9px 24px;}
@@ -102,6 +117,8 @@ const BACK_ARROW = (
 export default function ProductPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
+  const { search } = useLocation();
+  const { promo } = useMetaPromo();
   const idx = PRODUCTS.findIndex(p => p.slug === slug);
   const p = PRODUCTS[idx];
 
@@ -129,7 +146,20 @@ export default function ProductPage() {
   const next = active[(myActiveIdx + 1) % active.length];
   const film = videoFor(slug);
   const photography=productPhotography(p);
-  const included=KITS.filter(kit=>!kit.hidden&&!kit.comingSoon&&kit.productNums.includes(p.num));
+  const included = KITS.filter(kit => !kit.hidden && !kit.comingSoon && kit.productNums.includes(p.num));
+  const [primaryKit, alternateKit] = included;
+
+  function kitLink(kit, className) {
+    const destination = guidedDestination('/buy', search, { kit: kit.id });
+    return (
+      <a className={className} href={destination} data-buy-cta={destination} onClick={event => {
+        capture('product_buy_clicked', { slug, kit: kit.id });
+        buyClick(event, navigate, destination, kit.id, BUY_FROM_SITE, promo);
+      }}>
+        Get it in {kit.name} · <PriceComparison {...kitDisplayPrice(kit, promo)} />
+      </a>
+    );
+  }
 
   return (
     <>
@@ -154,14 +184,15 @@ export default function ProductPage() {
             </div>
             <div className="pp-chips">{(p.highlights || []).map(h => <span key={h} className="pp-chip">{h}</span>)}</div>
             <div className="pp-usage"><h2>Where it fits in your routine</h2><p>{photography.usage}</p></div>
-            <p className="pp-included">Included in {included.map(kit=>kit.name).join(' and ')}. Step-by-step guide included.</p>
-            {p.value > 0 && (
-              <div className="pp-worth">
-                <span className="pp-worth-price">Worth £{p.value}</span> · not sold separately.
-                The results come from the full ritual, so we only ship complete kits.
-              </div>
-            )}
-            <div><Link to="/buy" className="pp-cta" onClick={() => capture('product_buy_clicked', { slug })}>Shop the kits</Link></div>
+            {primaryKit ? (
+              <>
+                <p className="pp-included">Included in {included.map(kit => kit.name).join(' and ')}. Each kit comes with a step-by-step guide.</p>
+                <div className="pp-buy-options">
+                  {kitLink(primaryKit, 'pp-cta')}
+                  {alternateKit && kitLink(alternateKit, 'pp-buy-alternative')}
+                </div>
+              </>
+            ) : <p className="pp-included">Coming soon.</p>}
           </div>
         </div>
 
@@ -206,7 +237,7 @@ export default function ProductPage() {
             <ul className="pp-benefits">{p.benefits.map(b => <li key={b}>{b}</li>)}</ul>
           )}
           <Link to="/ritual" className="pp-chip" style={{ display: 'inline-block', marginRight: 8 }}>See the ritual ↗</Link>
-          <div><Link to="/buy" className="pp-cta" onClick={() => capture('product_buy_clicked', { slug })}>Shop the kits</Link></div>
+          {primaryKit && <div>{kitLink(primaryKit, 'pp-cta')}</div>}
         </div>
 
         <div className="pp-nav">
@@ -219,6 +250,7 @@ export default function ProductPage() {
             <span className="pp-nav-name">{next.name}</span>
           </Link>
         </div>
+        {primaryKit && <div className="pp-sticky-buy">{kitLink(primaryKit, 'pp-cta')}</div>}
       </article>
 
       <SolumFooter />

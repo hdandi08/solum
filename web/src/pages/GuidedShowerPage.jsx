@@ -6,6 +6,7 @@ import FooterSocialLink from '../components/FooterSocialLink.jsx';
 import Nav from '../components/Nav.jsx';
 import PriceComparison from '../components/PriceComparison.jsx';
 import KitCreatorVideos from '../components/KitCreatorVideos.jsx';
+import KitContentsList from '../components/KitContentsList.jsx';
 import WelcomeOffer from '../components/metaPromo/WelcomeOffer.jsx';
 import { useMetaPromo } from '../components/metaPromo/metaPromoContext.js';
 import ProductPhotoSwitcher from '../components/ProductPhotoSwitcher.jsx';
@@ -14,8 +15,8 @@ import ProductCards from '../components/ProductCards.jsx';
 import {productPhotography,productLeadPhoto} from '../data/productPhotography.js';
 import { ARGAN_QUOTE, KIT_SUMMARIES, RITUAL_OUTCOME_PORTRAIT } from '../data/guidedShower.js';
 import { KITS } from '../data/kits.js';
-import { PRESS } from '../data/press.js';
-import { PRODUCTS } from '../data/products.js';
+import { CARL_THOMPSON, PRESS } from '../data/press.js';
+import { PRODUCT_BY_NUMBER as productByNumber, formatProductNames } from '../data/products.js';
 import { RITUALS } from '../data/ritualVideo.js';
 import { capture, fbViewContent, ttqViewContent } from '../lib/analytics.js';
 import { buyClick, trackAddToCart } from '../lib/addToCartTracker.js';
@@ -48,7 +49,6 @@ const availableKits = KITS.filter((kit) => kit.id in KIT_SUMMARIES);
 const [ground, ritual] = availableKits;
 const scrollActionScreens = new Set(['intro', 'why', 'products', 'routine', 'kits', 'kit']);
 const pressByKit = new Set(['kits', 'kit']);
-const productByNumber = Object.fromEntries(PRODUCTS.map((product) => [product.num, product]));
 const guideVisits = new Map();
 
 function MiniPress() {
@@ -477,6 +477,35 @@ export default function GuidedShowerPage() {
               <ShowerHero headingRef={headingRef} actionsRef={actionsRef} guided press={<PressStrip />}>
                 {shopKitsButton()}
               </ShowerHero>
+              <section className="guided-home-kits" aria-labelledby="guided-home-kits-heading">
+                <h2 id="guided-home-kits-heading">Find your shower kit</h2>
+                <div className="guided-home-kit-grid">
+                  {[ground, ritual].map(item => (
+                    <article className="guided-home-kit" key={item.id}>
+                      <KitPhoto kit={item} showAward={false} />
+                      <div>
+                        <h3>{item.name} · <PriceComparison {...kitDisplayPrice(item, promo)} /></h3>
+                        <p>{item.id === 'ritual'
+                          ? 'Adds Organic Argan Body Oil and the Clay Mixing Bowl to the daily shower and weekly clay reset.'
+                          : 'The guided daily shower and weekly clay reset.'}</p>
+                        {item.id === 'ritual' && <p className="guided-note">Esquire Best Grooming Kit 2026</p>}
+                        {buyLink(item, item.id === 'ritual' ? 'guided-primary' : 'guided-secondary')}
+                        <KitContentsList kit={item} />
+                      </div>
+                    </article>
+                  ))}
+                </div>
+                {import.meta.env.DEV && (
+                  <article className="guided-ground-option guided-starter-preview">
+                    <div>
+                      <p className="guided-note">Local concept</p>
+                      <h3>Daily Shower Starter · £40</h3>
+                      <p>{formatProductNames(['01', '07', '03', '08'])}.</p>
+                      <p>Four daily essentials. UK delivery included in the proposed price.</p>
+                    </div>
+                  </article>
+                )}
+              </section>
               <ProductLineup onExplore={openProducts} />
               <ExpertQuote>{HABIT_QUOTE}</ExpertQuote>
             </>
@@ -559,6 +588,10 @@ export default function GuidedShowerPage() {
               </div>
               <WelcomeOffer prominent />
               <KitCreatorVideos />
+              <figure className="guided-quote">
+                <blockquote>“{CARL_THOMPSON.quote}”</blockquote>
+                <figcaption><a href={CARL_THOMPSON.url} target="_blank" rel="noreferrer">{CARL_THOMPSON.name}</a> · On how SOLUM explains the routine</figcaption>
+              </figure>
               <SolumStory tracking={tracking} step={screen} />
               <MiniPress />
               <FilmDisclosure type="unboxing" />
@@ -573,6 +606,8 @@ export default function GuidedShowerPage() {
           <Link className="guided-text" to={href('/privacy')}>Privacy</Link>
           <Link className="guided-text" to={href('/guide')}>Shower guides</Link>
           {screen !== 'products' && <Link className="guided-text" to="/products" onClick={openProducts}>All products</Link>}
+          {showWelcome && <Link className="guided-text" to={href('/welcome', { kit: ground.id })} state={BUY_FROM_SITE}>Get 10% off</Link>}
+          <Link className="guided-text" to={`${fullHref}#refill-updates`}>Get refill updates</Link>
           <Link className="guided-text" to={fullHref} onClick={() => trackExit('full')}>Full site</Link>
           <div className="guided-footer-socials">
             <FooterSocialLink platform="instagram" className="guided-text" />

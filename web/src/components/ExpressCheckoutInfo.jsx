@@ -4,17 +4,18 @@ export function ExpressCheckoutIntro() {
   return (
     <div className="express-checkout-intro">
       <h2>Express checkout</h2>
-      <p>Use your saved payment and delivery details.</p>
+      <p>Use your saved details. Apple Pay and Google Pay appear on supported devices.</p>
     </div>
   );
 }
 
-export function CheckoutDispatch({ dispatch }) {
+export function CheckoutDispatch({ dispatch, arrival }) {
   if (!(dispatch instanceof Date) || Number.isNaN(dispatch.getTime())) return null;
   const isoDate = `${dispatch.getFullYear()}-${String(dispatch.getMonth() + 1).padStart(2, '0')}-${String(dispatch.getDate()).padStart(2, '0')}`;
   return (
     <p className="checkout-dispatch" data-testid="checkout-dispatch">
       Ships <time dateTime={isoDate}>{dispatch.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</time>
+      {arrival && <> · Est. delivery {arrival.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</>}
     </p>
   );
 }

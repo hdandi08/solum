@@ -36,7 +36,7 @@ describe('buy entry experience', () => {
     expect(html).toContain('checkout-proof-condensed');
     expect(html).toContain('RITUAL · Best Grooming Kit');
     expect(html).not.toContain('checkout-proof-esquire');
-    for (const name of ['T3', 'Luxury Lifestyle Magazine', 'Carl Thompson', 'Men’s Fashion Magazine']) {
+    for (const name of ['T3', 'Luxury Lifestyle Magazine', 'Men’s Fashion Magazine']) {
       expect(html).toContain(`alt="${name}"`);
     }
   });

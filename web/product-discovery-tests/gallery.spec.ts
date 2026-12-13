@@ -27,7 +27,7 @@ test('actual mitt leads, photo switching and native zoom are keyboard accessible
 });
 test('films are optional and changing products resets the photo gallery',async({page})=>{
  await page.goto('/product/07-body-lotion');await expect(page.locator('.pp-hero video')).toHaveCount(0);
- await page.getByRole('button',{name:'Watch Body Lotion film',exact:true}).click();
+ await page.getByRole('button',{name:'Watch Daily Restore Body Lotion film',exact:true}).click();
  await expect(page.locator('.pp-hero video')).toHaveCount(1);await expect(page.locator('.pp-hero video')).not.toHaveAttribute('autoplay','');
  await expect(page.locator('.pp-hero source[type="video/mp4"]')).toHaveAttribute('src',/07_720/);
  await page.locator('.pp-nav-link.prev').click();await expect(page).toHaveURL(/06-argan-oil/);
@@ -66,7 +66,8 @@ test('homepage press logos fit on desktop and can be browsed on mobile', async (
   const logos = press.getByRole('list');
   const esquire = logos.getByRole('link', { name: 'Esquire' });
   const last = logos.getByRole('link', { name: 'Men’s Fashion Magazine' });
-  await expect(logos.getByRole('link')).toHaveCount(5);
+  await expect(logos.getByRole('link')).toHaveCount(4);
+  await expect(logos.getByRole('link', { name: 'Carl Thompson' })).toHaveCount(0);
   await expect(esquire).toHaveAttribute('href', /^https:\/\/www\.esquire\.com\//);
   expect((await esquire.getByRole('img').boundingBox())!.width).toBeGreaterThanOrEqual(116);
   await expect(logos).toHaveCSS('animation-name', 'none');
@@ -192,7 +193,7 @@ test('the homepage opens both kits directly and preserves the offer', async ({ p
   const contents = why.getByRole('region', { name: 'What’s in each kit' });
   await expect(contents).toContainText('plus cold-pressed organic argan oil');
   await contents.getByText('Explore every product and tool', { exact: true }).click();
-  await contents.getByText('01 · Body Wash', { exact: true }).click();
+  await contents.getByText('01 · Skin Protect Body Wash', { exact: true }).click();
   await expect(contents.getByRole('link', { name: 'Full product details ↗' })).toBeVisible();
   await why.getByRole('button', { name: 'Shop kits', exact: true }).click();
   await expect(kits.getByRole('heading', { name: 'Choose your shower kit.' })).toBeFocused();

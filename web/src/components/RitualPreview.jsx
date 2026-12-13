@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { CDN } from '../data/ritualVideo.js';
 import benefits from '../data/ritualPreviewBenefits.json';
+import { PRODUCT_BY_NUMBER } from '../data/products.js';
 import { capture } from '../lib/analytics.js';
 import { createRitualPreviewEngagement } from '../lib/ritualPreviewEngagement.js';
 import AwardProof from './AwardProof.jsx';
@@ -12,8 +13,8 @@ const previewPath = `${CDN}/video/preview/solum-routine-v4`;
 function BenefitList({ products }) {
   return (
     <dl>
-      {products.map(({ number, name, feature, outcome }) => (
-        <div key={number}><dt>{number} · {name}</dt><dd>{feature}. {outcome}</dd></div>
+      {products.map(({ number, feature, outcome }) => (
+        <div key={number}><dt>{number} · {PRODUCT_BY_NUMBER[number].name}</dt><dd>{feature}. {outcome}</dd></div>
       ))}
     </dl>
   );

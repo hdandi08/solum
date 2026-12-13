@@ -20,7 +20,7 @@ describe('gifting landing', () => {
     expect(html.indexOf('alt="Luxury Lifestyle Magazine"')).toBeGreaterThan(html.indexOf('</h1>'));
     expect(html).toContain('A complete men’s body care system.');
     expect(html).toContain('View the SOLUM box');
-    for (const name of ['T3', 'Luxury Lifestyle Magazine', 'Carl Thompson']) expect(html).toContain(`alt="${name}"`);
+    for (const name of ['T3', 'Luxury Lifestyle Magazine', 'Men’s Fashion Magazine']) expect(html).toContain(`alt="${name}"`);
     expect(html).toContain('Read the feature');
     expect(html).toContain('/products/kit/box-open.webp');
     expect(html).toContain('No subscription');

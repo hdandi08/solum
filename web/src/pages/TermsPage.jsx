@@ -1,6 +1,8 @@
+import { deliveryService, deliveryAim, tracked24Enabled } from '../lib/deliveryService.js';
 import Nav from '../components/Nav';
 import SolumFooter from '../components/SolumFooter';
 import useStorefrontScroll from '../hooks/useStorefrontScroll.js';
+import { PRODUCT_BY_NUMBER } from '../data/products.js';
 
 const LAST_UPDATED = '30 April 2026';
 
@@ -270,18 +272,18 @@ export default function TermsPage() {
               <div className="terms-h3">Cosmetic Products (regulated under UK Cosmetics Regulation)</div>
               <p className="terms-p">The following products are cosmetic products within the meaning of the UK Cosmetics Regulation (retained EU Regulation (EC) No 1223/2009) and have been assessed under a Cosmetic Product Safety Report (CPSR):</p>
               <ul className="terms-list">
-                <li><strong>Product 01 — Amino Acid Body Wash 250ml</strong> — rinse-off cosmetic, made in UK</li>
-                <li><strong>Product 05 — Atlas Clay Mask 300g</strong> — rinse-off cosmetic, sourced from Morocco</li>
-                <li><strong>Product 06 — Organic Argan Body Oil 50ml</strong> — leave-on cosmetic, sourced from Morocco</li>
-                <li><strong>Product 07 — Daily Restore Body Lotion 200ml</strong> — leave-on cosmetic, made in UK</li>
+                <li><strong>Product 01 — {PRODUCT_BY_NUMBER['01'].fullName}</strong> — rinse-off cosmetic, made in UK</li>
+                <li><strong>Product 05 — {PRODUCT_BY_NUMBER['05'].fullName}</strong> — rinse-off cosmetic, sourced from Morocco</li>
+                <li><strong>Product 06 — {PRODUCT_BY_NUMBER['06'].fullName}</strong> — leave-on cosmetic, sourced from Morocco</li>
+                <li><strong>Product 07 — {PRODUCT_BY_NUMBER['07'].fullName}</strong> — leave-on cosmetic, made in UK</li>
               </ul>
 
               <div className="terms-h3">Physical Tools (non-cosmetic)</div>
               <ul className="terms-list">
-                <li><strong>Product 02 — Exfoliating Mitt</strong> — 100% viscose rayon textile tool</li>
-                <li><strong>Product 03 — Back Scrub Cloth 70cm</strong> — 100% viscose textile tool</li>
-                <li><strong>Product 04 — Silicone Scalp Massager</strong> — silicone grooming tool, made in South Korea</li>
-                <li><strong>Product 08 — Intimate Cleansing Cloth</strong> — textile tool</li>
+                <li><strong>Product 02 — {PRODUCT_BY_NUMBER['02'].name}</strong> — 100% viscose rayon textile tool</li>
+                <li><strong>Product 03 — {PRODUCT_BY_NUMBER['03'].fullName}</strong> — 100% viscose textile tool</li>
+                <li><strong>Product 04 — {PRODUCT_BY_NUMBER['04'].fullName}</strong> — silicone grooming tool, made in South Korea</li>
+                <li><strong>Product 08 — {PRODUCT_BY_NUMBER['08'].name}</strong> — textile tool</li>
               </ul>
 
               <p className="terms-p">All products are intended for personal care use only and are not medical devices or medicinal products. See Section 8 for full safety information.</p>
@@ -383,12 +385,12 @@ export default function TermsPage() {
               <h2 className="terms-section-title">Delivery</h2>
 
               <div className="terms-h3">Delivery Service</div>
-              <p className="terms-p">All orders are delivered within the United Kingdom via <strong>Royal Mail Tracked 48</strong>. We currently do not offer international delivery.</p>
+              <p className="terms-p">All orders are delivered within the United Kingdom via <strong>{deliveryService}</strong>. We currently do not offer international delivery.</p>
 
               <div className="terms-info-block">
                 <div className="terms-info-row">
                   <span className="terms-info-label">Service</span>
-                  <span className="terms-info-value">Royal Mail Tracked 48</span>
+                  <span className="terms-info-value">{deliveryService}</span>
                 </div>
                 <div className="terms-info-row">
                   <span className="terms-info-label">Cost</span>
@@ -396,7 +398,7 @@ export default function TermsPage() {
                 </div>
                 <div className="terms-info-row">
                   <span className="terms-info-label">Estimated Time</span>
-                  <span className="terms-info-value">2–3 working days from dispatch</span>
+                  <span className="terms-info-value">{deliveryAim} Some postcodes and busy periods may take longer.</span>
                 </div>
                 <div className="terms-info-row">
                   <span className="terms-info-label">Tracking</span>
@@ -405,7 +407,7 @@ export default function TermsPage() {
               </div>
 
               <div className="terms-h3">Dispatch Times</div>
-              <p className="terms-p">First-batch kits are dispatched within 3–5 business days of your order being confirmed. Refill subscription dispatch will be explained separately if and when subscription launches.</p>
+              <p className="terms-p">{tracked24Enabled ? 'Orders confirmed before 6pm UK time on a working day are scheduled to dispatch the next working day. Orders placed from 6pm, at weekends or on festive bank holidays are scheduled to dispatch on the second working day.' : 'First-batch kits are dispatched within 3–5 business days of your order being confirmed.'} Your estimated dates are shown at checkout.</p>
 
               <div className="terms-h3">Risk of Loss</div>
               <p className="terms-p">Risk in the goods passes to you when they are delivered to the address provided at checkout. If you are not present at delivery, Royal Mail will follow their standard redelivery or collection process.</p>

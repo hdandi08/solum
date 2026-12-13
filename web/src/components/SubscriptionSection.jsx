@@ -65,7 +65,7 @@ const CSS = `
 const CADENCE = [
   {
     label: 'Every Month',
-    products: 'Body Wash · Body Lotion · Intimate Cleansing Cloth · Atlas Clay',
+    products: 'Skin Protect Body Wash · Daily Restore Body Lotion · Soft Cleansing Cloth · Atlas Clay Mask',
     note: '+ Argan Body Oil (RITUAL only)',
     copy: 'Everything that depletes or wears within a month. Always fresh, always ready.',
   },
@@ -243,7 +243,7 @@ export default function SubscriptionSection() {
               </div>
               <div className="sub-early-access">
                 <div className="sub-early-access-label">Early Access</div>
-                <div className="sub-early-access-body">Be first to know when subscription launches.</div>
+                <div className="sub-early-access-body">Get an email when SOLUM refills launch.</div>
                 {eaState === 'done' ? (
                   <div className="sub-ea-success">You're on the list. We'll be in touch.</div>
                 ) : (

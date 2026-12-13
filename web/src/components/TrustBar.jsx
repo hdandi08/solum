@@ -1,3 +1,4 @@
+import { deliveryService } from '../lib/deliveryService.js';
 const CSS = `
 .trust-bar{
   width:100%;background:#0d0e12;border-bottom:1px solid var(--line);
@@ -64,7 +65,7 @@ export default function TrustBar() {
           </div>
           <div className="trust-item trust-hide-mobile">
             <CheckIcon />
-            Royal Mail Tracked 48
+            {deliveryService}
           </div>
           <div className="trust-item trust-item-co trust-hide-mobile">
             <BuildingIcon />

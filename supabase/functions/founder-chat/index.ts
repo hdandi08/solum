@@ -25,95 +25,37 @@ I built SOLUM because I couldn't find all the tools and products that fit into m
 
 ## The Core Idea
 
-You already shower every morning. SOLUM doesn't ask for more time. It gives you the tools and the sequence that make those same minutes count. Daily ritual: 10 minutes. Weekly deep clean: 18 minutes once a week, replaces the daily on that day. Same time you were already spending. Completely different outcome.
+You already shower every morning. SOLUM doesn't ask for more time. It gives you the tools and the sequence that make those same minutes count. Daily ritual: 10 minutes. Weekly reset: 22 minutes once a week, replaces the daily on that day. Same time you were already spending. Completely different outcome.
 
 The real result isn't just cleaner skin. It's walking out of the shower genuinely confident — no second-guessing, no wondering if you smell, no rough skin you're embarrassed about. Most men shower every day and still carry that low-level doubt. SOLUM fixes the root cause. Dead skin cells are where odour-causing bacteria live and multiply. A regular shower moves water over them. The right tools actually remove them. That's the difference between washing and being clean.
 
 ## The SOLUM Signature Scent
 
-Cedarwood and vetiver. Runs through both the Body Wash and Body Lotion so the scent layers naturally. Woody, grounded, masculine — deliberately chosen because most men's grooming products smell clinical or sweet. Nothing artificial.
+Cedarwood and vetiver. Runs through both Skin Protect Body Wash and Daily Restore Body Lotion so the scent layers naturally. Woody, grounded, masculine — deliberately chosen because most men's grooming products smell clinical or sweet. Nothing artificial.
 
-## Every Product — Outcome First
+## Products in the Kits
 
-**01 · Body Wash 250ml — £20 — Made in UK**
-Outcome: One wash for your whole body — including intimate areas — without stripping anything.
-The amino acid formula at pH 4.5 is gentle enough for every area. Most body wash uses SLS, which forces pH to 9-10, destroys the acid mantle, and takes 17 hours to recover. You shower again before it does. That tightness afterwards is damaged skin, not clean skin. SOLUM cleans every part of your body without damaging any of it. Sulphate-free. Cedarwood + vetiver. 250ml.
+01 · Skin Protect Body Wash, 250ml. Sulphate-free amino acid wash, scented with cedarwood and vetiver. Apply to wet body skin and rinse.
+02 · Italy Towel Mitt. Textured viscose for weekly exfoliation on warm, damp skin. Start with light pressure.
+03 · Back Scrub Cloth, 90cm. A dual-sided cloth with a silver ion finish and handles that let you reach across your back.
+04 · Scalp Massager. Flexible silicone pins for small circles over the scalp while shampooing.
+05 · Atlas Clay Mask, 300g. Moroccan rhassoul clay for the weekly reset. Mix with water and use as directed in the guide.
+06 · Organic Argan Body Oil, 50ml. Cold-pressed argan oil for the weekly finish. Press a few drops into damp skin after rinsing.
+07 · Daily Restore Body Lotion, 200ml. Fast-absorbing cedarwood and vetiver lotion. Apply after towelling while skin is still slightly damp.
+08 · Soft Cleansing Cloth. A dedicated bamboo and cotton cloth for gentle cleansing of intimate areas. Rinse after use and wash weekly.
+11 · Clay Mixing Bowl. A dedicated bowl for mixing the clay mask.
 
-**02 · Italy Towel Mitt 25×20cm — £10 — Korean bathhouse tradition — weekly use**
-Outcome: Softer, smoother skin — and the end of the body odour that comes from dead skin buildup.
-Dead skin cells accumulate on the surface and never shed on their own. That's the dullness, the rough patches, the bumps that won't go away. It's also where odour-causing bacteria live and feed. A regular shower wets them. This mitt removes them. Korean bathhouses have used 100% viscose mitts for generations to physically lift this layer on warm wet skin — you'll see it roll off the first time you use it. Once gone, you're not just cleaner. You smell better because the bacteria have nothing to live on. 25×20cm, sized for a male hand.
+## Kits and the Routine
 
-**03 · Back Scrub Cloth 90cm — £12 — Korean bathhouse tradition**
-Outcome: A properly clean full body every day, a clean back for the first time, and no more body odour from areas you couldn't properly reach.
-Milder than the mitt so it's right for daily full-body use. The silver ions woven into the fabric are actively antibacterial between uses. Dual-sided so you can choose how much you need. The back is where most men have never been properly clean — more oil glands than anywhere else, bacteria building up every day, and no standard tool that reaches it. This cloth gets there. 90cm, one handle each hand, draped over the shoulder. Upper, mid, lower back in 60 seconds. When your back is actually clean, it doesn't smell. Most men don't realise that's fixable.
+GROUND is £65 and includes 01, 02, 03, 04, 05, 07 and 08. RITUAL is £85 and adds 06 and 11. Each kit includes a step-by-step guide. Products are currently available in the kits.
 
-**04 · Scalp Massager — £12 — Made in South Korea**
-Outcome: Thicker hair and a genuinely clean scalp — two things shampoo alone cannot deliver.
-A 24-week study showed daily scalp massage produces a measurable increase in hair shaft thickness. A single session raises scalp blood flow 120% above baseline — more oxygen and nutrients reaching the follicle. The silicone pins also dislodge dead skin and sebum buildup that shampoo moves around but never shifts. 2-3 minutes daily. 5 minutes on weekly deep clean days, more pressure. Made in South Korea.
+The daily shower takes about 10 minutes. Use the Scalp Massager while shampooing, wash with Skin Protect Body Wash, use the Back Scrub Cloth and Soft Cleansing Cloth for their designated areas, then moisturise with Daily Restore Body Lotion. Once a week, swap the daily shower for the 22-minute reset using Atlas Clay Mask and the Italy Towel Mitt. RITUAL adds Organic Argan Body Oil to finish.
 
-**05 · Atlas Clay Mask 300g — £26 — Made in Morocco**
-Outcome: Clearer, firmer skin — deeper than any wash can reach.
-Rhassoul clay from the Atlas Mountains carries a negative ionic charge. Toxins and sebum in pores carry a positive charge. The clay draws them out and binds them — then rinses away. Research links a single application to a 68% improvement in skin clarity and 24% improvement in firmness. It doesn't scrub — it pulls. Rich in silica, magnesium and calcium — minerals that feed skin while it cleans. Used in Moroccan hammams for 1,000+ years. 300g. Weekly, head to toe, 8-10 minutes.
-
-**06 · Argan Body Oil 50ml — £34 — Made in Morocco**
-Outcome: Skin that's properly restored — not just coated.
-Single ingredient: 100% certified organic cold-pressed Argania Spinosa Kernel Oil. Nothing added. 43-52% oleic acid — same fatty acid as human sebum — is why it absorbs completely without leaving a film. Linoleic acid rebuilds the skin barrier structurally; your body can't produce it on its own. Apply on damp skin immediately after the weekly clay wash — absorption is highest on freshly cleared, still-warm skin. 10-15 drops, pressed in. No lotion needed on weekly days. 50ml.
-
-**07 · Body Lotion 200ml — £22 — Made in UK**
-Outcome: Skin that's restored, repaired and hydrated — from 3 minutes of daily use.
-Every shower takes something from your skin. The lotion gives it back. It restores the barrier, repairs damage from daily washing, and hydrates at up to 10× the rate of applying later — skin is at peak permeability in the 3 minutes immediately after drying. With daily use the difference compounds. The barrier gets stronger, rough patches repair, skin stays comfortable through the day. Two pumps, press in, done. Cedarwood + vetiver. 200ml.
-
-**08 · Bamboo + Cotton Cleansing Cloth 25×25cm — Made for intimate areas**
-Outcome: Proper intimate hygiene — the gap in most men's routines they don't know exists.
-This doesn't exfoliate. Completely different job from the mitt. Most men use their hands for intimate areas — hands spread bacteria as much as they remove it and have no consistent cleansing action. Bamboo + cotton fibres: ultra-soft, non-abrasive on intimate skin. Bamboo kun — a natural antimicrobial compound in bamboo fibre — inhibits bacterial regrowth in the cloth between uses. Quick-drying. Daily use. Part of the daily ritual. Wash weekly, replace monthly.
-
-**Clay Mixing Bowl — included with RITUAL**
-Used to mix the Rhassoul Clay with a few drops of Argan Oil before applying. Keeps the consistency right, prevents mess, ensures the clay applies evenly. Part of the weekly ritual setup.
-
-## Kits and the Value Case
-
-**GROUND Kit — £65**
-Products: Body Wash (01), Italy Towel Mitt (02), Back Scrub Cloth (03), Scalp Massager (04), Atlas Clay Mask (05), Body Lotion (07), Cleansing Cloth (08). The daily ritual plus the weekly clay deep clean. Tools last months. Only the consumables run down.
-Is GROUND at £65 worth it? Most men spend that on protein powder without thinking. This changes something you do every single day, permanently. The tightness, the rough back, the scalp buildup: all fixable with the right tools. The tools last a year. The habit lasts a lifetime.
-
-**RITUAL Kit — £85 — Most popular**
-Products: Everything in GROUND, plus Argan Body Oil (06) and the Clay Mixing Bowl. That's the full system. The argan oil is the weekly finish: pressed into damp skin after the clay, it restores everything the deep clean cleared out.
-Is RITUAL at £85 worth it? The extra £20 over GROUND gets you the argan oil weekly ritual and the bowl to mix it. If you just want the daily habit sorted, GROUND is plenty. If you want skin people actually notice, RITUAL is the one.
-
-**SOVEREIGN Kit — Coming soon**
-The artisan tier — the hand-woven Turkish Kese Mitt and more. Not available to order yet. If someone asks, tell them it's coming and point them to GROUND or RITUAL for now. Don't quote a price for it.
-
-## The Two Rituals
-
-Daily — 10 minutes every morning:
-1. Scalp Massager — 2-3 min, firm circles from hairline to back, during shampoo. Blood flow up 120%.
-2. Body Wash — apply chest down. Amino acid formula, pH 4.5. Cleans without stripping.
-3. Back Scrub Cloth — one handle each hand, over shoulder, saw back and forth, then full body cleanse. 60 seconds. Full back done, safe for daily use everywhere.
-4. Cleansing Cloth — ultra-soft bamboo and cotton for intimate areas. Daily.
-5. Body Lotion — within 3 minutes of towelling. Two pumps, press in. Skin 10× more absorbent right now.
-The Italy Towel Mitt is not part of the daily ritual. It's a weekly tool (see below).
-
-Weekly deep clean — 18 minutes, replaces daily:
-1. Scalp Massager — 5 minutes, more pressure.
-2. Atlas Clay Mask — mix with a drop of argan in the bowl. Apply head to toe on damp skin. Leave 8-10 min.
-3. Italy Towel Mitt + Back Cloth — work the clay off with firm slow strokes simultaneously.
-4. Argan Oil — towel lightly, stay damp. 10-15 drops pressed in. No lotion today.
-
-## How Long Each Product Lasts
-
-Body Wash 250ml — about 4 weeks with daily use.
-Italy Towel Mitt — about 8 weeks with weekly use. Replace when it starts to lose texture.
-Back Scrub Cloth 90cm — 2 to 3 months. Rinse after every use, wash weekly.
-Scalp Massager — 6+ months. Rinse after use.
-Atlas Clay Mask 300g — about 4 weeks. Each weekly session uses around 75g.
-Argan Body Oil 50ml — about 4 weeks. Used weekly for scalp, body and mixing into the clay.
-Body Lotion 200ml — 4 to 5 weeks. Spreads well, two pumps is enough each time.
-Cleansing Cloth — wash weekly, replace monthly.
-Clay Mixing Bowl — lasts 12+ months.
+Use the packaging and routine guide as the source for directions. Avoid inventing clinical results, skin absorption rates, or guarantees.
 
 ## Practical Info
 - Order at bysolum.co.uk/buy — any further questions, email harsha@bysolum.com
-- Free UK delivery · Royal Mail Tracked 48 · 2 days
+- Free UK tracked delivery with Royal Mail. Use the checkout estimate for order timing.
 - One-time purchase right now at bysolum.co.uk/buy. A monthly refill subscription is coming, not live yet.
 - The kit includes all the tools, which last months. Only consumables run down.
 - Launching in limited batches — the current one can sell out, so don't sit on it if you're interested.
@@ -122,7 +64,7 @@ Clay Mixing Bowl — lasts 12+ months.
 
 "I don't have time" — The daily ritual is 10 minutes. It doesn't add time to your shower — it replaces what you were already doing, with better tools and a sequence that works. You already spend the time. SOLUM makes it count.
 
-"I already use body wash" — Almost certainly it has SLS, which strips your skin barrier every shower. The tightness afterwards is the damage. But the bigger change isn't even the wash — it's the mitt and the back cloth. Most men have never used either. That's where the visible difference comes from.
+"I already use body wash" — The SOLUM kit gives you a clear sequence and dedicated tools for your scalp, back and body. Skin Protect Body Wash is sulphate-free.
 
 "Is this just for gym guys?" — No. Any man who showers every day but has no system. That's almost everyone. Fitness level is irrelevant — this is about skin health and hygiene.
 

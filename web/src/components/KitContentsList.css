@@ -1,0 +1,5 @@
+.kit-contents-list { margin: 12px 0; color: var(--mist); font-size: 15px; }
+.kit-contents-list summary { min-height: 35px; padding-block: 7px; cursor: pointer; font-weight: 600; color: var(--bone); }
+.kit-contents-list ul { margin: 0; padding: 0 0 5px; list-style: none; }
+.kit-contents-list li { padding: 4px 0; }
+.kit-contents-list li span { margin-right: 5px; color: var(--blit); font-weight: 600; }

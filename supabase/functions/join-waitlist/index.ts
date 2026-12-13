@@ -196,15 +196,19 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     )
 
+    const refillInterest = source === 'refill-interest' || source === 'subscription-section';
+    const checkoutStatus = refillInterest ? 'refill_interest' : 'waitlist';
+
     // Duplicate check
     const { data: existing } = await db
       .from('leads')
       .select('id')
       .eq('email', normalised)
-      .eq('checkout_status', 'waitlist')
+      .eq('checkout_status', checkoutStatus)
       .maybeSingle()
 
     if (existing) {
+      if (refillInterest) return json({ success: true });
       return json({ code: 'already_on_waitlist', error: "You're already on the list. We'll email you when stock is back." }, 409)
     }
 
@@ -220,7 +224,7 @@ Deno.serve(async (req) => {
         line2:           line2?.trim()       || null,
         city:            city?.trim()        || null,
         postcode:        postcode?.trim()    || null,
-        checkout_status: 'waitlist',
+        checkout_status: checkoutStatus,
         source:          source              || null,
         utm_medium:      utm_medium          || null,
         utm_campaign:    utm_campaign        || null,
@@ -230,6 +234,8 @@ Deno.serve(async (req) => {
       .single()
 
     if (insertError) throw insertError
+
+    if (refillInterest) return json({ success: true });
 
     // Send waitlist email
     const resendKey = Deno.env.get('RESEND_API_KEY')

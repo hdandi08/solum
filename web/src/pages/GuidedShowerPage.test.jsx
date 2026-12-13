@@ -78,7 +78,7 @@ it('leads with the starting price and features RITUAL with press above the kit p
   expect(esquire).toBeGreaterThan(publications);
   expect(publications).toBeLessThan(html.indexOf('id="products"'));
   expect(html).not.toContain('Pause press strip');
-  for (const name of ['T3', 'Luxury Lifestyle Magazine', 'Carl Thompson', 'Men’s Fashion Magazine']) {
+  for (const name of ['T3', 'Luxury Lifestyle Magazine', 'Men’s Fashion Magazine']) {
     expect(html.indexOf(`alt="${name}"`)).toBeGreaterThan(publications);
   }
 });
@@ -88,7 +88,7 @@ it('keeps the guided menu inside the journey and labels the full-site exit expli
   for (const label of ['Why SOLUM', 'Products', 'Shower routine', 'Awards &amp; Press', 'Contact']) {
     expect(html).toContain(`class="nav-link-action">${label}</button>`);
   }
-  expect([...html.matchAll(/<a[^>]+href="\/full[^" ]*"[^>]*>([^<]*)<\/a>/g)].map((match) => match[1])).toEqual(['Full site']);
+  expect([...html.matchAll(/<a[^>]+href="\/full[^" ]*"[^>]*>([^<]*)<\/a>/g)].map((match) => match[1])).toEqual(['Get refill updates', 'Full site']);
   const footer = html.match(/<footer[^>]*>.*?<\/footer>/s)?.[0];
   expect(footer).toMatch(/<button[^>]*>Contact<\/button>/);
   expect(footer).toContain('href="/terms#s6"');

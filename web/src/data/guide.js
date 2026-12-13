@@ -26,10 +26,10 @@ export const ARTICLES = [
         h2: 'The Daily Ritual — 10 Minutes',
         paras: [
           "Step 1. Scalp Massager (2 to 3 min). Start at the hairline. Small, firm circles moving back toward the crown. You're stimulating blood flow and loosening the buildup of dead skin, product residue and sebum that shampooing alone doesn't shift.",
-          "Step 2. Body Wash. Apply to wet skin from chest down. Use a sulphate-free amino acid formula. Standard body washes often rely on harsher foaming detergents that can leave skin feeling tight. Amino acid surfactants clean without stripping, at a pH closer to your skin's natural level.",
+          "Step 2. Skin Protect Body Wash. Apply to wet skin from chest down. Use a sulphate-free amino acid formula. Standard body washes often rely on harsher foaming detergents that can leave skin feeling tight. Amino acid surfactants clean without stripping, at a pH closer to your skin's natural level.",
           "Step 3. Exfoliating Mitt. Wet the mitt, add a small amount of body wash. Long circular strokes on arms, chest, stomach, and legs. Medium pressure. This is the Korean bathhouse technique. Viscose rayon loosens dead skin that washing alone can't shift.",
           "Step 4. Back Scrub Cloth. One handle each hand, drape over your shoulder, saw back and forth across the upper, middle, and lower back. This is the only essential that properly reaches every zone of your back. 60 seconds.",
-          "Step 5. Body Lotion. Apply within 3 minutes of towelling off. Your skin absorbs 70% more moisture while it's still warm from the shower. After 3 minutes, that window closes. Two pumps, pressed in. Don't rub.",
+          "Step 5. Daily Restore Body Lotion. Apply within 3 minutes of towelling off. Apply while your skin is still slightly damp. Two pumps, pressed in. Don't rub.",
         ],
         tip: 'The 3-minute lotion window is the most important thing most men have never heard of.',
       },
@@ -143,7 +143,7 @@ export const ARTICLES = [
         ],
       },
       {
-        h2: 'SOLUM Body Wash — What It Is',
+        h2: 'SOLUM Skin Protect Body Wash — What It Is',
         paras: [
           "250ml. Sodium cocoyl glutamate base — amino acid surfactant, not sulphate. Cedarwood and sandalwood fragrance, light vetiver. pH balanced. Made in the UK by Cosmiko.",
           "No sulphates. No harsh preservatives. No dyes. The label says: Cleans. Doesn't strip.",
@@ -151,7 +151,7 @@ export const ARTICLES = [
       },
     ],
     cta: {
-      heading: 'Product 01 — SOLUM Body Wash',
+      heading: 'Product 01 — Skin Protect Body Wash',
       body: 'Included in every SOLUM kit. 250ml, sulphate-free, pH balanced, made in the UK.',
       link: '/full#products',
       label: 'See the Products',
@@ -179,10 +179,10 @@ export const ARTICLES = [
         h2: 'The Daily Routine — 10 Minutes, Every Morning',
         paras: [
           "1. Scalp Massager — 2 to 3 minutes. Hairline to crown, small firm circles. Loosens buildup, stimulates blood flow.",
-          "2. Body Wash — chest down, sulphate-free formula. Apply to wet skin.",
+          "2. Skin Protect Body Wash — chest down, sulphate-free formula. Apply to wet skin.",
           "3. Exfoliating Mitt — wet the mitt, add body wash, long circular strokes on arms, chest, stomach, legs.",
           "4. Back Scrub Cloth — one handle each hand, drape over shoulder, saw across upper, mid and lower back. 60 seconds.",
-          "5. Body Lotion — within 3 minutes of towelling off. Two pumps, press in.",
+          "5. Daily Restore Body Lotion — within 3 minutes of towelling off. Two pumps, press in.",
         ],
         tip: 'Keep your lotion on the bathroom counter, not in the cabinet. The 3-minute window requires it to be immediately at hand.',
       },
@@ -315,7 +315,7 @@ export const ARTICLES = [
   {
     slug: 'how-to-moisturise-after-shower-men',
     metaTitle: "How to Moisturise After a Shower (Men) | SOLUM Guide",
-    metaDescription: "There's a 3-minute window after your shower where your skin absorbs moisture 70% more effectively. Most men miss it. Here's how to use it.",
+    metaDescription: "How to moisturise after a shower, with a simple step to help keep skin feeling comfortable.",
     category: 'The Science',
     readMins: 4,
     title: 'How to Moisturise After a Shower — The 3-Minute Window',
@@ -354,7 +354,7 @@ export const ARTICLES = [
         ],
       },
       {
-        h2: 'SOLUM Body Lotion',
+        h2: 'SOLUM Daily Restore Body Lotion',
         paras: [
           "200ml. Cosmiko CS0902 base. Cedarwood and sandalwood fragrance — the same profile as the body wash. Fast-absorbing, no residue. Made in the UK.",
           "Designed specifically for the 3-minute window. Absorbed within 90 seconds. No transfer.",
@@ -362,7 +362,7 @@ export const ARTICLES = [
       },
     ],
     cta: {
-      heading: 'Product 07 — SOLUM Body Lotion',
+      heading: 'Product 07 — Daily Restore Body Lotion',
       body: 'Included in every SOLUM kit. 200ml, fast-absorbing, made in the UK.',
       link: '/full#products',
       label: 'See the Products',

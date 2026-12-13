@@ -1,3 +1,4 @@
+import { deliveryService } from '../../lib/deliveryService.js';
 function fmtDay(d) {
   return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 }
@@ -11,7 +12,7 @@ export default function StepDelivery({ form, onChange, onBack, onNext, loading, 
   return (
     <form onSubmit={handleSubmit} noValidate>
       <div className="co-step-heading">Delivery.</div>
-      <div className="co-step-subhead">UK delivery only · Royal Mail Tracked 48 · Free shipping</div>
+      <div className="co-step-subhead">UK delivery only · {deliveryService} · Free shipping</div>
 
       <div className="co-field">
         <label className="co-label">Address Line 1</label>
@@ -81,7 +82,7 @@ export default function StepDelivery({ form, onChange, onBack, onNext, loading, 
           <span className="co-ship-strip-main">
             Ships {fmtDay(dispatch)} · Est. delivery {fmtDay(arrival)}
           </span>
-          <span className="co-ship-strip-sub">Royal Mail Tracked 48 · Free</span>
+          <span className="co-ship-strip-sub">{deliveryService} · Free</span>
         </div>
       </div>
 

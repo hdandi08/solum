@@ -19,6 +19,7 @@ import FounderSection from '../components/FounderSection.jsx';
 import CredibilityStrip from '../components/CredibilityStrip.jsx';
 import FAQ from '../components/FAQ.jsx';
 import CTASection from '../components/CTASection.jsx';
+import RefillUpdates from '../components/RefillUpdates.jsx';
 import SolumFooter from '../components/SolumFooter.jsx';
 import ABDevPanel from '../components/ABDevPanel.jsx';
 import FounderChat from '../components/FounderChat.jsx';
@@ -117,6 +118,7 @@ export default function FullSite() {
       <ProvenanceSection />
       <FAQ />
       <CTASection />
+      <RefillUpdates />
       <SolumFooter />
       <ABDevPanel />
       <FounderChat />

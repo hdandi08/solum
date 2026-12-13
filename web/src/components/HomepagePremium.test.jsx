@@ -265,14 +265,10 @@ describe('premium homepage direction', () => {
     expect(ritual).toContain('aria-label={`${ritual.title} videos`}');
     expect(ritual).toContain('Daily Ritual');
     expect(ritual).toContain('Every shower · 10 minutes');
-    expect(ritual).toContain('Scalp Massager');
-    expect(ritual).toContain('Body Wash');
-    expect(ritual).toContain('Back Scrub Cloth');
-    expect(ritual).toContain('Body Lotion');
+    expect(ritual).toContain('name: PRODUCT_BY_NUMBER[step.num].name');
+    expect(ritual).toContain('PRODUCT_BY_NUMBER[num].name');
     expect(ritual).toContain('Weekly Deep Reset');
     expect(ritual).toContain('Once a week · 22 minutes');
-    expect(ritual).toContain('Atlas Clay Mask');
-    expect(ritual).toContain('Argan Body Oil');
     expect(ritual).toContain('Clay mix');
     expect(ritual).toContain('skin fed, not dry');
     expect(ritual).toContain('key={`${step.ritual}-${step.slug}`}');
@@ -405,9 +401,9 @@ describe('premium homepage direction', () => {
     expect(kits).toContain('kit-slide-count');
     expect(kits).toContain('label: `${p.num} · ${p.name}`');
     expect(kits).toContain('benefit: p.outcome?.tileAfter');
-    expect(products).toContain("name: 'Body Wash'");
+    expect(products).toContain("name: 'Skin Protect Body Wash'");
     expect(products).toContain("name: 'Atlas Clay Mask'");
-    expect(products).toContain("name: 'Argan Body Oil'");
+    expect(products).toContain("name: 'Organic Argan Body Oil'");
     expect(products).toContain("name: 'Clay Mixing Bowl'");
     expect(kits).toContain('Full kit view');
   });
@@ -455,7 +451,7 @@ describe('premium homepage direction', () => {
     expect(terms).toContain('Subscription has not launched yet');
     expect(terms).toContain('Current live purchase');
     expect(terms).toContain('one-time kit purchase');
-    expect(footer).toContain('Refills coming soon');
+    expect(footer).toContain('Get refill updates');
     expect(terms).not.toContain('men\\\'s body care subscription');
     expect(terms).not.toContain('5. Subscription Terms');
     expect(terms).not.toContain('£38/month subscription');

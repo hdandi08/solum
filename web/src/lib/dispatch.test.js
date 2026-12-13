@@ -42,21 +42,19 @@ describe('getDispatchDate — 6 PM cutoff, next working day dispatch, no weekend
   });
 });
 
-describe('estDeliveryDate — dispatch + 2 working days (Tracked 48)', () => {
-  it('Tue dispatch -> Thu', () => {
-    expect(ymd(estDeliveryDate(new Date(2026, 6, 7)))).toBe('2026-07-09');
+describe('estDeliveryDate — Tracked 24 next-working-day estimate', () => {
+  it('estimates the day after dispatch, including Saturday', () => {
+    expect(ymd(estDeliveryDate(new Date(2026, 6, 7)))).toBe('2026-07-08');
+    expect(ymd(estDeliveryDate(new Date(2026, 6, 10)))).toBe('2026-07-11');
   });
-  it('Fri dispatch skips the weekend -> Tue', () => {
-    expect(ymd(estDeliveryDate(new Date(2026, 6, 10)))).toBe('2026-07-14');
+
+  it('skips Sunday and the published festive closures', () => {
+    expect(ymd(estDeliveryDate(new Date(2026, 11, 19)))).toBe('2026-12-21');
+    expect(ymd(estDeliveryDate(new Date(2026, 11, 24)))).toBe('2026-12-29');
+    expect(ymd(estDeliveryDate(new Date(2026, 11, 31)))).toBe('2027-01-02');
   });
-  it('Thu dispatch -> Mon', () => {
-    expect(ymd(estDeliveryDate(new Date(2026, 6, 9)))).toBe('2026-07-13');
-  });
-  it('never returns a weekend day', () => {
-    for (let day = 6; day <= 10; day++) {
-      const dow = estDeliveryDate(new Date(2026, 6, day)).getDay();
-      expect(dow).not.toBe(0);
-      expect(dow).not.toBe(6);
-    }
+
+  it('skips the festive closures when scheduling dispatch too', () => {
+    expect(ymd(getDispatchDate(new Date(2026, 11, 24, 10)))).toBe('2026-12-29');
   });
 });

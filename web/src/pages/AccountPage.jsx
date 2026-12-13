@@ -3,25 +3,14 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase.js';
 import tshirtImg from '../assets/solum-tshirt.jpeg';
 import { KITS } from '../data/kits.js';
-import { PRODUCTS } from '../data/products.js';
+import { PRODUCTS, PRODUCT_BY_NUMBER } from '../data/products.js';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON_KEY     = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-const PRODUCT_IMAGES = {
-  'Body Wash':       '/products/01/still.webp',
-  'Italy Towel Mitt':'/products/02/still.webp',
-  'Back Scrub Cloth':'/products/03/still.webp',
-  'Scalp Massager':  '/products/04/still.webp',
-  'Atlas Clay Mask': '/products/05/still.webp',
-  'Argan Body Oil':  '/products/06/still.webp',
-  'Body Lotion':     '/products/07/still.webp',
-  'Intimate Cleansing Cloth': '/products/08/still.webp',
-};
-
-const MONTHLY_ITEMS = ['Body Wash', 'Body Lotion', 'Intimate Cleansing Cloth'];
-const QUARTERLY_ITEMS = ['Italy Towel Mitt', 'Back Scrub Cloth', 'Atlas Clay Mask'];
-const RITUAL_QUARTERLY = ['Argan Body Oil'];
+const MONTHLY_ITEMS = ['01', '07', '08'];
+const QUARTERLY_ITEMS = ['02', '03', '05'];
+const RITUAL_QUARTERLY = ['06'];
 
 const CSS = `
 /* ── Base ── */
@@ -196,7 +185,7 @@ function nextBoxItems(kitId, monthsActive) {
     items.push(...QUARTERLY_ITEMS);
     if (isRitual) items.push(...RITUAL_QUARTERLY);
   }
-  if (is6Month) items.push('Scalp Massager');
+  if (is6Month) items.push('04');
   return { items, isQuarterlyMonth, is6Month };
 }
 
@@ -303,15 +292,16 @@ function NextBoxPanel({ sub, kitId }) {
       <div className="next-body">
         <div className="next-items">
           {items.map(item => {
-            const img = PRODUCT_IMAGES[item];
-            const isQuarterly = (isQuarterlyMonth && QUARTERLY_ITEMS.includes(item)) || (is6Month && item === 'Scalp Massager');
+            const { name, media } = PRODUCT_BY_NUMBER[item];
+            const img = media?.still;
+            const isQuarterly = (isQuarterlyMonth && QUARTERLY_ITEMS.includes(item)) || (is6Month && item === '04');
             return (
               <div key={item} className="next-item">
                 {img
-                  ? <img src={img} alt={item} className="next-item-img" loading="lazy" />
+                  ? <img src={img} alt={name} className="next-item-img" loading="lazy" />
                   : <div className="next-item-img-placeholder" />
                 }
-                <span>{item}</span>
+                <span>{name}</span>
                 {isQuarterly && <span className="next-item-tag">Quarterly</span>}
               </div>
             );

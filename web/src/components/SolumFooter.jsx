@@ -39,7 +39,7 @@ export default function SolumFooter() {
               <li><a href={sectionHref('kits')}>Choose Your Kit</a></li>
               <li><a href="/products">The Products</a></li>
               <li><Link to="/ritual">The Ritual</Link></li>
-              <li><a href={sectionHref('subscription')}>Refills coming soon</a></li>
+              <li><a href={sectionHref('refill-updates')}>Get refill updates</a></li>
             </ul>
           </div>
           <div>

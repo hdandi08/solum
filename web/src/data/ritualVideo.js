@@ -1,6 +1,15 @@
 // Shared ritual video + product data for the home teaser and the /ritual page.
 // CDN is live — see docs/superpowers/specs/2026-06-16-ritual-video-redesign.md
 
+import { PRODUCT_BY_NUMBER } from './products.js';
+
+function routineProducts(numbers) {
+  return numbers.map(num => {
+    const { name, media } = PRODUCT_BY_NUMBER[num];
+    return { num, name, img: media.still };
+  });
+}
+
 export const CDN = 'https://d2ni3owln6t6zz.cloudfront.net';
 
 export const DAILY_VIDEO = {
@@ -34,13 +43,7 @@ export const RITUALS = {
     short: '10 min · 5 products',
     copy: 'Start here. The foundation everything builds on.',
     duration: '1:19',
-    products: [
-      { num: '04', name: 'Scalp Massager',   img: '/products/04/still.webp' },
-      { num: '01', name: 'Body Wash',         img: '/products/01/still.webp' },
-      { num: '03', name: 'Back Scrub Cloth',  img: '/products/03/still.webp' },
-      { num: '08', name: 'Intimate Cleansing Cloth',   img: '/products/08/still.webp' },
-      { num: '07', name: 'Body Lotion',       img: '/products/07/still.webp' },
-    ],
+    products: routineProducts(['04', '01', '03', '08', '07']),
   },
   weekly: {
     freq: 'Once a week',
@@ -49,11 +52,6 @@ export const RITUALS = {
     short: '22 min · 4 products',
     copy: 'Replaces daily that day. Come back once the daily habit is locked in.',
     duration: '2:14',
-    products: [
-      { num: '05', name: 'Atlas Clay Mask',   img: '/products/05/still.webp' },
-      { num: '04', name: 'Scalp Massager',    img: '/products/04/still.webp' },
-      { num: '02', name: 'Italy Towel Mitt',  img: '/products/02/still.webp' },
-      { num: '06', name: 'Argan Body Oil',    img: '/products/06/still.webp' },
-    ],
+    products: routineProducts(['05', '04', '02', '06']),
   },
 };

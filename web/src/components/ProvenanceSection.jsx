@@ -20,7 +20,7 @@ const ORIGINS = [
   {
     flag: '🇬🇧',
     country: 'United Kingdom',
-    product: 'Body Wash · Body Lotion',
+    product: 'Skin Protect Body Wash · Daily Restore Body Lotion',
     why: 'Skin feels calm after washing and comfortable after towelling. Gentle clean, lasting hydration, no stripped feeling.',
   },
   {

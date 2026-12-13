@@ -2,7 +2,7 @@ export const PRODUCTS = [
   {
     num: '01',
     value: 16,  // standalone worth (£) · not sold separately
-    name: 'Body Wash',
+    name: 'Skin Protect Body Wash',
     signatureScent: 'Cedarwood + Vetiver',
     fullName: 'Skin Protect Body Wash 250ml',
     size: '250ml',
@@ -25,7 +25,7 @@ export const PRODUCTS = [
       headlineAccent: 'Gentle enough for every area.',
       stat: '3-min',
       statMeaning: 'the post-shower window before skin starts feeling dry',
-      now: 'Tight, itchy skin after every shower. Standard wash strips the barrier and it takes 17 hours to recover.',
+      now: 'Tight, itchy skin after every shower. Some washes can leave skin feeling tight after rinsing.',
       after: 'Properly clean everywhere. No tight after-feel. Cedarwood + vetiver.',
       tileNow: 'Tight, stripped skin',
       tileAfter: 'clean everywhere, no tight feeling',
@@ -191,7 +191,7 @@ export const PRODUCTS = [
   {
     num: '06',
     value: 28,  // standalone worth (£) · not sold separately
-    name: 'Argan Body Oil',
+    name: 'Organic Argan Body Oil',
     fullName: 'Organic Argan Body Oil 50ml',
     size: '50ml',
     origin: '🇲🇦 Morocco',
@@ -228,7 +228,7 @@ export const PRODUCTS = [
   {
     num: '07',
     value: 20,  // standalone worth (£) · not sold separately
-    name: 'Body Lotion',
+    name: 'Daily Restore Body Lotion',
     signatureScent: 'Cedarwood + Vetiver',
     fullName: 'Daily Restore Body Lotion 200ml',
     size: '200ml',
@@ -266,8 +266,7 @@ export const PRODUCTS = [
   {
     num: '08',
     value: 8,  // standalone worth (£) · not sold separately
-    name: 'Intimate Cleansing Cloth',
-    fullName: 'Bamboo + Cotton Intimate Cleansing Cloth',
+    name: 'Soft Cleansing Cloth',
     size: '25×25cm',
     origin: '🌿 Bamboo & Cotton',
     tag: 'Intimate Areas · Daily',
@@ -357,3 +356,10 @@ export const PRODUCTS = [
     comingSoon: true,
   },
 ];
+
+export const PRODUCT_BY_NUMBER = Object.fromEntries(PRODUCTS.map(product => [product.num, product]));
+
+export function formatProductNames(numbers) {
+  const names = numbers.map(number => PRODUCT_BY_NUMBER[number].name);
+  return new Intl.ListFormat('en-GB').format(names);
+}

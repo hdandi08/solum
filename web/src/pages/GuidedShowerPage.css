@@ -676,3 +676,15 @@ html:has(.guided-survey-actions), body:has(.guided-survey-actions) { overflow-x:
 @media (prefers-reduced-motion: reduce) {
   .guided-creators-rail { scroll-behavior: auto; }
 }
+
+.guided-home-kits { margin: clamp(28px, 5vw, 64px) 0; }
+.guided-home-kit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; margin-top: 14px; }
+.guided-home-kit { min-width: 0; display: grid; grid-template-columns: minmax(80px, .72fr) minmax(0, 1fr); align-items: start; background: var(--mid); border: 1px solid var(--guided-edge); }
+.guided-home-kit > div { padding: clamp(10px, 2vw, 20px); }
+.guided-home-kit .guided-kit-photo > div { border: 0; }
+.guided-starter-preview { margin-top: 12px; }
+.guided-starter-preview h3 { color: var(--bone); }
+.guided-quote figcaption a { color: inherit; }
+@media (max-width: 670px) {
+  .guided-home-kit-grid { grid-template-columns: minmax(0, 1fr); }
+}

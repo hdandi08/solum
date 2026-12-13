@@ -56,7 +56,7 @@ const BENEFITS = [
     title: 'Softer, smoother skin',
     copy: 'Exfoliation. Nourishing hydration.',
     image: '/products/07/use-2.webp',
-    alt: 'Close-up of SOLUM 07 Body Lotion',
+    alt: 'Close-up of SOLUM 07 Daily Restore Body Lotion',
   },
 ];
 

@@ -29,7 +29,7 @@ test.describe('Ritual carousel media', () => {
     const activeCard = ritual.locator('.ria-card.active');
     await expect(activeCard.locator('img')).toHaveAttribute('src', '/products/04/use-1.webp');
 
-    const bodyWash = ritual.getByRole('button', { name: 'Play Body Wash' });
+    const bodyWash = ritual.getByRole('button', { name: 'Play Skin Protect Body Wash' });
     await bodyWash.press('Enter');
     await expect(bodyWash).toHaveClass(/active/);
     await expect(bodyWash.locator('video')).toHaveAttribute('poster', '/products/01/poster.jpg');

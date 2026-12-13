@@ -1,4 +1,7 @@
+import { useLocation } from 'react-router-dom';
+import { guidedDestination } from '../lib/guidedLanding.js';
 import AwardProof from './AwardProof.jsx';
+import ChristmasDeliveryNotice from './ChristmasDeliveryNotice.jsx';
 import PriceComparison from './PriceComparison.jsx';
 import RitualPreview from './RitualPreview.jsx';
 import WelcomeOffer from './metaPromo/WelcomeOffer.jsx';
@@ -54,6 +57,7 @@ export function KitPhoto({ kit, hero = false, promo, showAward = true }) {
 
 export default function ShowerHero({ headingRef, actionsRef, guided = false, press, children }) {
   const { promo } = useMetaPromo();
+  const { search } = useLocation();
   const startingPrice = kitDisplayPrice(ground, promo);
   return (
     <>
@@ -81,6 +85,7 @@ export default function ShowerHero({ headingRef, actionsRef, guided = false, pre
             </div>
           </div>
           <div className="guided-actions" ref={actionsRef}>{children}</div>
+          <ChristmasDeliveryNotice giftHref={guidedDestination('/gift', search)} />
           <WelcomeOffer />
         </div>
         {guided && <RitualPreview id="ritual-preview" showAward />}

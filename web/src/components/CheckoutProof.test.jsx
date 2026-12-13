@@ -22,7 +22,7 @@ describe('checkout recognition', () => {
     expect(markup).toContain('href="https://www.t3.com/home-living/grooming/5-essential-grooming-products-every-bearded-man-wants-for-christmas"');
     expect(markup).toContain('alt="T3"');
     expect(markup).toContain('alt="Luxury Lifestyle Magazine"');
-    expect(markup).toContain('alt="Carl Thompson"');
+    expect(markup).not.toContain('alt="Carl Thompson"');
     expect(markup).not.toContain('<blockquote');
   });
 });

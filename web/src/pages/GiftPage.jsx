@@ -1,8 +1,10 @@
+import { deliveryService, tracked24Enabled } from '../lib/deliveryService.js';
 import { useEffect, useRef } from 'react';
 import { capture } from '../lib/analytics.js';
 import { GIFT_CHECKOUT_PARAMS } from '../lib/landingExperience.js';
 import Nav from '../components/Nav.jsx';
 import Hero from '../components/Hero.jsx';
+import ChristmasDeliveryNotice from '../components/ChristmasDeliveryNotice.jsx';
 import WhatSolumIs from '../components/WhatSolumIs.jsx';
 import RitualInAction from '../components/RitualInAction.jsx';
 import ProductPhotoSwitcher from '../components/ProductPhotoSwitcher.jsx';
@@ -13,6 +15,11 @@ import UnboxingFilm from '../components/UnboxingFilm.jsx';
 import SolumFooter from '../components/SolumFooter.jsx';
 import FounderChat from '../components/FounderChat.jsx';
 import { KITS } from '../data/kits.js';
+import { formatProductNames } from '../data/products.js';
+
+const ground = KITS.find(kit => kit.id === 'ground');
+const ritual = KITS.find(kit => kit.id === 'ritual');
+const ritualExtras = ritual.productNums.filter(num => !ground.productNums.includes(num));
 import './GiftPage.css';
 
 const GIFT_NAV = [
@@ -30,11 +37,11 @@ const GIFT_PILLARS = [
 ];
 
 const GIFT_FAQS = [
-  { q: 'What comes in his gift?', a: 'GROUND contains body wash, an exfoliating mitt, a back scrub cloth, a scalp massager, rhassoul clay, body lotion and a bamboo cloth. RITUAL includes everything in GROUND, plus organic argan body oil and a clay mixing bowl. Both come in the SOLUM box with a QR code linking to the step-by-step ritual guide.' },
+  { q: 'What comes in his gift?', a: `GROUND contains ${formatProductNames(ground.productNums)}. RITUAL adds ${formatProductNames(ritualExtras)}. Both come in the SOLUM box with a QR code linking to the step-by-step ritual guide.` },
   { q: 'Will he know how to use it?', a: 'Yes. The QR code inside the box opens his step-by-step guide. It walks him through the daily routine and weekly ritual, with instructions for each product. You can explore the ritual on this site before choosing.' },
   { q: 'Is this a subscription?', a: 'No. This is a one-time kit purchase. There are no automatic refills or recurring charges for you or your partner.' },
   { q: 'Can I send it straight to him?', a: 'You can enter his name and delivery address at checkout, or use your own address to receive it and give it in person. Use your email for the order confirmation and tracking.' },
-  { q: 'Will it arrive in time for Christmas?', a: 'Delivery details and any delivery charge are shown at checkout before payment. Orders are sent by Royal Mail Tracked 48. Arrival before Christmas is not guaranteed. Leave extra time for seasonal delays and contact us before ordering if you need help with timing.' },
+  { q: 'Will it arrive in time for Christmas?', a: `Check ${tracked24Enabled ? 'the Christmas order cutoff above and ' : ''}your estimated arrival date at checkout. Orders are sent by ${deliveryService}. Allow extra time for seasonal delays.` },
   { q: 'Does he need a skincare routine already?', a: 'No. SOLUM brings the products and tools together with a guide he can follow. It is body care with a scalp massage step; it does not replace his face care, shampoo or deodorant. If he has known sensitivities, check the ingredients and patch test before use.' },
 ];
 
@@ -45,8 +52,6 @@ export default function GiftPage() {
     viewed.current = true;
     capture('gift_page_viewed', { landing_experience: 'christmas_gifting', gift_occasion: 'christmas' });
   }, []);
-  const ritual = KITS.find(kit => kit.id === 'ritual');
-  const ground = KITS.find(kit => kit.id === 'ground');
 
   return (
     <div className="gift-page">
@@ -57,7 +62,7 @@ export default function GiftPage() {
           title={<>This Christmas.<br />Give him the ritual he’s missing.</>}
           description="A complete men’s body care system. Daily wash, exfoliation and a weekly reset, with every step guided."
           ctaLabel="Choose his Christmas gift"
-          purchaseNote={`From £${ground.firstBoxPrice} · One-time purchase · No subscription`}
+          purchaseNote={<>From £{ground.firstBoxPrice} · One-time purchase · No subscription<ChristmasDeliveryNotice showAfterCutoff /></>}
           image={{ src: '/products/kit/holding-box.webp', srcSet: '/products/kit/holding-box@600.webp 600w, /products/kit/holding-box.webp 1600w' }}
         />
 

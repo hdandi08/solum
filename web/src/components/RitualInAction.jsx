@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { capture } from '../lib/analytics.js';
 import { markRitualProgress, markRitualEngaged } from '../lib/qualifiedVisitTracker.js';
-import { PRODUCTS } from '../data/products.js';
+import { PRODUCT_BY_NUMBER } from '../data/products.js';
 import { videoFor } from '../data/productMedia.js';
 
 const REDUCE_MOTION = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -9,16 +9,16 @@ const MEDIA_PRELOAD_MARGIN = '600px 0px';
 const CAROUSEL_MEDIA_MARGIN = '0px 160px';
 
 const STEPS = [
-  { num: '04', slug: '04-scalp-massager', ritual: 'daily', freq: 'daily', name: 'Scalp Massager', action: 'Less buildup and a fresher root feel.' },
-  { num: '01', slug: '01-body-wash', ritual: 'daily', freq: 'daily', name: 'Body Wash', action: 'Clean skin without the tight, stripped feeling.' },
-  { num: '03', slug: '03-back-scrub-cloth', ritual: 'daily', freq: 'daily', name: 'Back Scrub Cloth', action: 'The back finally feels as clean as the front.' },
-  { num: '08', slug: '08-cleansing-cloth', ritual: 'daily', freq: 'daily', name: 'Intimate Cleansing Cloth', action: 'Gentle confidence where skin is easiest to irritate.' },
-  { num: '07', slug: '07-body-lotion', ritual: 'daily', freq: 'daily', name: 'Body Lotion', action: 'Comfort that lasts beyond the towel.' },
-  { num: '05', slug: '05-atlas-clay', ritual: 'weekly', freq: 'weekly', name: 'Atlas Clay Mask', action: 'Mix clay with argan oil so the weekly reset starts fed, not dry.' },
-  { num: '04', slug: '04-scalp-massager', ritual: 'weekly', freq: 'weekly', name: 'Scalp Massager', action: 'More time at the roots so the scalp feels properly reset.' },
-  { num: '02', slug: '02-italy-towel-mitt', ritual: 'weekly', freq: 'weekly', name: 'Italy Towel Mitt', action: 'Roughness lifts while skin is warm and ready.' },
-  { num: '06', slug: '06-argan-oil', ritual: 'weekly', freq: 'weekly', name: 'Argan Body Oil', action: 'Seals the weekly reset so skin feels fed, not dry.' },
-];
+  { num: '04', ritual: 'daily', freq: 'daily', action: 'Less buildup and a fresher root feel.' },
+  { num: '01', ritual: 'daily', freq: 'daily', action: 'Clean skin without the tight, stripped feeling.' },
+  { num: '03', ritual: 'daily', freq: 'daily', action: 'The back finally feels as clean as the front.' },
+  { num: '08', ritual: 'daily', freq: 'daily', action: 'Gentle confidence where skin is easiest to irritate.' },
+  { num: '07', ritual: 'daily', freq: 'daily', action: 'Comfort that lasts beyond the towel.' },
+  { num: '05', ritual: 'weekly', freq: 'weekly', action: 'Mix clay with argan oil so the weekly reset starts fed, not dry.' },
+  { num: '04', ritual: 'weekly', freq: 'weekly', action: 'More time at the roots so the scalp feels properly reset.' },
+  { num: '02', ritual: 'weekly', freq: 'weekly', action: 'Roughness lifts while skin is warm and ready.' },
+  { num: '06', ritual: 'weekly', freq: 'weekly', action: 'Seals the weekly reset so skin feels fed, not dry.' },
+].map(step => ({ ...step, name: PRODUCT_BY_NUMBER[step.num].name, slug: PRODUCT_BY_NUMBER[step.num].slug }));
 
 const RITUALS = [
   {
@@ -29,11 +29,11 @@ const RITUALS = [
     summary: 'Maintenance for the shower you already take.',
     promise: 'Root freshness, reached-back clean and a comfortable finish.',
     steps: [
-      { num: '04', name: 'Scalp Massager', outcome: 'Wake up the scalp first.' },
-      { num: '01', name: 'Body Wash', outcome: 'Clean without the tight feeling.' },
-      { num: '03', name: 'Back Scrub Cloth', outcome: 'Reach what hands miss.' },
-      { num: '08', name: 'Cleansing Cloth', outcome: 'Handle delicate zones calmly.' },
-      { num: '07', name: 'Body Lotion', outcome: 'Finish within the 3-minute window.' },
+      { num: '04', outcome: 'Wake up the scalp first.' },
+      { num: '01', outcome: 'Clean without the tight feeling.' },
+      { num: '03', outcome: 'Reach what hands miss.' },
+      { num: '08', outcome: 'Handle delicate zones calmly.' },
+      { num: '07', outcome: 'Finish within the 3-minute window.' },
     ],
   },
   {
@@ -44,16 +44,16 @@ const RITUALS = [
     summary: 'Clay mix, scalp, full-body reset, oil finish.',
     promise: 'Argan oil keeps skin fed, not dry, so the reset feels complete.',
     steps: [
-      { num: '05 + 06', name: 'Atlas Clay Mask + Argan Body Oil', outcome: 'Mix, apply, let the surface soften.' },
-      { num: '04', name: 'Scalp Massager', outcome: 'Spend longer at the roots.' },
-      { num: '02', name: 'Italy Towel Mitt', outcome: 'Lift roughness while skin is warm.' },
-      { num: '06', name: 'Argan Body Oil', outcome: 'Press into damp skin so the reset ends fed.' },
+      { num: '05 + 06', outcome: 'Mix, apply, let the surface soften.' },
+      { num: '04', outcome: 'Spend longer at the roots.' },
+      { num: '02', outcome: 'Lift roughness while skin is warm.' },
+      { num: '06', outcome: 'Press into damp skin so the reset ends fed.' },
     ],
   },
 ];
 
 function posterFor(num) {
-  const prod = PRODUCTS.find((p) => p.num === num);
+  const prod = PRODUCT_BY_NUMBER[num];
   return prod?.media?.gallery?.[0] || prod?.media?.still || '';
 }
 
@@ -412,9 +412,9 @@ function RitualRail({ ritual, showOverview = true }) {
         </div>
         <ol className="ria-ritual-sequence reveal">
           {ritual.steps.map((step) => (
-            <li className="ria-ritual-step" key={`${step.num}-${step.name}`}>
+            <li className="ria-ritual-step" key={step.num}>
               <span className="ria-step-num">{step.num}</span>
-              <span className="ria-step-name">{step.name}</span>
+              <span className="ria-step-name">{step.num.split(' + ').map(num => PRODUCT_BY_NUMBER[num].name).join(' + ')}</span>
               <span className="ria-step-outcome">{step.outcome}</span>
             </li>
           ))}

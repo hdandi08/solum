@@ -1,3 +1,4 @@
+import { deliveryService } from '../lib/deliveryService.js';
 import { storefrontSectionHref } from '../lib/guidedLanding.js';
 import {useMetaPromo} from '../components/metaPromo/metaPromoContext.js';
 import {MetaPromoSummary,PromoAvailability} from '../components/metaPromo/MetaPromoProvider.jsx';
@@ -29,9 +30,11 @@ import { buildFirstBoxPaymentIntentBody } from '../lib/firstBoxPaymentIntent.js'
 import { expressElementsOptions } from '../lib/expressCheckout.js';
 import { nextStickyPriceVisibility, shouldShowIabGate } from '../lib/inAppBrowser.js';
 import CheckoutNav from '../components/CheckoutNav.jsx';
+import ChristmasDeliveryNotice from '../components/ChristmasDeliveryNotice.jsx';
 import FounderChat from '../components/FounderChat.jsx';
 import BuyIntroduction from '../components/BuyIntroduction.jsx';
 import BuyKitConfirmation from '../components/BuyKitConfirmation.jsx';
+import KitContentsList from '../components/KitContentsList.jsx';
 import PriceComparison from '../components/PriceComparison.jsx';
 import ExpressCheckout from '../components/ExpressCheckout.jsx';
 import { CheckoutDispatch, ExpressCheckoutConsent, ExpressCheckoutIntro } from '../components/ExpressCheckoutInfo.jsx';
@@ -290,9 +293,9 @@ function ProgressBar({ step }) {
 
 function KitContentsImage({ kit }) {
   if (kit.id !== 'ritual') return null;
-  return <a href="/products/kit/ritual-whats-inside.webp" target="_blank" rel="noreferrer" className="by-contents-image" aria-label="View the full-size Ritual Kit contents guide">
-    <img src="/products/kit/ritual-whats-inside.webp" alt="What's inside the SOLUM Ritual Kit: body wash, soft cleansing cloth, back scrub cloth, scalp massager, body lotion, Italy towel mitt, Atlas clay mask, argan body oil, mixing bowl and a step-by-step guide." width="1080" height="1350" loading="lazy" decoding="async" />
-    <span>View full-size kit guide</span>
+  return <a href="/products/kit/group.webp" target="_blank" rel="noreferrer" className="by-contents-image" aria-label="View the full-size RITUAL Kit photograph">
+    <img src="/products/kit/group.webp" alt="All nine products and tools in the SOLUM RITUAL Kit" width="1600" height="1067" loading="lazy" decoding="async" />
+    <span>View full-size kit photo</span>
   </a>;
 }
 
@@ -447,7 +450,7 @@ function BuyMobileHeader({ kit, order, price, dispatch, arrival, onCta, hideUnti
           </div>
 
           <div className="co-mobile-trust">
-            <div className="co-mobile-trust-line">📦 Royal Mail Tracked 48 · {offerActive() ? <><s style={{ color: 'var(--stone)' }}>£5.95</s> <span style={{ color: '#4a8fc7', fontWeight: 600 }}>FREE</span></> : 'Free'} · UK only</div>
+            <div className="co-mobile-trust-line">📦 {deliveryService} · {offerActive() ? <><s style={{ color: 'var(--stone)' }}>£5.95</s> <span style={{ color: '#4a8fc7', fontWeight: 600 }}>FREE</span></> : 'Free'} · UK only</div>
             <div className="co-mobile-trust-line">🔒 Secured by Stripe · encrypted end to end</div>
             <div className="co-mobile-trust-line">✓ 14-day returns · <a href="/terms#s7" className="co-returns-link">T&amp;Cs apply</a></div>
             <div className="co-mobile-trust-line">📞 Questions? <a href="tel:03330502313" className="co-returns-link" onClick={() => capture('buy_phone_clicked')}>0333 050 2313</a> · Mon–Fri 9–5</div>
@@ -493,7 +496,7 @@ function BuyOrderSummary({ kit, order, price, dispatch, arrival }) {
       </details>
       <details className="by-more">
         <summary>Delivery, returns and help</summary>
-        <p>Free UK delivery with Royal Mail Tracked 48.</p>
+        <p>Free UK delivery with {deliveryService}.</p>
         <p>14-day returns. <a href="/terms#s7">View conditions</a></p>
         <p>Questions? <a href="tel:03330502313" onClick={() => capture('buy_phone_clicked')}>0333 050 2313</a> · Mon to Fri, 9 to 5</p>
       </details>
@@ -1387,7 +1390,11 @@ export default function BuyPage() {
           <>
               {/* Establish proof and the product promise without gating checkout. */}
               {step === 'details' && (
-                <BuyIntroduction kitId={selectedKit} />
+                <>
+                  <BuyIntroduction kitId={selectedKit} />
+                  {inventory?.[selectedKit]?.available !== false && <ChristmasDeliveryNotice showAfterCutoff />}
+                  {source === 'gift' && <p className="co-price-sub">Sending it as a gift? Use their delivery address and your email for tracking.</p>}
+                </>
               )}
 
               {/* Confirm the selected kit without reopening the whole decision. */}
@@ -1397,6 +1404,7 @@ export default function BuyPage() {
                   order={order}
                   prices={prices}
                   dispatch={iabGate || typeof window === 'undefined' || inventory?.[selectedKit]?.available === false ? null : dispatch}
+                  arrival={arrival}
                   onChange={async () => { if (checkoutBusy) return; setLoading(true); try { assertPromoOrderEditable(); await retireExpressAttempt(); setKitPickerOpen(true); capture('kit_picker_expanded', { kit: selectedKit, source }); } catch (cause) { setError(cause.message); } finally { setLoading(false); } }}
                   disabled={checkoutBusy}
                   quantity={order.totalQuantity}
@@ -1423,6 +1431,10 @@ export default function BuyPage() {
                 <AlternativeKitOffer kit={alternativeKit} onSwitch={switchKit} busy={loading} />
                 {switchError && <p role="alert" className="co-error">{switchError}</p>}
               </>}
+
+              {step === 'details' && !kitPickerOpen && (
+                <p className="co-price-sub"><a href="/terms#s7" target="_blank" rel="noreferrer">14-day returns · View conditions</a></p>
+              )}
 
               {/* Explicit kit choices track AddToCart; loading the page does not. */}
               {step === 'details' && kitPickerOpen && (
@@ -1452,6 +1464,10 @@ export default function BuyPage() {
                         {id === 'ritual' && <span className="by-kit-award-label">Award-winning kit</span>}
                         <div className="by-kit-outcome">{kitOutcome?.label ?? kit?.outcome}</div>
                         <div className="by-kit-contents">{contentsCount} products in the box</div>
+                        <p className="by-kit-contents">{id === 'ritual'
+                          ? 'Everything in GROUND, plus Organic Argan Body Oil and the Clay Mixing Bowl.'
+                          : 'The daily shower and weekly clay reset.'}</p>
+                        <KitContentsList kit={kit} />
 
 
                         {isFirstBatch && (
@@ -1610,7 +1626,7 @@ export default function BuyPage() {
                     <span className="co-ship-strip-icon">📦</span>
                     <div className="co-ship-strip-text">
                       <span className="co-ship-strip-main">{deliverySummary(dispatch, arrival)}</span>
-                      <span className="co-ship-strip-sub">Royal Mail Tracked 48 · Free</span>
+                      <span className="co-ship-strip-sub">{deliveryService} · Free</span>
                     </div>
                   </div>
 
