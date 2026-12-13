@@ -49,7 +49,7 @@ test('home preview opens all nine products inside the guide', async ({ page }) =
   await products.locator('.product-card').last().scrollIntoViewIfNeeded();
   const quickActions = page.getByRole('group', { name: 'Quick kit actions' });
   await quickActions.getByRole('button', { name: 'Shop kits', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Choose your shower kit' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Step out clean and confident.' })).toBeVisible();
   await page.getByRole('button', { name: '‹ Back', exact: true }).click();
   await expect(products.locator('.product-card')).toHaveCount(9);
   await page.getByRole('button', { name: '‹ Back', exact: true }).click();
@@ -137,7 +137,7 @@ test('returning home from the guide hides the Back button, including after refre
   await expect(back).toHaveCount(0);
 
   await page.goBack();
-  await expect(page.getByRole('heading', { name: 'Choose your shower kit' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Step out clean and confident.' })).toBeVisible();
   await expect(back).toBeVisible();
 });
 
@@ -160,9 +160,14 @@ test('the homepage opens both kits directly and preserves the offer', async ({ p
   await expect.poll(() => seal.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
 
   await primary.click();
-  await expect(page.getByRole('heading', { name: 'Choose your shower kit' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Step out clean and confident.' })).toBeFocused();
   await expect(page.getByRole('link', { name: 'Buy RITUAL', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Buy GROUND', exact: true })).toBeVisible();
+  const benefits = page.getByRole('region', { name: 'How SOLUM works' });
+  await expect(benefits.getByRole('heading', { name: 'Daily clean · 10 minutes' })).toBeVisible();
+  await expect(benefits.getByRole('heading', { name: 'Weekly reset · 22 minutes' })).toBeVisible();
+  await expect(benefits).toContainText('Both kits include');
+  await expect(benefits).toContainText('Add the RITUAL finish');
   const buy = page.locator('.guided-kits').getByRole('link', { name: 'Buy RITUAL', exact: true });
   const destination = new URL((await buy.getAttribute('href'))!, page.url());
   expect(destination.pathname).toBe('/buy');

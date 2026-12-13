@@ -139,6 +139,31 @@ function ShowerBenefits() {
   );
 }
 
+function KitRoutineBenefits() {
+  return (
+    <section className="guided-kit-benefits" aria-labelledby="guided-kit-benefits-heading">
+      <h2 id="guided-kit-benefits-heading">How SOLUM works</h2>
+      <div className="guided-kit-benefits-grid">
+        <div>
+          <h3>Daily clean · 10 minutes</h3>
+          <ul>
+            <li><strong>Wash away sweat and grime.</strong> Use the sulphate-free amino acid wash on your body. The silicone massager helps loosen scalp buildup as you shampoo.</li>
+            <li><strong>Get to your whole body.</strong> The long scrub cloth reaches across your back. A separate soft cloth is for intimate areas.</li>
+            <li><strong>Moisturise after showering.</strong> Cedarwood and vetiver lotion absorbs quickly and leaves skin feeling comfortable.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Weekly reset · 22 minutes</h3>
+          <ul>
+            <li><strong>Exfoliate and deep clean.</strong> Both kits include a textured mitt to lift dead skin and Moroccan Rhassoul clay for a spa-style body reset.</li>
+            <li><strong>Add the RITUAL finish.</strong> Mix the clay in the bowl. After rinsing, press organic argan oil into damp skin to help it hold on to moisture.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function FilmDisclosure({ type }) {
   const [open, setOpen] = useState(false);
   const unboxing = type === 'unboxing';
@@ -457,10 +482,10 @@ export default function GuidedShowerPage() {
           )}
           {screen === 'kits' && (
             <>
-              <h1 ref={headingRef} tabIndex={-1}>{gift ? 'Find their shower kit' : 'Choose your shower kit'}</h1>
+              <h1 ref={headingRef} tabIndex={-1}>{gift ? 'Find their shower kit' : 'Step out clean and confident.'}</h1>
               <p>{gift
                 ? 'Give them a guided 10-minute shower for a scalp-to-toe clean, softer-feeling skin and a spa-style weekly reset at home.'
-                : 'Both kits include a guided daily shower and a spa-style weekly reset with Moroccan clay.'} Free UK delivery.</p>
+                : 'A guided scalp-to-toe clean in 10 minutes, plus a weekly spa-style clay reset.'} Free UK delivery.</p>
               <div className="guided-kits">
                 {[ritual, ground].map((item) => {
                   const prices = kitDisplayPrice(item, promo);
@@ -482,6 +507,7 @@ export default function GuidedShowerPage() {
                 })}
               </div>
               <WelcomeOffer prominent />
+              <KitRoutineBenefits />
               <KitCreatorVideos />
               <MiniPress />
               <FilmDisclosure type="unboxing" />

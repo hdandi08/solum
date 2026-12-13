@@ -102,7 +102,7 @@ it('keeps the guided menu inside the journey and labels the full-site exit expli
 it.each(['intent', 'problems', 'outcomes', 'benefits', 'age'])('opens older %s history on the kit choices', (screen) => {
   const entry = { pathname: '/', state: { showerGuide: { screen } } };
   const html = renderToStaticMarkup(<MemoryRouter initialEntries={[entry]}><GuidedShowerPage /></MemoryRouter>);
-  expect(html).toContain('Choose your shower kit');
+  expect(html).toContain('Step out clean and confident.');
   expect(html).toContain('Buy RITUAL</a>');
   expect(html).toContain('Buy GROUND</a>');
   expect(html).not.toContain('Who are you shopping for?');

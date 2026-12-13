@@ -106,5 +106,5 @@ export const ARGAN_QUOTE = '… argan oil, rich in fatty acids, helps the skin h
 
 export const KIT_SUMMARIES = {
   ground: 'A guided daily shower and a spa-style weekly reset with Moroccan clay.',
-  ritual: 'The same daily shower and spa-style clay reset, plus cold-pressed organic argan oil and a clay mixing bowl.',
+  ritual: 'The full scalp-to-toe routine, with a weekly clay reset finished with cold-pressed organic argan oil. A clay mixing bowl is included.',
 };
