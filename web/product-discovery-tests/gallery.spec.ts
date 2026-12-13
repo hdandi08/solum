@@ -49,7 +49,7 @@ test('home preview opens all nine products inside the guide', async ({ page }) =
   await products.locator('.product-card').last().scrollIntoViewIfNeeded();
   const quickActions = page.getByRole('group', { name: 'Quick kit actions' });
   await quickActions.getByRole('button', { name: 'Shop kits', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Step out clean and confident.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Choose your shower kit.' })).toBeVisible();
   await page.getByRole('button', { name: '‹ Back', exact: true }).click();
   await expect(products.locator('.product-card')).toHaveCount(9);
   await page.getByRole('button', { name: '‹ Back', exact: true }).click();
@@ -137,7 +137,7 @@ test('returning home from the guide hides the Back button, including after refre
   await expect(back).toHaveCount(0);
 
   await page.goBack();
-  await expect(page.getByRole('heading', { name: 'Step out clean and confident.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Choose your shower kit.' })).toBeVisible();
   await expect(back).toBeVisible();
 });
 
@@ -160,13 +160,19 @@ test('the homepage opens both kits directly and preserves the offer', async ({ p
   await expect.poll(() => seal.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
 
   await primary.click();
-  await expect(page.getByRole('heading', { name: 'Step out clean and confident.' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Choose your shower kit.' })).toBeFocused();
   const kits = page.locator('.guided-kits');
   const buy = kits.getByRole('link', { name: 'Buy RITUAL', exact: true });
   await expect(buy).toBeInViewport({ ratio: 1 });
-  await expect(kits.getByRole('img', { name: 'Man holding SOLUM Organic Argan Body Oil with its dropper' })).toBeInViewport();
+  await expect(kits.getByRole('img', { name: 'Inside the SOLUM RITUAL box with all included products and tools' })).toBeInViewport();
   await expect(kits.getByRole('link', { name: 'Buy GROUND', exact: true })).toBeVisible();
-  const benefits = page.getByRole('region', { name: 'Your daily clean. Your weekly reset.' });
+  const gallery = page.getByRole('region', { name: 'Creators try the SOLUM routine' });
+  const story = page.getByRole('region', { name: 'Step out clean and confident.' });
+  expect((await kits.boundingBox())!.y).toBeLessThan((await gallery.boundingBox())!.y);
+  expect((await gallery.boundingBox())!.y).toBeLessThan((await story.boundingBox())!.y);
+  await expect(story).toContainText('A guided, scalp-to-toe shower routine for men.');
+  await expect(story.getByRole('img', { name: 'Man holding SOLUM Organic Argan Body Oil with its dropper' })).toBeVisible();
+  const benefits = story.getByRole('region', { name: 'Your daily clean. Your weekly reset.' });
   await expect(benefits).toContainText('Daily · 10 minutes');
   await expect(benefits).toContainText('Weekly · 22 minutes');
   await expect(benefits).toContainText('Both kits include Moroccan Rhassoul clay');
@@ -176,6 +182,16 @@ test('the homepage opens both kits directly and preserves the offer', async ({ p
   expect(destination.searchParams.get('kit')).toBe('ritual');
   expect(destination.searchParams.get('utm_campaign')).toBe('shop-test');
   expect(destination.searchParams.get('offer')).toBe('WELCOME10');
+
+  const menu = page.getByRole('button', { name: 'Open menu' });
+  if (await menu.isVisible()) await menu.click();
+  await page.locator('.nav-links, #nav-mobile-menu').getByRole('button', { name: 'Why SOLUM', exact: true }).click();
+  const why = page.locator('.guided-screen-why');
+  await expect(why.getByRole('heading', { level: 1, name: 'Step out clean and confident.' })).toBeFocused();
+  await expect(why).toContainText('A guided, scalp-to-toe shower routine for men.');
+  await why.getByRole('button', { name: 'Shop kits', exact: true }).click();
+  await expect(kits.getByRole('heading', { name: 'Choose your shower kit.' })).toBeFocused();
+  await expect(kits.getByRole('link', { name: 'Buy RITUAL', exact: true })).toHaveAttribute('href', /offer=WELCOME10/);
 });
 
 test('creator videos scroll horizontally and load only the selected clips', async ({ page }) => {
@@ -186,7 +202,7 @@ test('creator videos scroll horizontally and load only the selected clips', asyn
   });
   await page.goto('/');
   await page.locator('.guided-hero').getByRole('button', { name: 'Shop kits', exact: true }).click();
-  const gallery = page.getByRole('region', { name: 'See SOLUM in use' });
+  const gallery = page.getByRole('region', { name: 'Creators try the SOLUM routine' });
   const rail = gallery.getByRole('list', { name: 'Creator videos' });
   await expect(rail.getByRole('listitem')).toHaveCount(5);
   await expect(rail.getByText(/Angelos/)).toHaveCount(0);

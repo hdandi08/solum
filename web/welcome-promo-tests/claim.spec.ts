@@ -134,7 +134,7 @@ test('scrolling keeps the next kit action reachable without leaving the guide', 
   await scrollToFooter();
   await expect(actions.getByRole('button', { name: 'Shop kits' })).toBeInViewport();
   await actions.getByRole('button', { name: 'Shop kits' }).click();
-  await expect(page.getByRole('heading', { name: 'Step out clean and confident.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Choose your shower kit.' })).toBeVisible();
   await expect(actions).toHaveCount(0);
   await scrollToFooter();
   await expect(actions.getByRole('link', { name: 'Buy GROUND' })).toBeInViewport();
@@ -171,14 +171,14 @@ test('both storefronts share the same awards, contact and ritual content and the
   if (viewport.width < 500) await page.setViewportSize({ ...viewport, width: 320 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Shop kits' }).click();
-  const kits = page.getByRole('heading', { name: 'Step out clean and confident.' });
+  const kits = page.getByRole('heading', { name: 'Choose your shower kit.' });
   await expect(kits).toBeFocused();
   const menu = page.getByRole('button', { name: 'Open menu' });
   const nav = page.locator('.nav-links, #nav-mobile-menu');
   for (const { label, heading, proof, path } of [
     { label: 'Awards & Press', heading: 'SOLUM RITUAL wins Best Grooming Kit.', proof: 'Grooming Awards 2026', path: '/awards' },
     { label: 'Contact', heading: 'Contact SOLUM.', proof: 'Returns & Refunds', path: '/contact' },
-    { label: 'The Ritual', heading: 'The Ritual.', proof: 'The Two-Tier System', path: '/ritual' },
+    { label: 'Shower routine', heading: 'The Ritual.', proof: 'The Two-Tier System', path: '/ritual' },
   ]) {
     if (await menu.isVisible()) await menu.click();
     await nav.getByRole('button', { name: label, exact: true }).click();
@@ -209,7 +209,7 @@ test('short screens can open both kits straight from the homepage', async ({ pag
   await mockWelcome(page);
   await page.goto('/');
   await page.locator('.guided-hero').getByRole('button', { name: 'Shop kits', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Step out clean and confident.' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Choose your shower kit.' })).toBeFocused();
   await expect(page.getByRole('link', { name: 'Buy RITUAL', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Buy GROUND', exact: true })).toBeVisible();
 });

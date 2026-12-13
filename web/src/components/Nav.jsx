@@ -77,7 +77,7 @@ const NAV_LINKS = [
   ['#what',         'Why SOLUM'],
   ['#kits',         'Kits'],
   ['/products',     'Products'],
-  ['/ritual',       'The Ritual'],
+  ['/ritual',       'Shower routine'],
   ['/guide',        'Guide'],
   ['/awards',       'Awards & Press'],
   ['/contact',      'Contact'],

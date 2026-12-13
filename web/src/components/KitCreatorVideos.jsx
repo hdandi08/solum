@@ -76,7 +76,10 @@ export default function KitCreatorVideos() {
   return (
     <section className="guided-creators" aria-labelledby="guided-creators-heading">
       <div className="guided-creators-header">
-        <h2 id="guided-creators-heading">See SOLUM in use</h2>
+        <div>
+          <h2 id="guided-creators-heading">Creators try the SOLUM routine</h2>
+          <p>From unboxing to the first shower.</p>
+        </div>
         <div className="guided-creators-arrows" role="group" aria-label="Scroll creator videos">
           <button type="button" aria-controls="guided-creator-videos" aria-label="Previous creator videos" disabled={!scrollBounds.back} onClick={() => scrollClips(-1)}><span aria-hidden="true">‹</span></button>
           <button type="button" aria-controls="guided-creator-videos" aria-label="Next creator videos" disabled={!scrollBounds.forward} onClick={() => scrollClips(1)}><span aria-hidden="true">›</span></button>
@@ -107,7 +110,13 @@ export default function KitCreatorVideos() {
                   </button>
                 )}
               </div>
-              <figcaption><span>{clipLabel(clip)}</span><span>{clip.duration}</span></figcaption>
+              <figcaption>
+                <div>
+                  <strong>{clip.title}</strong>
+                  {clip.creator && <span>{clip.creator}</span>}
+                </div>
+                <span>{clip.duration}</span>
+              </figcaption>
               {failedId === clip.id && (
                 <div className="guided-creators-error">
                   <p role="status">This video couldn’t play.</p>

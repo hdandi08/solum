@@ -85,7 +85,7 @@ it('leads with the starting price and features RITUAL with press above the kit p
 
 it('keeps the guided menu inside the journey and labels the full-site exit explicitly', () => {
   const html = renderToStaticMarkup(<MemoryRouter><GuidedShowerPage /></MemoryRouter>);
-  for (const label of ['Why SOLUM', 'Products', 'The Ritual', 'Awards &amp; Press', 'Contact']) {
+  for (const label of ['Why SOLUM', 'Products', 'Shower routine', 'Awards &amp; Press', 'Contact']) {
     expect(html).toContain(`class="nav-link-action">${label}</button>`);
   }
   expect([...html.matchAll(/<a[^>]+href="\/full[^" ]*"[^>]*>([^<]*)<\/a>/g)].map((match) => match[1])).toEqual(['Full site']);
@@ -102,7 +102,7 @@ it('keeps the guided menu inside the journey and labels the full-site exit expli
 it.each(['intent', 'problems', 'outcomes', 'benefits', 'age'])('opens older %s history on the kit choices', (screen) => {
   const entry = { pathname: '/', state: { showerGuide: { screen } } };
   const html = renderToStaticMarkup(<MemoryRouter initialEntries={[entry]}><GuidedShowerPage /></MemoryRouter>);
-  expect(html).toContain('Step out clean and confident.');
+  expect(html).toContain('Choose your shower kit.');
   expect(html).toContain('Buy RITUAL</a>');
   expect(html).toContain('Buy GROUND</a>');
   expect(html).not.toContain('Who are you shopping for?');

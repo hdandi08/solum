@@ -120,22 +120,23 @@ function PressStrip() {
   );
 }
 
-function ShowerBenefits() {
+function SolumStory({ headingRef, children }) {
+  const Heading = headingRef ? 'h1' : 'h2';
   return (
-    <dl>
-      <div>
-        <dt>Gentle cleanse</dt>
-        <dd>Our sulphate-free amino acid body wash lifts sweat and grime. Formulated at pH 4.5.</dd>
+    <section className="guided-solum-story" aria-labelledby="guided-solum-story-heading">
+      <div className="guided-split guided-solum-story-intro">
+        <div>
+          <Heading id="guided-solum-story-heading" ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
+            Step out clean and confident.
+          </Heading>
+          <p className="guided-solum-story-value">A guided, scalp-to-toe shower routine for men. The body care and tools come together in one kit, with every step laid out so you know what to use and when.</p>
+          <p>Ten minutes for your daily clean. Once a week, swap it for a 22-minute spa-style reset at home.</p>
+          {children}
+        </div>
+        <img className="guided-solum-story-portrait" src={RITUAL_OUTCOME_PORTRAIT} alt="Man holding SOLUM Organic Argan Body Oil with its dropper" width="1200" height="1799" loading={headingRef ? 'eager' : 'lazy'} />
       </div>
-      <div>
-        <dt>A more thorough clean</dt>
-        <dd>The silicone massager helps loosen scalp buildup. A long cloth reaches your back, with a separate soft cloth for intimate areas.</dd>
-      </div>
-      <div>
-        <dt>Softer skin</dt>
-        <dd>Fast-absorbing lotion helps hold in moisture.</dd>
-      </div>
-    </dl>
+      <KitRoutineBenefits />
+    </section>
   );
 }
 
@@ -289,7 +290,7 @@ export default function GuidedShowerPage() {
   const nav = [
     [openWhy, 'Why SOLUM'],
     [() => go('products'), 'Products'],
-    [() => go('routine'), 'The Ritual'],
+    [() => go('routine'), 'Shower routine'],
     [() => go('press'), 'Awards & Press'],
     [() => go('contact'), 'Contact'],
   ];
@@ -410,7 +411,7 @@ export default function GuidedShowerPage() {
   function scrollActions() {
     if (screen === 'kit') return buyLink(kit, 'guided-primary');
     if (screen === 'kits') return [buyLink(ritual, 'guided-primary'), buyLink(ground, 'guided-secondary')];
-    if (screen === 'intro' || screen === 'products') return shopKitsButton();
+    if (['intro', 'why', 'products'].includes(screen)) return shopKitsButton();
     return <button className="guided-primary" type="button" onClick={() => go('kits')}>Compare kits</button>;
   }
 
@@ -435,19 +436,9 @@ export default function GuidedShowerPage() {
           )}
           {screen === 'why' && (
             <>
-              <h1 ref={headingRef} tabIndex={-1}>Why SOLUM</h1>
-              <p className="guided-proposition">A guided routine that fits into the 10 minutes you already spend in the shower.</p>
-              <p>Numbered products and a step-by-step guide show you what to use, where and in what order, from scalp to toe.</p>
-              <div className="guided-split guided-why-details">
-                <div className="guided-why"><ShowerBenefits /></div>
-                <figure>
-                  <img src="/products/kit/daily-original-collage@900.webp" width="900" height="500" alt="The SOLUM products and tools for the daily shower" />
-                </figure>
-              </div>
-              <div className="guided-actions">
-                <button className="guided-primary" type="button" onClick={() => go('kits')}>Compare kits</button>
-                <button className="guided-text" type="button" onClick={goBack}>Back to the guide</button>
-              </div>
+              <SolumStory headingRef={headingRef}>
+                <div className="guided-actions" ref={actionsRef}>{shopKitsButton()}</div>
+              </SolumStory>
               <FilmDisclosure type="ritual" />
             </>
           )}
@@ -487,10 +478,10 @@ export default function GuidedShowerPage() {
                 <article className="guided-recommendation">
                   <div className="guided-recommendation-content">
                     <div className="guided-recommendation-copy">
-                      <h1 ref={headingRef} tabIndex={-1}>{gift ? 'Find their shower kit' : 'Step out clean and confident.'}</h1>
+                      <h1 ref={headingRef} tabIndex={-1}>{gift ? 'Find their shower kit' : 'Choose your shower kit.'}</h1>
                       <p><strong>We recommend RITUAL.</strong> {gift
                         ? 'Give them a guided shower kit with a weekly Moroccan clay reset and cold-pressed organic argan oil.'
-                        : 'A guided 10-minute clean from scalp to toe, with a weekly Moroccan clay reset finished with cold-pressed organic argan oil.'}</p>
+                        : 'The guided daily shower and weekly Moroccan clay reset, with cold-pressed organic argan oil and a mixing bowl.'}</p>
                     </div>
                     <div className="guided-recommendation-next">
                       <div className="guided-recommendation-proof">
@@ -506,9 +497,7 @@ export default function GuidedShowerPage() {
                       </div>
                     </div>
                   </div>
-                  {gift ? <KitPhoto kit={ritual} showAward={false} /> : (
-                    <img className="guided-recommendation-photo" src={RITUAL_OUTCOME_PORTRAIT} alt="Man holding SOLUM Organic Argan Body Oil with its dropper" width="1200" height="1799" />
-                  )}
+                  <KitPhoto kit={ritual} showAward={false} />
                 </article>
                 <article className="guided-ground-option">
                   <div>
@@ -522,8 +511,8 @@ export default function GuidedShowerPage() {
                 </article>
               </div>
               <WelcomeOffer prominent />
-              <KitRoutineBenefits />
               <KitCreatorVideos />
+              <SolumStory />
               <MiniPress />
               <FilmDisclosure type="unboxing" />
             </>
