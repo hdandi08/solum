@@ -5,6 +5,7 @@ import AwardProof from '../components/AwardProof.jsx';
 import FooterSocialLink from '../components/FooterSocialLink.jsx';
 import Nav from '../components/Nav.jsx';
 import PriceComparison from '../components/PriceComparison.jsx';
+import KitCreatorVideos from '../components/KitCreatorVideos.jsx';
 import WelcomeOffer from '../components/metaPromo/WelcomeOffer.jsx';
 import { useMetaPromo } from '../components/metaPromo/metaPromoContext.js';
 import ProductPhotoSwitcher from '../components/ProductPhotoSwitcher.jsx';
@@ -481,6 +482,7 @@ export default function GuidedShowerPage() {
                 })}
               </div>
               <WelcomeOffer prominent />
+              <KitCreatorVideos />
               <MiniPress />
               <FilmDisclosure type="unboxing" />
             </>

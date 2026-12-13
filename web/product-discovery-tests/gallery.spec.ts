@@ -171,6 +171,34 @@ test('the homepage opens both kits directly and preserves the offer', async ({ p
   expect(destination.searchParams.get('offer')).toBe('WELCOME10');
 });
 
+test('the kit page offers all eight creator clips without loading a video until play', async ({ page }) => {
+  const requested: string[] = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith('/video/creators/') && path.endsWith('.mp4')) requested.push(path);
+  });
+  await page.goto('/');
+  await page.locator('.guided-hero').getByRole('button', { name: 'Shop kits', exact: true }).click();
+  const gallery = page.getByRole('region', { name: 'See SOLUM in use' });
+  const player = gallery.locator('video');
+  await expect(player).not.toHaveAttribute('src', /.+/);
+  await gallery.getByText('All 8 videos', { exact: true }).click();
+  const clips = gallery.locator('details').getByRole('button');
+  await expect(clips).toHaveCount(8);
+  expect(requested).toEqual([]);
+
+  await gallery.locator('figure').getByRole('button', { name: /Play Carl Thompson/ }).click();
+  await expect(player).toHaveAttribute('src', '/video/creators/carl-thompson.mp4');
+  await expect.poll(() => player.evaluate(video => video.currentTime)).toBeGreaterThan(0);
+  await clips.getByText(/Fabullier · After the routine/).click();
+  await expect(player).toHaveAttribute('src', '/video/creators/fabullier-after-shower.mp4');
+  await expect.poll(() => player.evaluate(video => Number.isFinite(video.duration) && video.currentTime > 0)).toBe(true);
+  expect(new Set(requested)).toEqual(new Set([
+    '/video/creators/carl-thompson.mp4',
+    '/video/creators/fabullier-after-shower.mp4',
+  ]));
+});
+
 test('Instagram visitors can use the checkout form and still open their browser', async ({ browser, baseURL }) => {
   const context = await browser.newContext({
     baseURL,

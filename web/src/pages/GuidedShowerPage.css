@@ -449,3 +449,85 @@ html:has(.guided-survey-actions), body:has(.guided-survey-actions) { overflow-x:
   .guided-screen-intro { padding-top: 5px; }
   .guided-hero .guided-actions { margin-top: 8px; }
 }
+
+.guided-creators {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 252px);
+  grid-template-areas: "heading player" "list player";
+  grid-template-rows: auto 1fr;
+  align-content: start;
+  align-items: start;
+  gap: 14px clamp(20px, 5vw, 56px);
+  padding: clamp(16px, 3vw, 32px);
+  margin: 24px 0;
+  background: var(--mid);
+  border: 1px solid var(--guided-edge);
+}
+.guided-creators h2 { grid-area: heading; margin: 0; }
+.guided-creators-player { grid-area: player; width: 100%; margin: 0; }
+.guided-creators-frame { position: relative; aspect-ratio: 9 / 16; background: #08090B; }
+.guided-creators-frame video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  scroll-margin-top: 80px;
+}
+.guided-creators-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  appearance: none;
+  border: 0;
+  background: rgba(8, 9, 11, .14);
+  color: #F0ECE2;
+  cursor: pointer;
+}
+.guided-creators-play svg {
+  width: 56px;
+  height: 56px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: rgba(8, 9, 11, .8);
+}
+.guided-creators-play:focus-visible,
+.guided-creators-list button:focus-visible {
+  outline: 2px solid #4A8FC7;
+  outline-offset: -2px;
+}
+.guided-creators-player figcaption,
+.guided-creators-list button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.guided-creators-player figcaption { color: var(--stone); font-size: 15px; margin-top: 7px; }
+.guided-creators-list { grid-area: list; border-top: 1px solid var(--guided-edge); }
+.guided-creators-list summary { padding: 12px 0; cursor: pointer; font-weight: 600; }
+.guided-creators-list ul { list-style: none; margin: 0; padding: 0; }
+.guided-creators-list button {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--guided-edge);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.guided-creators-list button:hover,
+.guided-creators-list button[aria-current="true"] { background: rgba(74, 143, 199, .14); }
+.guided-creators-error { margin-top: 8px; }
+@media (max-width: 540px) {
+  .guided-creators {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "heading" "player" "list";
+    grid-template-rows: auto auto auto;
+    gap: 12px;
+  }
+  .guided-creators-player { max-width: 240px; justify-self: center; }
+}
