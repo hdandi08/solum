@@ -49,17 +49,17 @@ test('failed waitlist save shows retry instead of false confirmation', async ({ 
 test('inventory outage is not described as sold out or saved to waitlist', async ({ page }) => {
   const calls = await setup(page, { inventoryFailure: true });
   await page.getByTestId('continue-btn').click();
-  await expect(page.getByTestId('delivery-form')).toBeVisible();
+  await expect(page.getByTestId('form-error')).toContainText('Address line 1 is required.');
+  await expect(page.getByText(/currently sold out/)).toHaveCount(0);
   expect(calls.waitlist).toBe(0);
 });
 
 test('stock selling out during address entry leads to saved waitlist', async ({ page }) => {
   const calls = await setup(page, { stock: 1 });
-  await page.getByTestId('continue-btn').click();
   await page.getByPlaceholder('14 Example Street').fill('10 Test Street');
   await page.getByPlaceholder('London', { exact: true }).fill('London');
   await page.getByPlaceholder('SW1A 1AA').fill('SW1A 1AA');
-  await page.getByTestId('delivery-form').getByRole('button', { name: /continue/i }).click();
+  await page.getByTestId('continue-btn').click();
   await page.getByRole('button', { name: 'Notify me when RITUAL returns' }).click();
   await expect(page.getByText("You're on the list.", { exact: true })).toBeVisible();
   expect(calls.payments).toBe(1);
@@ -77,14 +77,13 @@ test('unknown stock at payment preserves the address and offers another attempt'
   await page.route('**/functions/v1/create-first-box-payment-intent', route => route.fulfill({
     status: 503, json: { error: 'inventory_unavailable', message: 'We could not check stock just now. Please try again shortly.' },
   }));
-  await page.getByTestId('continue-btn').click();
   await page.getByPlaceholder('14 Example Street').fill('10 Test Street');
   await page.getByPlaceholder('London', { exact: true }).fill('London');
   await page.getByPlaceholder('SW1A 1AA').fill('SW1A 1AA');
-  await page.getByTestId('delivery-form').getByRole('button', { name: /continue/i }).click();
+  await page.getByTestId('continue-btn').click();
   await expect(page.getByText(/We could not check stock just now/)).toBeVisible();
   await expect(page.getByPlaceholder('14 Example Street')).toHaveValue('10 Test Street');
-  await expect(page.getByTestId('delivery-form').getByRole('button', { name: /continue/i })).toBeEnabled();
+  await expect(page.getByTestId('continue-btn')).toBeEnabled();
   expect(calls.waitlist).toBe(0);
 });
 
@@ -118,12 +117,11 @@ for (const kit of ['ground', 'ritual']) {
     await expect(page).toHaveURL(new RegExp(`kit=${other}`));
     await expect(page.getByTestId('kit-confirm')).toContainText(other.toUpperCase());
     await expect(page.getByPlaceholder('james@example.com')).toHaveValue('harsha@ecompilers.com');
-    await page.getByTestId('continue-btn').click();
     await page.getByPlaceholder('14 Example Street').fill('10 Test Street');
     await page.getByPlaceholder('London', { exact: true }).fill('London');
     await page.getByPlaceholder('SW1A 1AA').fill('SW1A 1AA');
     const request = page.waitForRequest('**/functions/v1/create-first-box-payment-intent');
-    await page.getByTestId('delivery-form').getByRole('button', { name: /continue/i }).click();
+    await page.getByTestId('continue-btn').click();
     expect((await request).postDataJSON().kit_id).toBe(other);
     expect(calls.waitlist).toBe(0);
   });

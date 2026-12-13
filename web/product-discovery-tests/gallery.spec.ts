@@ -44,16 +44,16 @@ test('home preview opens all nine products inside the guide', async ({ page }) =
   await expect(products.getByRole('heading', { name: 'The products and tools' })).toBeFocused();
   await expect(products.locator('.product-card')).toHaveCount(9);
   await expect(page).toHaveURL('/?utm_source=product-preview');
-  await expect(products.getByRole('button', { name: 'Get my kit', exact: true })).toBeInViewport();
-  await expect(products.getByRole('button', { name: 'Compare kits', exact: true })).toBeInViewport();
+  await expect(products.getByRole('button', { name: 'Help me choose', exact: true })).toBeInViewport();
+  await expect(products.getByRole('button', { name: 'Shop kits', exact: true })).toBeInViewport();
 
   await products.locator('.product-card').last().scrollIntoViewIfNeeded();
   const quickActions = page.getByRole('group', { name: 'Quick kit actions' });
-  await expect(quickActions.getByRole('button', { name: 'Get my kit', exact: true })).toBeInViewport();
-  await quickActions.getByRole('button', { name: 'Compare kits', exact: true }).click();
+  await expect(quickActions.getByRole('button', { name: 'Help me choose', exact: true })).toBeInViewport();
+  await quickActions.getByRole('button', { name: 'Shop kits', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Compare the shower kits' })).toBeVisible();
   await page.getByRole('button', { name: '‹ Back', exact: true }).click();
-  await products.getByRole('button', { name: 'Get my kit', exact: true }).click();
+  await products.getByRole('button', { name: 'Help me choose', exact: true }).click();
   await expect(page.locator('.guided-screen-intent')).toBeVisible();
 
   await page.getByRole('button', { name: 'For myself', exact: true }).click();
@@ -112,7 +112,7 @@ test('guided product screen and kit details show actual tools and direct gallery
  await page.locator('.guided-screen-products .product-card[href="/product/04-scalp-massager"]').click();
  await expect(page.getByRole('heading',{name:'Scalp Massager',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Back',exact:true}).click();await expect(page.locator('.guided-screen-products .product-card')).toHaveCount(9);
- await page.getByRole('button',{name:'Compare kits',exact:true}).first().click();
+ await page.getByRole('button',{name:'Shop kits',exact:true}).first().click();
  await page.getByRole('button',{name:'View RITUAL kit',exact:true}).click();
  await page.locator('summary').filter({hasText:'02 · Italy Towel Mitt'}).click();
  await expect(page.locator('.guided-product-detail').filter({hasText:'A textured mitt'}).getByRole('img')).toHaveAttribute('src','/products/02/detail.webp');
@@ -142,7 +142,7 @@ test('returning home from the guide hides the Back button, including after refre
   const back = page.getByRole('button', { name: '‹ Back', exact: true });
   await expect(back).toHaveCount(0);
 
-  await hero.getByRole('button', { name: 'Get my kit', exact: true }).click();
+  await hero.getByRole('button', { name: 'Help me choose', exact: true }).click();
   await expect(back).toBeVisible();
   await page.getByRole('link', { name: /^SOLUM Your body\. Done right\.$/i }).click();
   await expect(hero).toBeVisible();
@@ -160,11 +160,11 @@ test('returning home from the guide hides the Back button, including after refre
 test('the homepage leads into the guided kit recommendation and preserves the offer', async ({ page }) => {
   await page.goto('/?utm_source=fb&utm_campaign=shop-test&offer=WELCOME10');
   const hero = page.locator('.guided-hero');
-  const primary = hero.getByRole('button', { name: 'Get my kit', exact: true });
+  const primary = hero.getByRole('button', { name: 'Shop kits', exact: true });
   await expect(primary).toBeInViewport({ ratio: 1 });
   await expect(hero.getByRole('heading', { name: 'A deeper clean that lasts. Confidence that shows.', exact: true })).toBeVisible();
   await expect(hero.locator('.guided-purchase-perks')).toContainText('Kits from £65');
-  await expect(hero.getByRole('button', { name: 'Compare kits', exact: true })).toBeVisible();
+  await expect(hero.getByRole('button', { name: 'Help me choose', exact: true })).toBeVisible();
   const kitPhoto = hero.getByRole('img', { name: 'Inside the SOLUM RITUAL box with all included products and tools' });
   await expect(kitPhoto).toBeVisible();
   await expect.poll(() => kitPhoto.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
@@ -177,6 +177,11 @@ test('the homepage leads into the guided kit recommendation and preserves the of
   await expect.poll(() => seal.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
 
   await primary.click();
+  await expect(page.getByRole('heading', { name: 'Compare the shower kits' })).toBeFocused();
+  await expect(page.getByRole('link', { name: 'Buy RITUAL', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Buy GROUND', exact: true })).toBeVisible();
+  await page.goBack();
+  await hero.getByRole('button', { name: 'Help me choose', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Who are you shopping for?' })).toBeFocused();
   await page.getByRole('button', { name: 'For myself', exact: true }).click();
   await page.getByRole('button', { name: 'I miss spots like my back or scalp', exact: true }).click();

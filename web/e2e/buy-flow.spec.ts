@@ -9,9 +9,7 @@
  * The happy path test (Group 4) makes real API calls to Supabase DEV and
  * uses Stripe's test card (4242 4242 4242 4242) — no real charges.
  *
- * /buy is now a TWO-STEP form:
- *   Step 1 "Your Details" (first name, last name, email, phone) → continue
- *   Step 2 "Delivery" (address line1, city, postcode) → continue → Payment
+ * /buy collects contact and delivery details together before opening Payment.
  */
 
 import { test, expect, type Page } from '@playwright/test';
@@ -19,7 +17,7 @@ import { getAdminClient } from './helpers/supabase-admin';
 
 // ─── Shared helpers ─────────────────────────────────────────────────────────
 
-/** Fill Step 1 (Your Details) fields only. Does NOT submit. */
+/** Fill contact fields. Does NOT submit. */
 async function fillStep1(page: Page, overrides: Record<string, string> = {}) {
   const values = {
     first_name: 'Test',
@@ -36,7 +34,7 @@ async function fillStep1(page: Page, overrides: Record<string, string> = {}) {
   return values;
 }
 
-/** Fill Step 2 (Delivery) fields only. Does NOT submit. */
+/** Fill delivery fields. Does NOT submit. */
 async function fillStep2(page: Page, overrides: Record<string, string> = {}) {
   const values = {
     line1: '10 Test Street',
@@ -49,18 +47,10 @@ async function fillStep2(page: Page, overrides: Record<string, string> = {}) {
   await page.getByPlaceholder('SW1A 1AA').fill(values.postcode);
 }
 
-/**
- * Fill the entire two-step form (Step 1 → advance → Step 2).
- * Aborts the Cloudflare DNS check so step 1 always advances.
- * Does NOT click the Step 2 submit button — caller handles that.
- */
+/** Fill contact and delivery fields without submitting. */
 async function fillForm(page: Page, overrides: Record<string, string> = {}) {
   const buyer = await fillStep1(page, overrides);
-  // Abort the email-domain DNS check so the form always advances past step 1.
-  // The catch block in handleDetailsNext allows execution to continue on network error.
   await page.route('https://cloudflare-dns.com/**', route => route.abort());
-  await page.getByTestId('continue-btn').click();
-  await page.getByTestId('delivery-form').waitFor({ state: 'visible', timeout: 10_000 });
   await fillStep2(page, overrides);
   return buyer;
 }
@@ -146,9 +136,7 @@ test.describe('Stock counter visibility', () => {
 
 // ─── Group 3: Form validation ────────────────────────────────────────────────
 //
-// /buy is a two-step form. Step 1 validates name, email, and phone (optional).
-// Step 2 validates address. These tests confirm the form blocks bad input at
-// the correct step.
+// Checkout validates contact and delivery details before requesting payment.
 //
 // Note: phone is optional (labelled "optional · for delivery updates") but if
 // provided it must be a valid UK format. Empty phone is allowed.
@@ -159,8 +147,7 @@ test.describe('Form validation blocks incomplete submissions', () => {
     await fillStep1(page, { first_name: '' });
     await page.getByTestId('continue-btn').click();
     await expect(page.getByTestId('form-error')).toContainText(/first name is required/i);
-    // Delivery form must NOT be visible — we're still on step 1
-    await expect(page.getByTestId('delivery-form')).not.toBeVisible();
+    await expect(page.locator('.co-payment-element-wrap')).not.toBeVisible();
   });
 
   test('blocks submit when phone has invalid format — must be a valid UK number if provided', async ({ page }) => {
@@ -169,16 +156,14 @@ test.describe('Form validation blocks incomplete submissions', () => {
     await fillStep1(page, { phone: 'notaphone' });
     await page.getByTestId('continue-btn').click();
     await expect(page.getByTestId('form-error')).toContainText(/valid UK phone/i);
-    await expect(page.getByTestId('delivery-form')).not.toBeVisible();
+    await expect(page.locator('.co-payment-element-wrap')).not.toBeVisible();
   });
 
-  test('blocks submit when postcode is empty — postcode is validated on step 2', async ({ page }) => {
-    // Must pass step 1 first, then test step 2 validation.
+  test('blocks submit when postcode is empty', async ({ page }) => {
     await page.goto('/buy');
-    await fillForm(page, { postcode: '' }); // fills step 1 → advances → fills step 2 with empty postcode
-    await page.getByTestId('delivery-btn').click();
-    await expect(page.getByTestId('delivery-error')).toContainText(/postcode is required/i);
-    // Still on delivery step — payment form must not be visible
+    await fillForm(page, { postcode: '' });
+    await page.getByTestId('continue-btn').click();
+    await expect(page.getByTestId('form-error')).toContainText(/postcode is required/i);
     await expect(page.locator('.co-payment-element-wrap')).not.toBeVisible();
   });
 
@@ -187,25 +172,24 @@ test.describe('Form validation blocks incomplete submissions', () => {
     await fillStep1(page, { email: 'notanemail' });
     await page.getByTestId('continue-btn').click();
     await expect(page.getByTestId('form-error')).toContainText(/valid email/i);
-    await expect(page.getByTestId('delivery-form')).not.toBeVisible();
+    await expect(page.locator('.co-payment-element-wrap')).not.toBeVisible();
   });
 });
 
 // ─── Group 4: Checkout flow ──────────────────────────────────────────────────
 //
-// The two-step form → payment path. Filling both steps and submitting step 2
-// calls create-first-box-payment-intent and mounts the Stripe PaymentElement.
+// Submitting the contact and delivery form creates an intent and mounts Stripe.
 //
 // NOTE: Both tests make real API calls to Supabase DEV with Stripe test keys.
 // No real charges are made — Stripe test card 4242 4242 4242 4242 always succeeds.
 
 test.describe('Checkout flow', () => {
-  test('valid form (both steps) advances to payment stage and shows Stripe payment fields', async ({ page }) => {
+  test('valid contact and delivery details advance to payment stage and shows Stripe payment fields', async ({ page }) => {
     await page.goto('/buy');
-    await fillForm(page); // fills step 1 → advances → fills step 2
-    await page.getByTestId('delivery-btn').click(); // submit step 2 → calls payment intent API
+    await fillForm(page);
+    await page.getByTestId('continue-btn').click();
 
-    // After submitting step 2, the page calls create-first-box-payment-intent
+    // After submitting, the page calls create-first-box-payment-intent
     // and mounts the Stripe PaymentElement. We wait for the wrapper to appear.
     await expect(page.locator('.co-payment-element-wrap')).toBeVisible({ timeout: 15_000 });
 
@@ -225,7 +209,7 @@ test.describe('Checkout flow', () => {
       response.url().includes('/functions/v1/create-first-box-payment-intent') &&
       response.request().method() === 'POST'
     );
-    await page.getByTestId('delivery-btn').click();
+    await page.getByTestId('continue-btn').click();
     const intentResponse = await intentResponsePromise;
     expect(intentResponse.ok()).toBe(true);
     const intent = await intentResponse.json();

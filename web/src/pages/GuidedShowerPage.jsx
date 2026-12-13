@@ -451,8 +451,8 @@ export default function GuidedShowerPage() {
   function guideStartActions() {
     return (
       <>
-        <button className="guided-primary" type="button" onClick={startGuide}>Get my kit</button>
-        <button className="guided-secondary" type="button" onClick={() => go('kits')}>Compare kits</button>
+        <button className="guided-primary" type="button" onClick={() => go('kits')}>Shop kits</button>
+        <button className="guided-secondary" type="button" onClick={startGuide}>Help me choose</button>
       </>
     );
   }
@@ -629,9 +629,7 @@ export default function GuidedShowerPage() {
               <h1 ref={headingRef} tabIndex={-1}>{gift ? 'Find their shower kit' : 'Compare the shower kits'}</h1>
               <p>{gift
                 ? 'Give them a guided 10-minute shower for a scalp-to-toe clean, softer-feeling skin and a spa-style weekly reset at home.'
-                : 'Both kits include a guided daily shower and a spa-style weekly reset with Moroccan clay.'}</p>
-              <WelcomeOffer prominent />
-              <MiniPress />
+                : 'Both kits include a guided daily shower and a spa-style weekly reset with Moroccan clay.'} Free UK delivery.</p>
               <div className="guided-kits">
                 {[ritual, ground].map((item) => {
                   const prices = kitDisplayPrice(item, promo);
@@ -651,6 +649,8 @@ export default function GuidedShowerPage() {
                   );
                 })}
               </div>
+              <WelcomeOffer prominent />
+              <MiniPress />
               <FilmDisclosure type="unboxing" />
             </>
           )}

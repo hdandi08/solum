@@ -77,7 +77,7 @@ for (const returningBuyer of [false, true]) {
   test(`email capture ${returningBuyer ? 'failure for existing customer' : 'success'} never blocks discounted checkout`, async ({ page }) => {
     const { claims } = await mockWelcome(page, { returningBuyer });
     await page.goto('/');
-    await page.getByRole('button', { name: 'Compare kits', exact: true }).click();
+    await page.getByRole('button', { name: 'Shop kits', exact: true }).click();
     await page.getByRole('link', { name: 'Buy RITUAL', exact: true }).click();
     await expect(welcomeHeading(page)).toBeVisible();
     await applyWelcome(page);
@@ -128,13 +128,13 @@ test('scrolling keeps the next kit action reachable without leaving the guide', 
   const actions = page.getByRole('group', { name: 'Quick kit actions' });
   await page.goto('/?offer=WELCOME20');
   await expect(page.locator('.guided-purchase-perks')).toContainText('£52.00');
-  await expect(page.locator('.guided-hero').getByRole('button', { name: 'Get my kit' })).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.guided-hero').getByRole('button', { name: 'Help me choose' })).toBeInViewport({ ratio: 1 });
   await expect(actions).toHaveCount(0);
   const scrollToFooter = () => page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
   await scrollToFooter();
-  await expect(actions.getByRole('button', { name: 'Get my kit' })).toBeInViewport();
-  await expect(actions.getByRole('button', { name: 'Compare kits' })).toBeInViewport();
-  await actions.getByRole('button', { name: 'Compare kits' }).click();
+  await expect(actions.getByRole('button', { name: 'Help me choose' })).toBeInViewport();
+  await expect(actions.getByRole('button', { name: 'Shop kits' })).toBeInViewport();
+  await actions.getByRole('button', { name: 'Shop kits' }).click();
   await expect(page.getByRole('heading', { name: 'Compare the shower kits' })).toBeVisible();
   await expect(actions).toHaveCount(0);
   await scrollToFooter();
@@ -151,7 +151,7 @@ test('questions use compact press logos and the awards menu opens the complete c
   const logos = page.getByRole('group', { name: 'Press coverage' });
   await expect(fullPress).toHaveCount(1);
   await expect(logos).toHaveCount(0);
-  await page.getByRole('button', { name: 'Get my kit' }).click();
+  await page.getByRole('button', { name: 'Help me choose' }).click();
   await page.getByRole('button', { name: 'For myself' }).click();
   await expect(fullPress).toHaveCount(0);
   await expect(logos.getByRole('img', { name: 'Esquire' })).toBeVisible();
@@ -172,7 +172,7 @@ test('both storefronts share the same awards, contact and ritual content and the
   const viewport = page.viewportSize()!;
   if (viewport.width < 500) await page.setViewportSize({ ...viewport, width: 320 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Get my kit' }).click();
+  await page.getByRole('button', { name: 'Help me choose' }).click();
   await page.getByRole('button', { name: 'For myself' }).click();
   const answer = page.locator('.guided-answer-grid button').first();
   await answer.click();
@@ -212,7 +212,7 @@ test('the survey keeps Continue in view on short screens', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 460 });
   await mockWelcome(page);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Get my kit' }).click();
+  await page.getByRole('button', { name: 'Help me choose' }).click();
   await page.getByRole('button', { name: 'For myself' }).click();
   const next = page.getByRole('button', { name: 'Continue', exact: true });
   await expect(next).toBeDisabled();
@@ -230,7 +230,7 @@ for (const offer of sharedQuotes) {
     await expect(hero).toContainText('Kits from');
     await expect(hero.locator('s')).toContainText('£65');
     await expect(hero).toContainText(offer.groundPrice);
-    await page.getByRole('button', { name: 'Compare kits' }).click();
+    await page.getByRole('button', { name: 'Shop kits' }).click();
     const ritual = page.locator('.guided-kits article').first();
     const ground = page.locator('.guided-kits article').last();
     await expect(ritual.locator('h2')).toContainText(offer.ritualPrice);
@@ -254,7 +254,7 @@ for (const offer of sharedQuotes) {
 test('recommendation Explore kits retains the lower starting price',async({page})=>{
   await mockWelcome(page);
   await page.goto('/?offer=WELCOME20');
-  await page.getByRole('button',{name:'Get my kit'}).click();
+  await page.getByRole('button',{name:'Help me choose'}).click();
   await page.getByRole('button',{name:'For myself'}).click();
   await page.getByRole('button',{name:'My routine works for me'}).click();
   await page.getByRole('button',{name:'Feel clean for longer'}).click();
@@ -288,6 +288,57 @@ test('claimed public offer reaches express checkout at the net price without an 
   expect(payments[0]).toMatchObject({payment_flow:'express_wallet',promo_code:'WELCOME10'});
   expect(payments[0]).not.toHaveProperty('promo_visitor_token');
   expect(claims[0]).toMatchObject({email:'other-contact@example.test',action:'capture'});
+});
+
+test('linked offer reaches card payment in one form while the wallet is still loading', async ({ page }) => {
+  const { claims } = await mockWelcome(page);
+  const payments: Record<string, unknown>[] = [];
+  await page.route('**/*@stripe_react-stripe-js.js*', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: `import React from '/node_modules/.vite/deps/react.js';
+      export const Elements = ({ children }) => children;
+      export const ExpressCheckoutElement = () => null;
+      export const PaymentElement = ({onReady}) => { React.useEffect(onReady, []); return null; };
+      export const useStripe = () => null;
+      export const useElements = () => null;`,
+  }));
+  await page.route('**/functions/v1/create-first-box-payment-intent', async route => {
+    payments.push(route.request().postDataJSON());
+    await route.fulfill({ json: {
+      client_secret: 'pi_mock123_secret_fixture', amount_pence: 5850,
+      checkout_flow: 'multi_kit_v1', total_quantity: 1,
+      order_items: [{ kit_id: 'ground', quantity: 1, unit_amount_pence: 5850, line_amount_pence: 5850 }],
+      promo: { code: 'WELCOME10', discount_percent: 10, subtotal_pence: 6500, discount_pence: 650 },
+    } });
+  });
+  await page.goto('/?offer=WELCOME10');
+  await page.getByRole('button', { name: 'Shop kits', exact: true }).click();
+  await page.getByRole('link', { name: 'Buy GROUND', exact: true }).click();
+  await expect(page.getByTestId('meta-promo-applied')).toContainText('Order total £58.50');
+  await page.getByRole('button', { name: 'Pay by card', exact: true }).click();
+  const form = page.getByRole('form', { name: 'Contact & delivery' });
+  await expect(form).toBeFocused();
+  await expect(form.getByTestId('email')).toHaveValue('');
+  await form.getByTestId('first-name').fill('Test');
+  await form.getByTestId('continue-btn').click();
+  await expect(form.getByRole('alert')).toContainText('Please enter a valid email');
+  await form.getByTestId('email').fill('buyer@example.test');
+  await form.getByTestId('line1').fill('10 Test Street');
+  await form.getByTestId('city').fill('London');
+  await form.getByTestId('postcode').fill('SW1A 1AA');
+  await form.getByTestId('continue-btn').click();
+  await expect(page.getByTestId('pay-btn')).toHaveText('Pay £58.50 Now →');
+  expect(payments).toHaveLength(1);
+  expect(payments[0]).toMatchObject({ kit_id: 'ground', promo_code: 'WELCOME10' });
+  expect(payments[0]).not.toHaveProperty('promo_visitor_token');
+  expect(claims).toHaveLength(0);
+  const events = await page.evaluate(() => Reflect.get(window, 'testWelcomeEvents') ?? []);
+  expect(events).toEqual(expect.arrayContaining([
+    ['checkout_offer_checked', expect.objectContaining({ result: 'applied', discount_percent: 10 })],
+    ['checkout_form_started', expect.objectContaining({ method: 'standard' })],
+    ['checkout_validation_failed', expect.objectContaining({ reason: 'email_invalid' })],
+    ['checkout_payment_ready', expect.objectContaining({ ref: 'pi_mock123', method: 'standard' })],
+  ]));
 });
 
 test('expired cached private claims do not reappear as usable discounts',async({page})=>{
@@ -370,7 +421,7 @@ test('a paid landing gets the discount even when the attribution service is bloc
   await page.goto('/?utm_source=ig&utm_medium=paid&offer=WELCOME10');
   await expect(page.locator('.guided-purchase-perks')).toContainText('£58.50');
   expect(resolveCalls).toBe(0);
-  await page.getByRole('button', { name: 'Compare kits', exact: true }).click();
+  await page.getByRole('button', { name: 'Shop kits', exact: true }).click();
   await page.getByRole('link', { name: 'Buy RITUAL', exact: true }).click();
   await expect(page.getByTestId('meta-promo-applied')).toContainText('Order total £76.50');
 });
@@ -427,7 +478,7 @@ test('a confirmed landing offer stays applied when the checkout recheck is tempo
   });
   await page.goto('/?offer=WELCOME10');
   await expect(page.locator('.guided-purchase-perks')).toContainText('£58.50');
-  await page.getByRole('button', { name: 'Compare kits', exact: true }).click();
+  await page.getByRole('button', { name: 'Shop kits', exact: true }).click();
   failCheckoutQuote = true;
   const recheck = page.waitForResponse(response => response.url().endsWith('/functions/v1/meta-promo') &&
     response.status() === 503 && response.request().postDataJSON().action === 'quote');

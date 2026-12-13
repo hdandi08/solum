@@ -7,9 +7,8 @@ async function makeMixed(page: Page) {
 }
 async function delivery(page: Page) {
   await page.getByTestId('first-name').fill('Test'); await page.getByTestId('email').fill('buyer@example.test');
-  await page.getByTestId('continue-btn').click();
   await page.getByTestId('line1').fill('10 Test Street'); await page.getByTestId('city').fill('London'); await page.getByTestId('postcode').fill('SW1A 1AA');
-  await page.getByTestId('delivery-btn').click();
+  await page.getByTestId('continue-btn').click();
 }
 for (const kit of ['ritual','ground']) test(`default ${kit} has obvious quantity controls beside the price`, async ({page}) => {
   await setup(page,{ritual:2,ground:4}); await page.goto(`/buy?kit=${kit}`);
@@ -133,8 +132,7 @@ test('declined wallet survives refresh and safely switches to card with buyer de
   await page.evaluate(()=>{window.__declinePayment=true;}); await page.getByTestId('mock-wallet').click();
   await expect(page.getByTestId('form-error')).toContainText('Try another card.');
   await page.reload(); await expect(page.getByTestId('email')).toHaveValue('buyer@example.test');
-  await page.getByTestId('continue-btn').click(); await expect(page.getByTestId('delivery-form')).toBeVisible();
-  await expect(page.getByTestId('line1')).toHaveValue('10 Test Street'); await page.getByTestId('delivery-btn').click();
+  await expect(page.getByTestId('line1')).toHaveValue('10 Test Street'); await page.getByTestId('continue-btn').click();
   await expect(page.getByTestId('pay-btn')).toHaveText('Pay £235 Now →');
   expect(requests[1]).toEqual({release:true}); expect(requests[2]).toMatchObject({items:mixed});
 });
@@ -156,8 +154,8 @@ test('card fallback retires a declined last-stock wallet before checking availab
   await page.getByTestId('mock-wallet').click();await expect(page.getByTestId('form-error')).toContainText('Try another card.');
   counts.ritual=0;counts.ground=0;await page.reload();await expect(page.getByTestId('email')).toHaveValue('buyer@example.test');
   await page.route('**/functions/v1/release-checkout-reservation',r=>{requests.push({release:true});counts.ritual=2;counts.ground=1;return r.fulfill({json:{released:true}});});
-  await page.getByTestId('continue-btn').click();await expect(page.getByTestId('delivery-form')).toBeVisible();
-  expect(requests[1]).toEqual({release:true});await page.getByTestId('delivery-btn').click();await expect(page.getByTestId('pay-btn')).toHaveText('Pay £235 Now →');
+  await page.getByTestId('continue-btn').click();await expect(page.getByTestId('pay-btn')).toHaveText('Pay £235 Now →');
+  expect(requests[1]).toEqual({release:true});
 });
 
 test('quantity edits preserve the compact on-site checkout introduction',async({page})=>{

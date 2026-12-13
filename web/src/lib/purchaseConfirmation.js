@@ -33,9 +33,14 @@ function rememberedItems(reference, storage) {
   } catch { return undefined; }
 }
 
+export function checkoutPaymentReference(clientSecret) {
+  if (typeof clientSecret !== 'string') return;
+  return /^(pi_[A-Za-z0-9]+)_secret_/.exec(clientSecret)?.[1];
+}
+
 export function rememberPaymentOrder(clientSecret, items, storage = browserStorage()) {
-  const reference = clientSecret?.split('_secret_')[0];
-  if (!/^pi_[A-Za-z0-9]+$/.test(reference ?? '')) return;
+  const reference = checkoutPaymentReference(clientSecret);
+  if (!reference) return;
   try { storage?.setItem(`${ORDER_PREFIX}${reference}`, JSON.stringify({ items, savedAt: Date.now() })); } catch { /* Redirect recovery may be unavailable; never infer quantities from a URL amount. */ }
 }
 

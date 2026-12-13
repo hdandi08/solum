@@ -104,8 +104,8 @@ async function mockedPromoPayments(page:Page,requests:Record<string,unknown>[]){
  });
 }
 async function startCard(page:Page){
- await page.getByTestId('first-name').fill('Test');await page.getByTestId('continue-btn').click();
- await page.getByTestId('line1').fill('10 Test Street');await page.getByTestId('city').fill('London');await page.getByTestId('postcode').fill('SW1A 1AA');await page.getByTestId('delivery-btn').click();
+ await page.getByTestId('first-name').fill('Test');
+ await page.getByTestId('line1').fill('10 Test Street');await page.getByTestId('city').fill('London');await page.getByTestId('postcode').fill('SW1A 1AA');await page.getByTestId('continue-btn').click();
 }
 test('mixed discounted card snapshot survives refresh and paid receipt',async({page})=>{
  const requests=await offerSetup(page);await mockedPromoPayments(page,requests);await claimOffer(page);
@@ -193,10 +193,10 @@ test('an unknown payment from another page suppresses claiming until its checkou
 
 test('lost card creation response restores buyer address and mixed order then retries the original request identity',async({page})=>{
  const requests=await offerSetup(page);await claimOffer(page);await page.getByRole('button',{name:'Increase RITUAL quantity'}).click();await page.getByRole('button',{name:'Add GROUND kit'}).click();
- const lost:any[]=[];await page.route('**/functions/v1/create-first-box-payment-intent',route=>{lost.push(route.request().postDataJSON());return route.abort();});await startCard(page);await expect(page.getByTestId('delivery-error')).toContainText('Failed to fetch');
+ const lost:any[]=[];await page.route('**/functions/v1/create-first-box-payment-intent',route=>{lost.push(route.request().postDataJSON());return route.abort();});await startCard(page);await expect(page.getByTestId('form-error')).toContainText('Failed to fetch');
  await page.reload();await expect(page.getByTestId('first-name')).toHaveValue('Test');await expect(page.getByTestId('email')).toHaveValue('buyer@example.test');await expect(page.getByTestId('kits-confirm')).toContainText('£211.50');await expect(page.getByTestId('pending-payment-recovery')).toBeVisible();
  await page.getByTestId('mock-wallet').click();await expect(page.getByTestId('form-error')).toContainText('original details and card checkout');await expect(page.getByTestId('continue-btn')).toBeEnabled();expect(lost).toHaveLength(1);
- await mockedPromoPayments(page,requests);await page.getByTestId('continue-btn').click();await expect(page.getByTestId('line1')).toHaveValue('10 Test Street');await expect(page.getByTestId('city')).toHaveValue('London');await expect(page.getByTestId('postcode')).toHaveValue('SW1A 1AA');await page.getByTestId('delivery-btn').click();await expect(page.getByTestId('pay-btn')).toHaveText('Pay £211.50 Now →');
+ await mockedPromoPayments(page,requests);await expect(page.getByTestId('line1')).toHaveValue('10 Test Street');await expect(page.getByTestId('city')).toHaveValue('London');await expect(page.getByTestId('postcode')).toHaveValue('SW1A 1AA');await page.getByTestId('continue-btn').click();await expect(page.getByTestId('pay-btn')).toHaveText('Pay £211.50 Now →');
  const recovered:any=requests.find(r=>r.promo_code);expect(recovered.reservation_request_id).toBe(lost[0].reservation_request_id);expect(recovered.items).toEqual(lost[0].items);
  await page.getByRole('button',{name:'Edit kits',exact:true}).click();await expect(page.getByTestId('kit-quantity-editor')).toBeVisible();await page.getByRole('button',{name:'Cancel',exact:true}).click();await expect(page.getByTestId('pending-payment-recovery')).not.toBeVisible();await page.getByTestId('mock-wallet').click();await expect(page.getByTestId('success-order')).toContainText('£211.50');
 });

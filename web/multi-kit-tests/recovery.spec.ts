@@ -16,19 +16,19 @@ for(const flow of ['buy','express']) test(`flag-off ${flow} recovery preserves a
   }
   if(flow==='buy') {
     await expect(page.getByTestId('pay-btn')).toHaveText('Pay £235 Now →');
-    await page.getByRole('button',{name:'← Back to delivery',exact:true}).click();
+    await page.getByRole('button',{name:'← Back to contact & delivery',exact:true}).click();
     await expect(page.getByTestId('pay-error')).toContainText('Your payment is still processing.');
     await expect(page.getByTestId('pay-btn')).toHaveText('Pay £235 Now →');
     expect(requests.filter(body=>!body.release)).toHaveLength(0);
-    processing=false;await page.getByRole('button',{name:'← Back to delivery',exact:true}).click();
+    processing=false;await page.getByRole('button',{name:'← Back to contact & delivery',exact:true}).click();
   } else {
     await expect(page.getByTestId('kits-confirm')).toContainText('£235');await expect(page.getByTestId('mock-wallet')).toHaveCount(0);
     await page.getByTestId('continue-btn').click();await expect(page.getByTestId('form-error')).toContainText('Your payment is still processing.');
     await expect(page.getByTestId('kits-confirm')).toContainText('£235');expect(requests.filter(body=>!body.release)).toHaveLength(0);
     processing=false;await page.getByTestId('continue-btn').click();
-    await expect(page.getByTestId('kit-confirm')).toContainText('£85');await page.getByTestId('continue-btn').click();
+    await expect(page.getByTestId('kit-confirm')).toContainText('£85');
   }
-  await expect(page.getByTestId('delivery-form')).toBeVisible();await page.getByTestId('delivery-btn').click();
+  await expect(page.getByTestId('details-form')).toBeVisible();await page.getByTestId('continue-btn').click();
   await expect(page.getByTestId('pay-btn')).toHaveText('Pay £85 Now →');
   const created=requests.filter(body=>!body.release);expect(created).toHaveLength(1);expect(created[0]).not.toHaveProperty('items');expect(created[0].kit_id).toBe('ritual');
   expect(new URL(page.url()).searchParams.has('items')).toBe(false);

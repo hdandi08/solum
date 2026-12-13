@@ -1,7 +1,7 @@
 import { paymentKitOrder } from '../lib/kitOrder.js';
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { rememberPaymentResult, rememberPaymentOrder } from '../lib/purchaseConfirmation.js';
+import { checkoutPaymentReference, rememberPaymentResult, rememberPaymentOrder } from '../lib/purchaseConfirmation.js';
 import {localiseReservation,withReservationAttempt,clearReservationAttempt,canConfirmReservation,releaseReservation} from '../lib/reservation.js';
 import { ExpressCheckoutElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import {
@@ -119,7 +119,9 @@ export default function ExpressCheckout({
       const analyticsItems = order.totalQuantity > 1 ? order.items : undefined;
       const value = order.amountPence / 100;
       identify(buyer.email, { first_name: buyer.firstName, kit: analyticsKit, source });
-      capture(EXPRESS_CHECKOUT_EVENTS.initiated, { ...guidedAttribution, kit: analyticsKit, source, price: value, items: order.items, total_quantity: order.totalQuantity, method: 'express', wallet: event.expressPaymentType });
+      const ref = checkoutPaymentReference(data.client_secret);
+      capture('checkout_payment_ready', { ...guidedAttribution, ref, kit: analyticsKit, source, method: 'express', wallet: event.expressPaymentType });
+      capture(EXPRESS_CHECKOUT_EVENTS.initiated, { ...guidedAttribution, ref, kit: analyticsKit, source, price: value, items: order.items, total_quantity: order.totalQuantity, method: 'express', wallet: event.expressPaymentType });
       fbInitiateCheckout(analyticsKit, value, { email: buyer.email }, analyticsItems);
       ttqIdentify(buyer.email);
       ttqInitiateCheckout(analyticsKit, kitName, value, analyticsItems);

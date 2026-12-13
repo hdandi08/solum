@@ -1,9 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { rememberPaymentResult, resolvePurchaseConfirmation, claimPurchaseEvent } from './purchaseConfirmation.js';
+import { checkoutPaymentReference, rememberPaymentResult, resolvePurchaseConfirmation, claimPurchaseEvent } from './purchaseConfirmation.js';
 const storage = () => { const values = new Map(); return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) }; };
 const paid = { id: 'pi_paid', status: 'succeeded', amount: 8500, currency: 'gbp', livemode: true };
 afterEach(() => vi.useRealTimers());
 describe('purchase confirmation', () => {
+  it('uses only the public payment reference for analytics', () => {
+    expect(checkoutPaymentReference('pi_paid123_secret_hidden')).toBe('pi_paid123');
+    expect(checkoutPaymentReference('hidden_secret_value')).toBeUndefined();
+    expect(checkoutPaymentReference(null)).toBeUndefined();
+  });
   it('does not confirm an arbitrary success URL', async () => {
     expect(await resolvePurchaseConfirmation({ reference: 'pi_madeup', storage: storage() })).toEqual({ status: 'unverified' });
   });

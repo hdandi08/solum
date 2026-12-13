@@ -21,7 +21,7 @@ it('leads with the starting price and features RITUAL with press above the kit p
   const html = renderToStaticMarkup(<MemoryRouter><GuidedShowerPage /></MemoryRouter>);
   const heroCopy = html.indexOf('class="guided-hero-copy"');
   const esquire = html.indexOf('alt="Esquire"');
-  const start = html.indexOf('>Get my kit</button>', heroCopy);
+  const start = html.indexOf('>Shop kits</button>', heroCopy);
   const price = html.indexOf('<strong>Kits from £65</strong>', heroCopy);
   const heading = html.indexOf('A deeper clean that lasts.', heroCopy);
   const kitPhoto = html.indexOf('alt="Inside the SOLUM RITUAL box with all included products and tools');
@@ -36,7 +36,7 @@ it('leads with the starting price and features RITUAL with press above the kit p
   expect(html.slice(price, heading)).toContain('Free UK delivery');
   expect(price).toBeLessThan(start);
   expect(heading).toBeLessThan(start);
-  expect(html).toContain('Compare kits</button>');
+  expect(html.indexOf('>Help me choose</button>', start)).toBeGreaterThan(start);
   expect(html).toMatch(/<button[^>]*>Why SOLUM<\/button>/);
   expect(html).not.toMatch(/href="\/full#what"[^>]*>Why SOLUM<\/a>/);
   expect(html).toContain('<figcaption>Inside RITUAL · £85</figcaption>');

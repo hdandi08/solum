@@ -11,11 +11,10 @@ test('fresh card checkout shows its server reservation timer within the payment 
   await page.goto('/buy?kit=ground');
   await page.getByPlaceholder('James',{exact:true}).fill('Harsha');
   await page.getByPlaceholder('james@example.com').fill('harsha@ecompilers.com');
-  await page.getByTestId('continue-btn').click();
   await page.getByPlaceholder('14 Example Street').fill('10 Test Street');
   await page.getByPlaceholder('London',{exact:true}).fill('London');
   await page.getByPlaceholder('SW1A 1AA').fill('SW1A 1AA');
-  await page.getByTestId('delivery-form').getByRole('button',{name:/continue/i}).click();
+  await page.getByTestId('continue-btn').click();
   const timer=page.getByTestId('reservation-timer');
   await expect(timer).toBeVisible();
   await expect(timer).toContainText('Your kit is reserved for');
@@ -49,7 +48,7 @@ test('expired reservation blocks payment and releases before retry, keeping deta
   await expect(page.getByTestId('reservation-timer')).toContainText('Your reservation has ended');
   await expect(page.getByTestId('pay-btn')).toBeDisabled();
   await page.getByRole('button',{name:'Check availability again'}).click();
-  await expect(page.getByTestId('delivery-form')).toBeVisible();
+  await expect(page.getByTestId('details-form')).toBeVisible();
   await expect(page.getByPlaceholder('14 Example Street')).toHaveValue('10 Test Street');
   expect(released).toBe(1);
 });

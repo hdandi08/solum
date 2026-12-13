@@ -8,7 +8,7 @@ import { multiKitCheckoutEnabled, multiKitEnvironmentAllowed, normalizeKitItems,
 import { deliverySummary } from '../lib/deliverySummary.js';
 import { captureCampaignAttribution } from '../lib/campaignAttribution.js';
 import { guidedCheckoutAttribution, resolveBuyKit } from '../lib/buyLanding.js';
-import { rememberPaymentResult, rememberPaymentOrder } from '../lib/purchaseConfirmation.js';
+import { checkoutPaymentReference, rememberPaymentResult, rememberPaymentOrder } from '../lib/purchaseConfirmation.js';
 import ReservationTimer, { useReservationDeadline } from '../components/ReservationTimer.jsx';
 import {restorePendingPromoAttempt, assertReservationEditable, localiseReservation, canConfirmReservation, withReservationAttempt, clearReservationAttempt, releaseReservation } from '../lib/reservation.js';
 import { useState, useEffect, useLayoutEffect, useRef, Fragment } from 'react';
@@ -117,8 +117,11 @@ const CSS = `
 .by-express-status{margin:0 0 10px;color:var(--stone);font-size:13px;line-height:1.4;}
 .by-express-skel{position:absolute;inset:0;height:48px;pointer-events:none;background:linear-gradient(90deg,var(--char) 25%,#232936 50%,var(--char) 75%);background-size:200% 100%;animation:byShimmer 1.2s linear infinite;border-radius:6px;margin-bottom:8px;}
 @keyframes byShimmer{to{background-position:-200% 0;}}
-.by-express-or{display:flex;align-items:center;gap:14px;margin:18px 0 22px;color:var(--stone);font-size:11px;letter-spacing:3px;text-transform:uppercase;font-weight:600;}
-.by-express-or::before,.by-express-or::after{content:'';flex:1;height:1px;background:var(--line);}
+.by-card-choice{display:flex;justify-content:flex-end;margin:4px 0 10px;}
+.by-card-choice button{min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:6px;color:#F0ECE2;background:#181C24;font:inherit;font-size:.875rem;font-weight:600;cursor:pointer;}
+.by-card-choice button:focus-visible{outline:2px solid #4A8FC7;outline-offset:3px;}
+.by-card-form{scroll-margin-top:calc(84px + var(--offerbar-h));}
+.by-card-form .co-step-heading:not(:first-child){margin-top:18px;}
 .by-kit-award-label{display:block;font-size:13px;font-weight:600;color:var(--blit);letter-spacing:.3px;margin:4px 0 6px;}
 .by-contents-image{display:block;margin:16px 0;color:var(--bone);font-size:14px;}
 .by-contents-image img{display:block;width:100%;height:auto;margin-bottom:8px;}
@@ -198,7 +201,6 @@ const CSS = `
   .co-form-trust{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;padding:10px 12px;margin-bottom:12px;}
   .co-form-trust-line{font-size:12px;}
   .by-express-consent{margin-top:7px;}
-  .by-express-or{margin:12px 0 16px;}
   .by-express-wrap + .co-progress{display:none;}
   .co-progress{margin-bottom:24px;}
 }
@@ -264,8 +266,8 @@ const CSS = `
 
 // ── Progress bar ──────────────────────────────────────────────────────────────
 
-const STEPS = ['details', 'delivery', 'payment'];
-const STEP_LABELS = ['Details', 'Delivery', 'Payment'];
+const STEPS = ['details', 'payment'];
+const STEP_LABELS = ['Contact & delivery', 'Payment'];
 
 function ProgressBar({ step }) {
   const idx = STEPS.indexOf(step);
@@ -612,6 +614,8 @@ function StepPayment({ activeKit, order, price, payInfo, form, source, onBack, o
       <div className="co-payment-element-wrap">
         <PaymentElement
           onChange={(e) => setPaymentType(e.value?.type ?? 'card')}
+          onReady={() => capture('checkout_payment_ready', { ref: checkoutPaymentReference(payInfo.client_secret), kit: activeKit.id, source, method: 'standard' })}
+          onLoadError={() => capture('checkout_error', { kit: activeKit.id, source, stage: 'payment_element', message: '' })}
           options={{
             layout: 'tabs',
             fields: { billingDetails: 'never' },
@@ -646,7 +650,7 @@ function StepPayment({ activeKit, order, price, payInfo, form, source, onBack, o
       </div>
 
       <button type="button" className="co-back-btn" disabled={loading} onClick={() => editPayment(onBack)}>
-        ← Back to delivery
+        ← Back to contact & delivery
       </button>
     </form>
   );
@@ -736,6 +740,8 @@ export default function BuyPage() {
 
   // Kit CTAs and the sticky bar scroll to wallets + the details form.
   const formStartRef = useRef(null);
+  const cardFormRef = useRef(null);
+  const startedCardForm = useRef(false);
   const scrollToForm = () => formStartRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   const [inventory, setInventory]       = useState(null);
@@ -746,7 +752,7 @@ export default function BuyPage() {
   const [expressBusy, setExpressBusy] = useState(false);
   const [pendingRecovery, setPendingRecovery] = useState(null);
   const expressAttempt = useRef(null);
-  const [step, setStep]                 = useState('details'); // details | delivery | payment | soldout
+  const [step, setStep]                 = useState('details'); // details | payment | soldout
   const [form, setForm]                 = useState({ first_name: '', last_name: '', email: '', phone: '', line1: '', line2: '', city: '', county: '', postcode: '' });
   const [loading, setLoading]           = useState(false);
   const [error, setError]               = useState('');
@@ -770,7 +776,7 @@ export default function BuyPage() {
   const continueInApp = () => {
     try { sessionStorage.setItem(IAB_CONTINUE_KEY, '1'); } catch { /* unavailable */ }
     setIabContinued(true);
-    requestAnimationFrame(() => formStartRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    requestAnimationFrame(focusCardForm);
   };
 
   const authHeaders = { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}` };
@@ -963,68 +969,74 @@ export default function BuyPage() {
     } finally { setLoading(false); }
   }
 
-  // ── Step 1: details validation ────────────────────────────────────────────
+  function focusCardForm() {
+    const cardForm = cardFormRef.current;
+    cardForm?.focus({ preventScroll: true });
+    cardForm?.scrollIntoView({ block: 'start' });
+  }
 
-  async function handleDetailsNext(e) {
+  function trackCardFormStart(e) {
+    if (startedCardForm.current || e.target.tagName !== 'INPUT') return;
+    startedCardForm.current = true;
+    capture('checkout_form_started', { ...guidedAttribution, source, kit: selectedKit, method: 'standard' });
+  }
+
+  async function handleCardDetails(e) {
     e.preventDefault();
     if (checkoutBusy || quantityEditorOpen || offerUnresolved) return;
     setError('');
-    try { assertReservationEditable('express',expressAttempt.current,true); promoPaymentFields(promo, form.email); } catch(cause) { setError(cause.message); return; }
-    if (!form.first_name.trim()) { setError('First name is required.'); return; }
-    const emailVal = form.email.trim();
-    if (!emailVal || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
-      setError('Please enter a valid email address.'); return;
-    }
-    if (form.phone.trim() && !isValidUKPhone(form.phone)) {
-      setError('Please enter a valid UK phone number (e.g. 07700 900000 or +44 7700 900000).'); return;
+    function rejectDetails(reason, message) {
+      capture('checkout_validation_failed', { ...guidedAttribution, source, kit: selectedKit, method: 'standard', reason });
+      setError(message);
     }
 
-    // MX record check — catches typos like gmail.con, hotmal.com etc.
-    // Blocks only on a definitive NXDOMAIN / no-MX answer; timeouts and
-    // resolver errors always let the buyer through (see lib/emailMx.js).
-    setLoading(true);
-    const domain = emailVal.split('@')[1];
-    const mxVerdict = await checkEmailDomain(domain);
-    if (mxVerdict === 'invalid') {
-      capture('email_mx_blocked', { domain, kit: selectedKit, source });
-      setError(`We couldn't find a mail server for ${domain}. Please double-check your email.`);
-      setLoading(false); return;
-    }
-    try { if (await retireExpressAttempt()) { setLoading(false); return; } }
-    catch (cause) { setError(cause.message); setLoading(false); return; }
-    // Refresh stale display data; an outage is unknown, never "sold out".
-    // The server checks again before creating a payment.
-    let latestInventory = null;
-    try { latestInventory = await readCheckoutInventory(SUPABASE_URL, authHeaders); } catch { /* authoritative check at payment */ }
-    setInventory(latestInventory);
-    const stockError = kitStockError(items, latestInventory);
-    if (stockError && order.totalQuantity > 1) { setError(stockError); setLoading(false); setQuantityEditorOpen(true); return; }
-    const kitSoldOut = latestInventory?.[selectedKit]?.available === false;
-    if (kitSoldOut) {
-      await showSoldOut();
+    try {
+      assertReservationEditable('express', expressAttempt.current, true);
+      promoPaymentFields(promo, form.email);
+    } catch (cause) {
+      rejectDetails('offer_or_reservation', cause.message);
       return;
     }
-
-    capture('checkout_details_submitted', { kit: order.totalQuantity > 1 ? null : selectedKit, items: order.items, total_quantity: order.totalQuantity, source });
-    setLoading(false);
-    setStep('delivery');
-    jumpTop();
-  }
-
-  // ── Step 2: delivery → create payment intent ──────────────────────────────
-
-  async function handleDeliveryNext(e) {
-    e.preventDefault();
-    if (checkoutBusy || quantityEditorOpen) return;
-    if (offerUnresolved) { setStep('details'); jumpTop(); return; }
-    setError('');
-    if (!form.line1.trim()) { setError('Address line 1 is required.'); return; }
-    if (!form.city.trim())  { setError('City is required.'); return; }
-    if (!form.postcode.trim()) { setError('Postcode is required.'); return; }
+    const emailVal = form.email.trim();
+    if (!form.first_name.trim()) return rejectDetails('first_name_required', 'First name is required.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) return rejectDetails('email_invalid', 'Please enter a valid email address.');
+    if (form.phone.trim() && !isValidUKPhone(form.phone)) return rejectDetails('phone_invalid', 'Please enter a valid UK phone number (e.g. 07700 900000 or +44 7700 900000).');
 
     setLoading(true);
     try {
-      if (await retireExpressAttempt()) { setStep('details'); return; }
+      // An invalid MX result can catch a typo. Resolver failures let the shopper through.
+      const domain = emailVal.split('@')[1];
+      if (await checkEmailDomain(domain) === 'invalid') {
+        capture('email_mx_blocked', { domain, kit: selectedKit, source });
+        rejectDetails('email_domain_invalid', `We couldn't find a mail server for ${domain}. Please double-check your email.`);
+        return;
+      }
+      try {
+        if (await retireExpressAttempt()) return;
+      } catch (cause) {
+        rejectDetails('wallet_reservation_unavailable', cause.message);
+        return;
+      }
+      // Refresh the display inventory. The payment endpoint still enforces stock.
+      let latestInventory = null;
+      try { latestInventory = await readCheckoutInventory(SUPABASE_URL, authHeaders); } catch { /* Authoritative check at payment. */ }
+      setInventory(latestInventory);
+      const stockError = kitStockError(items, latestInventory);
+      if (stockError && order.totalQuantity > 1) {
+        setError(stockError);
+        setQuantityEditorOpen(true);
+        return;
+      }
+      if (latestInventory?.[selectedKit]?.available === false) {
+        await showSoldOut(form);
+        return;
+      }
+
+      if (!form.line1.trim()) return rejectDetails('address_required', 'Address line 1 is required.');
+      if (!form.city.trim()) return rejectDetails('city_required', 'City is required.');
+      if (!form.postcode.trim()) return rejectDetails('postcode_required', 'Postcode is required.');
+
+      capture('checkout_details_submitted', { kit: order.totalQuantity > 1 ? null : selectedKit, items: order.items, total_quantity: order.totalQuantity, source });
       const requestBody = await buildFirstBoxPaymentIntentBody({
         kitId: selectedKit,
         items,
@@ -1069,7 +1081,7 @@ export default function BuyPage() {
       rememberPaymentOrder(data.client_secret, confirmedOrder.promo ? confirmedOrder : confirmedOrder.items);
       identify(form.email.trim().toLowerCase(), { first_name: form.first_name.trim(), kit: selectedKit, source });
       capture('checkout_delivery_submitted', { kit: order.totalQuantity > 1 ? null : selectedKit, items: confirmedOrder.items, total_quantity: confirmedOrder.totalQuantity, source });
-      capture('checkout_initiated', { ...guidedAttribution, kit: order.totalQuantity > 1 ? null : selectedKit, source, price: confirmedOrder.amountPence / 100, items: confirmedOrder.items, total_quantity: confirmedOrder.totalQuantity, method: 'standard' });
+      capture('checkout_initiated', { ...guidedAttribution, ref: checkoutPaymentReference(data.client_secret), kit: order.totalQuantity > 1 ? null : selectedKit, source, price: confirmedOrder.amountPence / 100, items: confirmedOrder.items, total_quantity: confirmedOrder.totalQuantity, method: 'standard' });
       fbInitiateCheckout(order.totalQuantity > 1 ? null : selectedKit, confirmedOrder.amountPence / 100, { email: form.email.trim().toLowerCase(), phone: form.phone.trim() }, order.totalQuantity > 1 ? confirmedOrder.items : undefined);
       ttqIdentify(form.email.trim().toLowerCase());
       ttqInitiateCheckout(order.totalQuantity > 1 ? null : selectedKit, confirmedOrder.label, confirmedOrder.amountPence / 100, order.totalQuantity > 1 ? confirmedOrder.items : undefined);
@@ -1094,13 +1106,13 @@ export default function BuyPage() {
     }
   }
 
-  async function leavePayment(nextStep) {
+  async function leavePayment() {
     await releaseReservation(SUPABASE_URL,authHeaders,payInfo);
     clearReservationAttempt('buy');
     setPendingRecovery(null);
     try { setInventory(await readCheckoutInventory(SUPABASE_URL, authHeaders)); } catch { setInventory(null); }
     if (!MULTI_KIT_ENABLED && payInfo?.checkout_flow === 'multi_kit_v1') resetSingleKit(selectedKit);
-    setClientSecret(null); setPayInfo(null); setStep(nextStep); jumpTop();
+    setClientSecret(null); setPayInfo(null); setStep('details'); jumpTop();
   }
 
   // ── Shared header + summary props ─────────────────────────────────────────
@@ -1332,10 +1344,10 @@ export default function BuyPage() {
                 payInfo={payInfo}
                 form={form}
                 source={source}
-                onEditOrder={async () => { await leavePayment('details'); setQuantityEditorOpen(true); }}
-                onRestart={() => leavePayment('delivery')}
-                onBack={() => leavePayment('delivery')}
-                onEditDetails={() => leavePayment('details')}
+                onEditOrder={async () => { await leavePayment(); setQuantityEditorOpen(true); }}
+                onRestart={leavePayment}
+                onBack={leavePayment}
+                onEditDetails={leavePayment}
               />
             </div>
             <BuyOrderSummary {...headerProps} />
@@ -1368,10 +1380,6 @@ export default function BuyPage() {
           )}
 
           <>
-              {/* The details step progress bar sits after the kit choice and trust
-                  strip; delivery starts with its progress marker. */}
-              {step === 'delivery' && <ProgressBar step="delivery" />}
-
               {/* Establish proof and the product promise without gating checkout. */}
               {step === 'details' && (
                 <BuyIntroduction kitId={selectedKit} />
@@ -1509,6 +1517,11 @@ export default function BuyPage() {
 
               {step === 'details' && !quantityEditorOpen && (
                 <div className="by-express-wrap" ref={formStartRef} data-testid="express-checkout">
+                  {!iabGate && (
+                    <div className="by-card-choice">
+                      <button type="button" onClick={focusCardForm}>Pay by card</button>
+                    </div>
+                  )}
                   {iabGate ? (
                     <IabCheckoutGate
                       key={`${kitSelectionParam(items)}:${order.promo?.code ?? "gross"}`}
@@ -1529,36 +1542,27 @@ export default function BuyPage() {
                       {kitPickerOpen && <CheckoutDispatch dispatch={typeof window === 'undefined' || inventory?.[selectedKit]?.available === false ? null : dispatch} />}
                       <ExpressCheckoutIntro />
                       {expressCheckoutElement}
-                      {expressAvailable && (
-                        <>
-                          <ExpressCheckoutConsent />
-                          <div className="by-express-or"><span>or pay by card</span></div>
-                        </>
-                      )}
+                      {expressAvailable && <ExpressCheckoutConsent />}
                     </>
                   )}
                 </div>
               )}
 
-              {step === 'details' && iabGate && error && <p className="co-error" role="alert">{error}</p>}
               {step === 'details' && !iabGate && <ProgressBar step="details" />}
 
               {step === 'details' && pendingRecovery && <p className="meta-promo-inline" role="status" data-testid="pending-payment-recovery">We could not confirm your previous payment attempt. Your original order and details are restored. {pendingRecovery === 'express' ? 'Retry the same wallet with its original delivery details to recover that payment.' : 'Continue with these details and delivery address to recover that payment.'}</p>}
 
-              {/* Step 1: Details */}
-              {step === 'details' && !iabGate && !quantityEditorOpen && (
-                <form onSubmit={handleDetailsNext} noValidate data-testid="details-form">
-                  <div className="co-step-heading">Your Details.</div>
-                  <div className="co-step-subhead">Takes 60 seconds. We only ask what we need.</div>
-
+              {step === 'details' && !quantityEditorOpen && (
+                <form ref={cardFormRef} className="by-card-form" tabIndex={-1} aria-labelledby="card-contact-heading" onFocus={trackCardFormStart} onSubmit={handleCardDetails} noValidate data-testid="details-form">
+                  <h2 id="card-contact-heading" className="co-step-heading">Contact &amp; delivery</h2>
                   <div className="co-row">
                     <div className="co-field">
-                      <label className="co-label">First Name</label>
-                      <input className="co-input" type="text" value={form.first_name} onChange={onChange('first_name')} placeholder="James" autoComplete="given-name" data-testid="first-name" />
+                      <label className="co-label" htmlFor="buy-card-first-name">First Name</label>
+                      <input id="buy-card-first-name" className="co-input" type="text" value={form.first_name} onChange={onChange('first_name')} placeholder="James" autoComplete="given-name" data-testid="first-name" />
                     </div>
                     <div className="co-field">
-                      <label className="co-label">Last Name <span className="co-label-opt">optional</span></label>
-                      <input className="co-input" type="text" value={form.last_name} onChange={onChange('last_name')} placeholder="Smith" autoComplete="family-name" />
+                      <label className="co-label" htmlFor="buy-card-last-name">Last Name <span className="co-label-opt">optional</span></label>
+                      <input id="buy-card-last-name" className="co-input" type="text" value={form.last_name} onChange={onChange('last_name')} placeholder="Smith" autoComplete="family-name" />
                     </div>
                   </div>
 
@@ -1568,53 +1572,33 @@ export default function BuyPage() {
                   </div>
 
                   <div className="co-field">
-                    <label className="co-label">Phone <span className="co-label-opt">optional · for delivery updates</span></label>
-                    <input className="co-input" type="tel" value={form.phone} onChange={onChange('phone')} placeholder="+44 7700 900000" autoComplete="tel" data-testid="phone" />
+                    <label className="co-label" htmlFor="buy-card-phone">Phone <span className="co-label-opt">optional · for delivery updates</span></label>
+                    <input id="buy-card-phone" className="co-input" type="tel" value={form.phone} onChange={onChange('phone')} placeholder="+44 7700 900000" autoComplete="tel" data-testid="phone" />
                   </div>
 
-                  {error && <div className="co-error" data-testid="form-error">{error}</div>}
-
-                  <button className="co-submit" type="submit" disabled={checkoutBusy || offerUnresolved} data-testid="continue-btn">
-                    {loading ? 'Saving…' : 'Next: Delivery →'}
-                  </button>
-
-                  <div className="co-inline-trust">
-                    <div className="co-inline-trust-item">
-                      <span>🔒</span>
-                      <span>Your information is encrypted and never sold</span>
-                    </div>
-                  </div>
-                </form>
-              )}
-              {step === 'details' && !iabGate && !quantityEditorOpen && <InAppBrowserBanner variant="inline" />}
-
-              {/* Step 2: Delivery */}
-              {step === 'delivery' && (
-                <form onSubmit={handleDeliveryNext} noValidate data-testid="delivery-form">
-                  <div className="co-step-heading">Delivery.</div>
-                  <div className="co-step-subhead">UK delivery only · Royal Mail Tracked 48 · Free shipping</div>
-
+                  <h3 className="co-step-heading">Delivery address</h3>
+                  <p className="co-step-subhead">UK addresses only.</p>
                   <div className="co-field">
-                    <label className="co-label">Address Line 1</label>
-                    <input className="co-input" type="text" value={form.line1} onChange={onChange('line1')} placeholder="14 Example Street" autoComplete="address-line1" data-testid="line1" />
+                    <label className="co-label" htmlFor="buy-card-line1">Address Line 1</label>
+                    <input id="buy-card-line1" className="co-input" type="text" value={form.line1} onChange={onChange('line1')} placeholder="14 Example Street" autoComplete="address-line1" data-testid="line1" />
                   </div>
                   <div className="co-field">
-                    <label className="co-label">Address Line 2 <span className="co-label-opt">optional</span></label>
-                    <input className="co-input" type="text" value={form.line2} onChange={onChange('line2')} placeholder="Flat 2" autoComplete="address-line2" />
+                    <label className="co-label" htmlFor="buy-card-line2">Address Line 2 <span className="co-label-opt">optional</span></label>
+                    <input id="buy-card-line2" className="co-input" type="text" value={form.line2} onChange={onChange('line2')} placeholder="Flat 2" autoComplete="address-line2" />
                   </div>
                   <div className="co-row">
                     <div className="co-field">
-                      <label className="co-label">City / Town</label>
-                      <input className="co-input" type="text" value={form.city} onChange={onChange('city')} placeholder="London" autoComplete="address-level2" data-testid="city" />
+                      <label className="co-label" htmlFor="buy-card-city">City / Town</label>
+                      <input id="buy-card-city" className="co-input" type="text" value={form.city} onChange={onChange('city')} placeholder="London" autoComplete="address-level2" data-testid="city" />
                     </div>
                     <div className="co-field">
-                      <label className="co-label">Postcode</label>
-                      <input className="co-input" type="text" value={form.postcode} onChange={onChange('postcode')} placeholder="SW1A 1AA" autoComplete="postal-code" style={{ textTransform: 'uppercase' }} data-testid="postcode" />
+                      <label className="co-label" htmlFor="buy-card-postcode">Postcode</label>
+                      <input id="buy-card-postcode" className="co-input" type="text" value={form.postcode} onChange={onChange('postcode')} placeholder="SW1A 1AA" autoComplete="postal-code" style={{ textTransform: 'uppercase' }} data-testid="postcode" />
                     </div>
                   </div>
                   <div className="co-field">
-                    <label className="co-label">County <span className="co-label-opt">optional</span></label>
-                    <input className="co-input" type="text" value={form.county} onChange={onChange('county')} placeholder="Buckinghamshire" autoComplete="address-level1" />
+                    <label className="co-label" htmlFor="buy-card-county">County <span className="co-label-opt">optional</span></label>
+                    <input id="buy-card-county" className="co-input" type="text" value={form.county} onChange={onChange('county')} placeholder="Buckinghamshire" autoComplete="address-level1" />
                   </div>
 
                   <div className="co-ship-strip">
@@ -1625,17 +1609,13 @@ export default function BuyPage() {
                     </div>
                   </div>
 
-                  {error && <div className="co-error" data-testid="delivery-error">{error}</div>}
-
-                  <button className="co-submit" type="submit" disabled={checkoutBusy} data-testid="delivery-btn">
-                    {loading ? 'Preparing payment…' : 'Continue to Payment →'}
-                  </button>
-
-                  <button type="button" className="co-back-btn" onClick={() => { setError(''); setStep('details'); jumpTop(); }}>
-                    ← Back to your details
+                  {error && <div className="co-error" role="alert" data-testid="form-error">{error}</div>}
+                  <button className="co-submit" type="submit" disabled={checkoutBusy || offerUnresolved} data-testid="continue-btn">
+                    {loading ? 'Preparing payment…' : 'Continue to payment'}
                   </button>
                 </form>
               )}
+              {step === 'details' && !iabGate && !quantityEditorOpen && <InAppBrowserBanner variant="inline" />}
             </>
         </div>
 

@@ -96,7 +96,14 @@ export default function MetaPromoProvider({children}){
     if(publicCode){
      const {shared_offer:offer}=await request('quote',{offer:publicCode},landingUrl,attribution);
      const result={code:publicCode,offer:offer?.code===publicCode?offer:null};
-     if(version===revision.current&&!requestedOffer)checkedSharedOffer(result);
+     if (version === revision.current) {
+      capture('checkout_offer_checked', {
+       surface: new URL(landingUrl).pathname,
+       result: result.offer ? 'applied' : 'unavailable',
+       ...(result.offer ? { discount_percent: result.offer.discount_percent } : {}),
+      });
+      if (!requestedOffer) checkedSharedOffer(result);
+     }
      return result;
     }
     const {shared_offer:offer,...data}=await request('visit',checkedOffer?{offer:checkedOffer}:{},landingUrl,attribution);
@@ -108,6 +115,9 @@ export default function MetaPromoProvider({children}){
      return result;
     }
    }catch{
+    if (publicCode && version === revision.current) {
+     capture('checkout_offer_checked', { surface: new URL(landingUrl).pathname, result: 'retryable' });
+    }
     if(!publicCode)commit({...stateRef.current,eligible:false});
     if(checkedOffer&&version===revision.current&&!requestedOffer){
      const previous=sharedCheckRef.current;
