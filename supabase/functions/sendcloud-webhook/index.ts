@@ -1,8 +1,13 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2?target=deno';
 import { sendDeliveredEmail, sendFailedDeliveryEmail } from '../_shared/emails.ts';
 
+const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+const trustpilotAfsBcc = supabaseUrl === 'https://gvfptmjluxpngfjendbi.supabase.co'
+  ? Deno.env.get('TRUSTPILOT_AFS_BCC')
+  : undefined;
+
 const supabase = createClient(
-  Deno.env.get('SUPABASE_URL')!,
+  supabaseUrl,
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 );
 
@@ -108,7 +113,7 @@ Deno.serve(async (req) => {
     // Parent-order carrier state is only valid for one physical kit. Guard
     // tracking too, including callbacks with an unmapped carrier status.
     const { data: existingOrder, error: existingError } = await supabase
-      .from('orders').select('dispatch_status, kit_quantity, checkout_version').eq('id', orderNumber).single();
+      .from('orders').select('dispatch_status, kit_quantity, checkout_version, status, delivered_at').eq('id', orderNumber).single();
     if (existingError || !existingOrder) return new Response('DB error', {status:500});
     const basket = existingOrder.checkout_version === 'product_basket_v1';
     if (!basket && (existingOrder.kit_quantity ?? 1) > 1) {
@@ -151,7 +156,10 @@ Deno.serve(async (req) => {
         if (customer?.email) {
           const statusMessage = (parcel.status as Record<string, unknown>)?.message as string | null ?? null;
           const emailResult = newDispatchStatus === 'delivered'
-            ? await sendDeliveredEmail(resendKey, customer.email, customer.first_name ?? null)
+            ? await sendDeliveredEmail(resendKey, customer.email, customer.first_name ?? null, {
+                orderId: orderNumber,
+                trustpilotBcc: existingOrder.status === 'paid' && !existingOrder.delivered_at ? trustpilotAfsBcc : undefined,
+              })
             : await sendFailedDeliveryEmail(resendKey, customer.email, customer.first_name ?? null, statusMessage);
           if (!emailResult.ok) console.error('SENDCLOUD_EMAIL_ERROR', emailResult.error, { orderNumber, newDispatchStatus });
           else console.log('SENDCLOUD_EMAIL_SENT', { orderNumber, newDispatchStatus, to: customer.email });

@@ -3,7 +3,7 @@
 const FROM = 'SOLUM <no-reply@orders.bysolum.co.uk>';
 const LOGO = 'https://bysolum.co.uk/solum-wordmark-email.png';
 
-function base(content: string): string {
+function base(content: string, metadata = ''): string {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -34,16 +34,30 @@ function base(content: string): string {
 </table>
 </td></tr>
 </table>
+${metadata}
 </body>
 </html>`;
 }
 
-async function send(resendKey: string, to: string, subject: string, html: string): Promise<{ ok: boolean; error?: string }> {
+async function send(
+  resendKey: string,
+  to: string,
+  subject: string,
+  html: string,
+  options: { bcc?: string; idempotencyKey?: string } = {},
+): Promise<{ ok: boolean; error?: string }> {
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
-      headers: { 'Authorization': `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: FROM, to: [to], subject, html }),
+      headers: {
+        'Authorization': `Bearer ${resendKey}`,
+        'Content-Type': 'application/json',
+        ...(options.idempotencyKey && { 'Idempotency-Key': options.idempotencyKey }),
+      },
+      body: JSON.stringify({
+        from: FROM, to: [to], subject, html,
+        ...(options.bcc && { bcc: [options.bcc] }),
+      }),
     });
     if (!res.ok) {
       const body = await res.text();
@@ -104,8 +118,18 @@ export async function sendDeliveredEmail(
   resendKey: string,
   to: string,
   firstName: string | null,
+  options: { orderId: string; trustpilotBcc?: string },
 ): Promise<{ ok: boolean; error?: string }> {
   const greeting = firstName ?? 'there';
+  const address = options.trustpilotBcc?.trim();
+  const bcc = address && /^[a-z0-9._+-]+@invite\.trustpilot\.com$/i.test(address) ? address : undefined;
+  const metadata = bcc
+    ? `<script type="application/json+trustpilot">${JSON.stringify({
+        recipientEmail: to,
+        ...(firstName && { recipientName: firstName }),
+        referenceId: options.orderId,
+      }).replaceAll('<', '\\u003c')}</script>`
+    : '';
 
   const html = base(`
   <tr><td style="background:#08090B;padding:48px 48px 32px;">
@@ -131,9 +155,12 @@ export async function sendDeliveredEmail(
     <p style="margin:0;font-size:13px;color:rgba(240,236,226,0.45);line-height:1.7;">
       If your parcel arrived damaged or anything is missing, reply to this email within 48 hours and we'll make it right.
     </p>
-  </td></tr>`);
+  </td></tr>`, metadata);
 
-  return send(resendKey, to, 'Your SOLUM kit has been delivered', html);
+  return send(resendKey, to, 'Your SOLUM kit has been delivered', html, {
+    bcc,
+    idempotencyKey: `order-delivered/${options.orderId}`,
+  });
 }
 
 // ── 3. Delivery failed / lost / returned ─────────────────────────────────────
