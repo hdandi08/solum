@@ -63,9 +63,12 @@ export async function sendDispatchEmail(
   firstName: string | null,
   trackingNumber: string | null,
   trackingUrl: string | null,
+  parcels?: Array<{ tracking_number: string; tracking_url: string | null; label: string }>,
 ): Promise<{ ok: boolean; error?: string }> {
   const greeting = firstName ?? 'there';
-  const trackingBlock = trackingNumber
+  const trackingBlock = parcels?.length
+    ? parcels.map(parcel => `<tr><td style="background:#08090B;padding:0 48px 16px;color:#F0ECE2;">${parcel.label} · <a href="${parcel.tracking_url ?? '#'}" style="color:#4A8FC7;">${parcel.tracking_number}</a></td></tr>`).join('')
+    : trackingNumber
     ? `<tr><td style="background:#08090B;padding:0 48px 40px;">
         <a href="${trackingUrl ?? '#'}" style="display:block;background:#181C24;border:1px solid #1e2530;padding:20px 28px;text-decoration:none;">
           <p style="margin:0 0 4px;font-size:9px;letter-spacing:4px;text-transform:uppercase;color:#4A8FC7;font-weight:700;">Tracking Number</p>
@@ -82,7 +85,7 @@ export async function sendDispatchEmail(
     </h1>
     <div style="width:48px;height:1px;background:#2E6DA4;margin-bottom:24px;"></div>
     <p style="margin:0 0 32px;font-size:15px;color:rgba(240,236,226,0.7);line-height:1.75;max-width:440px;">
-      Hey ${greeting} — your SOLUM kit has been packed and handed to the courier. Expect it in 2–3 working days.
+      Hey ${greeting} — your SOLUM order is ready for Royal Mail. Tracking updates after the first carrier scan.
     </p>
   </td></tr>
   ${trackingBlock}
@@ -92,7 +95,7 @@ export async function sendDispatchEmail(
     </p>
   </td></tr>`);
 
-  return send(resendKey, to, 'Your SOLUM kit is on its way', html);
+  return send(resendKey, to, 'Your SOLUM order is on its way', html);
 }
 
 // ── 2. Delivered ─────────────────────────────────────────────────────────────

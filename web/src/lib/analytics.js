@@ -56,6 +56,24 @@ export function initAnalytics() {
   return analyticsReady;
 }
 
+function commerceAnalyticsUrl(value) {
+  if (typeof value !== 'string' || !/^https?:\/\//.test(value)) return value;
+  try {
+    const url = new URL(value);
+    url.searchParams.delete('payment_intent_client_secret');
+    if (url.pathname === '/buy' && url.searchParams.get('from') === 'basket') url.searchParams.delete('payment');
+    return url.href;
+  } catch { return value; }
+}
+
+function redactPaymentUrls(properties) {
+  if (!properties || typeof properties !== 'object' || Array.isArray(properties)) return properties;
+  return Object.fromEntries(Object.entries(properties).map(([key, value]) => [
+    key,
+    key === '$set' || key === '$set_once' ? redactPaymentUrls(value) : commerceAnalyticsUrl(value),
+  ]));
+}
+
 async function loadPostHog(bootstrap, landingUrl, landingExperience) {
   ({ default: posthog } = await import('posthog-js'));
   posthog.init(KEY, {
@@ -70,7 +88,7 @@ async function loadPostHog(bootstrap, landingUrl, landingExperience) {
     capture_performance: { web_vitals: true },
     // Includes automatic pageviews and clicks as well as explicit funnel events.
     before_send: (event) => {
-      if (event) event.properties = { ...event.properties, ...getLandingExperience() };
+      if (event) event.properties = redactPaymentUrls({ ...event.properties, ...getLandingExperience() });
       return event;
     },
     person_profiles: 'identified_only',
@@ -161,7 +179,7 @@ function sendMetaCapi(eventName, eventId, payload = {}) {
       body: JSON.stringify({
         event_name: eventName,
         event_id: eventId,
-        source_url: window.location.href,
+        source_url: commerceAnalyticsUrl(window.location.href),
         fbp,
         fbc,
         ...payload,
@@ -212,7 +230,7 @@ export function fbViewContent(kitId, value = kitId === 'ground' ? 65 : 85) {
   sendMetaCapi('ViewContent', eventId, { kit_id: kitId, value });
 }
 
-// An explicit kit addition. Pixel and CAPI use the same amount and item quantities.
+// Pixel and CAPI use the same amount and item quantities for an explicit addition.
 export function fbAddToCart(kitId, kitName, value, quantity = 1) {
   const eventId = newEventId();
   const contents = [{ id: kitId, quantity, item_price: Math.round(value * 100 / quantity) / 100 }];
@@ -222,8 +240,8 @@ export function fbAddToCart(kitId, kitName, value, quantity = 1) {
 
 function metaOrderFields(kitId, items) {
   return items?.length ? {
-    content_ids: items.map(item => item.kit_id), content_type: 'product',
-    contents: items.map(item => ({ id: item.kit_id, quantity: item.quantity, item_price: item.unit_amount_pence / 100 })),
+    content_ids: items.map(item => item.kit_id ?? item.id), content_type: 'product',
+    contents: items.map(item => ({ id: item.kit_id ?? item.id, quantity: item.quantity, item_price: item.unit_amount_pence / 100 })),
     num_items: items.reduce((sum, item) => sum + item.quantity, 0),
   } : { content_ids: [kitId], content_type: 'product', content_name: kitId };
 }
@@ -302,7 +320,7 @@ export function ttqAddToCart(kitId, kitName, value) {
 
 function tiktokOrderFields(kitId, kitName, items) {
   return items?.length ? {
-    contents: items.map(item => ({ content_id: item.kit_id, content_name: item.kit_id.toUpperCase(), quantity: item.quantity, price: item.unit_amount_pence / 100 })), content_type: 'product',
+    contents: items.map(item => ({ content_id: item.kit_id ?? item.id, content_name: item.name ?? item.kit_id?.toUpperCase(), quantity: item.quantity, price: item.unit_amount_pence / 100 })), content_type: 'product',
   } : { content_id: kitId, content_name: kitName, content_type: 'product' };
 }
 

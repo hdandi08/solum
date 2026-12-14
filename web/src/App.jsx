@@ -1,4 +1,4 @@
-import { initialRouteComponent, productBasketPreviewEnabled, routeLoaders } from './lib/routeLoaders.js';
+import { initialRouteComponent, liveBasketCheckout, productBasketPreviewEnabled, routeLoaders } from './lib/routeLoaders.js';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { Component, Fragment, lazy, Suspense, useEffect, useLayoutEffect } from 'react';
 import { legacyStorefrontHref } from './lib/guidedLanding.js';
@@ -131,7 +131,7 @@ function BuyLanding() {
   const { order } = preview;
   if (!order.quantity || params.get('edit') === 'basket') return <ProductBasketPage />;
   const kitsOnly = order.items.every(item => item.isKit);
-  if (!kitsOnly || (order.quantity > 1 && !multiKitCheckoutEnabled())) return <ProductBasketCheckout />;
+  if (!kitsOnly || (order.quantity > 1 && (liveBasketCheckout || !multiKitCheckoutEnabled()))) return <ProductBasketCheckout />;
 
   const basketKitItems = order.items.map(item => ({ kit_id: item.id, quantity: item.quantity }));
   return <BuyPage key={JSON.stringify(basketKitItems)} basketKitItems={basketKitItems} />;

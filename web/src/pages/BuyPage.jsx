@@ -1,3 +1,4 @@
+import { liveBasketCheckout } from '../lib/routeLoaders.js';
 import KitPresentationBox from '../components/KitPresentationBox.jsx';
 import KitSavings from '../components/KitSavings.jsx';
 import { deliveryService } from '../lib/deliveryService.js';
@@ -1107,7 +1108,7 @@ export default function BuyPage({ basketKitItems }) {
     finally { setLoading(false); }
   }
 
-  const quickControls = MULTI_KIT_ENABLED && !fromBasket ? { disabled: checkoutBusy, canChange: canQuickChange, onChange: quickChange } : undefined;
+  const quickControls = MULTI_KIT_ENABLED && !fromBasket && !liveBasketCheckout ? { disabled: checkoutBusy, canChange: canQuickChange, onChange: quickChange } : undefined;
 
   async function leaveCheckout(event, destination) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

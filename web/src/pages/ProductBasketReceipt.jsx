@@ -1,3 +1,5 @@
+import { liveBasketCheckout } from '../lib/routeLoaders.js';
+import { capture, fbPurchase, ttqCompletePayment } from '../lib/analytics.js';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import CheckoutNav from '../components/CheckoutNav.jsx';
@@ -20,6 +22,22 @@ export default function ProductBasketReceipt({ id }) {
         if (stopped) return;
         if (payment.state === 'paid' && readBasketAttempt()?.id === id) {
           saveBasketAttempt(null);
+          if (liveBasketCheckout && payment.payment_reference) {
+            const quote = payment.quote;
+            const discount = (quote.subtotal_pence - quote.discount_pence) / quote.subtotal_pence;
+            const items = quote.items.map(item => ({ ...item, unit_amount_pence: Math.round(item.unit_amount_pence * discount) }));
+            fbPurchase(null, quote.amount_pence / 100, payment.payment_reference, items);
+            ttqCompletePayment(null, 'SOLUM basket', quote.amount_pence / 100, payment.payment_reference, items);
+          } else if (!liveBasketCheckout) capture('checkout_test_purchase', {
+            checkout_flow: 'product_basket',
+            source: 'basket',
+            test_mode: true,
+            order_id: payment.order_id,
+            items: payment.quote.items,
+            revenue_pence: payment.quote.amount_pence,
+            currency: 'GBP',
+            $insert_id: `basket-test-purchase-${payment.order_id}`,
+          });
           clearPurchasedBasket(payment.quote.items);
         }
         setResult(payment);

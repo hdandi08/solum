@@ -1,15 +1,16 @@
 import type { KitItem } from './multiKitOrder.ts';
-type PurchaseProperties = {kit?:string;items?:KitItem[];total_quantity?:number;source:string;revenue_pence:number;ref:string;$insert_id:string;$host:string;server_side:boolean};
+type PurchaseLine = KitItem | {id:string;name:string;quantity:number;unit_amount_pence:number;line_amount_pence:number};
+type PurchaseProperties = {kit?:string;items?:PurchaseLine[];total_quantity?:number;source:string;revenue_pence:number;ref:string;$insert_id:string;$host:string;server_side:boolean};
 
 export function buildPosthogPurchase(opts: {
-  apiKey: string; email?: string | null; piId: string;
+  apiKey: string; email?: string | null; anonymousId?: string; piId: string;
   kitId?: string | null; amountPence: number; source?: string | null;
-  host?: string | null; items?: KitItem[];
+  host?: string | null; items?: PurchaseLine[];
 }) {
   return {
     api_key: opts.apiKey,
     event: 'purchase',
-    distinct_id: (opts.email ?? opts.piId).trim().toLowerCase(),
+    distinct_id: (opts.anonymousId ?? opts.email ?? opts.piId).trim().toLowerCase(),
     properties: {
       ...(opts.items ? {items:opts.items,total_quantity:opts.items.reduce((sum,item)=>sum+item.quantity,0)} : {kit: opts.kitId ?? 'unknown'}),
       source: opts.source ?? 'server',
@@ -23,8 +24,8 @@ export function buildPosthogPurchase(opts: {
 }
 
 export async function sendPosthogPurchase(opts: {
-  email?: string | null; piId: string; kitId?: string | null;
-  amountPence: number; source?: string | null; host?: string | null; items?: KitItem[];
+  email?: string | null; anonymousId?: string; piId: string; kitId?: string | null;
+  amountPence: number; source?: string | null; host?: string | null; items?: PurchaseLine[];
 }) {
   const apiKey = Deno.env.get('POSTHOG_PROJECT_KEY');
   if (!apiKey) { console.warn('POSTHOG_PROJECT_KEY not set — skipping PostHog event'); return; }

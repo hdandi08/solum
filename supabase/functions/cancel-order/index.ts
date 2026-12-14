@@ -19,6 +19,8 @@ type OrderRow = {
   id: string
   status: string
   stripe_payment_id: string | null
+  basket_label_booking_started_at?: string | null
+  fulfillment_parcels?: Array<{ parcel_id: string }>
   sendcloud_parcel_id: string | number | null
   amount_pence: number
   customers:
@@ -103,7 +105,7 @@ Deno.serve(async (req) => {
     const { data, error: orderError } = await db
       .from('orders')
       .select(
-        'id, status, stripe_payment_id, sendcloud_parcel_id, amount_pence, customers(email, first_name)',
+        'id, status, stripe_payment_id, sendcloud_parcel_id, fulfillment_parcels, basket_label_booking_started_at, amount_pence, customers(email, first_name)',
       )
       .eq('id', orderId)
       .single()
@@ -118,6 +120,9 @@ Deno.serve(async (req) => {
     }
 
     const order = data as OrderRow
+    if (order.basket_label_booking_started_at && !order.fulfillment_parcels?.length) {
+      throw new AdminHttpError(409, 'BASKET_LABEL_BOOKING_PENDING', 'Review the pending Sendcloud label request before refunding this order.', context)
+    }
     if (order.status !== 'paid') {
       throw new AdminHttpError(
         409,
@@ -184,46 +189,21 @@ Deno.serve(async (req) => {
 
         let sendcloudCancelled = false
         let cancelNotes: string | null = null
-        if (order.sendcloud_parcel_id) {
+        const parcelIds = order.fulfillment_parcels?.length
+          ? order.fulfillment_parcels.map(parcel => parcel.parcel_id)
+          : order.sendcloud_parcel_id ? [String(order.sendcloud_parcel_id)] : []
+        if (parcelIds.length) {
           const publicKey = Deno.env.get('SENDCLOUD_PUBLIC_KEY')
           const secretKey = Deno.env.get('SENDCLOUD_SECRET_KEY')
           if (publicKey && secretKey) {
-            try {
-              const response = await fetch(
-                `https://panel.sendcloud.sc/api/v2/parcels/${
-                  encodeURIComponent(String(order.sendcloud_parcel_id))
-                }/cancel`,
-                {
-                  method: 'POST',
-                  headers: {
-                    Authorization: `Basic ${
-                      btoa(`${publicKey}:${secretKey}`)
-                    }`,
-                  },
-                },
-              )
-              sendcloudCancelled = response.ok
-              if (!response.ok) {
-                cancelNotes =
-                  'SendCloud cancellation failed; manual review is required.'
-                console.warn('ADMIN_REFUND_SENDCLOUD_CANCEL_FAILED', {
-                  request_id: context?.requestId,
-                  order_id: orderId,
-                  status: response.status,
-                })
-              }
-            } catch (error) {
-              cancelNotes =
-                'SendCloud cancellation failed; manual review is required.'
-              console.warn('ADMIN_REFUND_SENDCLOUD_CANCEL_FAILED', {
-                request_id: context?.requestId,
-                order_id: orderId,
-                message: error instanceof Error ? error.message : String(error),
-              })
-            }
+            const outcomes = await Promise.allSettled(parcelIds.map(parcelId => fetch(
+              `https://panel.sendcloud.sc/api/v2/parcels/${encodeURIComponent(parcelId)}/cancel`,
+              { method: 'POST', headers: { Authorization: `Basic ${btoa(`${publicKey}:${secretKey}`)}` } },
+            )))
+            sendcloudCancelled = outcomes.every(result => result.status === 'fulfilled' && result.value.ok)
+            if (!sendcloudCancelled) cancelNotes = 'One or more Sendcloud parcels could not be cancelled. Review each parcel in Sendcloud.'
           } else {
-            cancelNotes =
-              'SendCloud cancellation was not attempted; manual review is required.'
+            cancelNotes = 'Sendcloud cancellation was not attempted; manual review is required.'
           }
         }
 

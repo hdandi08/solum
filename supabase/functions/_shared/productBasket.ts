@@ -2,6 +2,7 @@ import { ReservationError } from './checkoutReservation.ts';
 
 export const BASKET_FLOW = 'product_basket_v1';
 export const BASKET_DEV_REF = 'rodvvmfzkyjsqbufkjbc';
+export const BASKET_PRODUCTION_REF = 'gvfptmjluxpngfjendbi';
 
 type Offer = { name: string; price: number; products?: string[]; kit?: boolean };
 const offers: Record<string, Offer> = {
@@ -16,13 +17,25 @@ const offers: Record<string, Offer> = {
   '11': { name: 'Clay Mixing Bowl', price: 600, products: ['11'] },
   starter: { name: 'Daily Shower Starter', price: 4500, products: ['01','07','03','08'] },
   'weekly-spa-reset': { name: 'Weekly Spa Reset', price: 5500, products: ['01','07','02','05','08'] },
-  ground: { name: 'GROUND', price: 6500, kit: true },
-  ritual: { name: 'RITUAL', price: 8500, kit: true },
+  ground: { name: 'GROUND', price: 6500, products: ['01','02','03','04','05','07','08'], kit: true },
+  ritual: { name: 'RITUAL', price: 8500, products: ['01','02','03','04','05','06','07','08','11'], kit: true },
 };
 
+export function basketOfferPricePence(id: unknown) {
+  return typeof id === 'string' && Object.hasOwn(offers, id) ? offers[id].price : undefined;
+}
+
+export function basketPaymentMode(env = (key: string) => Deno.env.get(key)): 'live' | 'test' | null {
+  const url = env('SUPABASE_URL');
+  const key = env('STRIPE_SECRET_KEY') ?? '';
+  if (url === `https://${BASKET_DEV_REF}.supabase.co` && /^sk_test_/.test(key)) return 'test';
+  if (url === `https://${BASKET_PRODUCTION_REF}.supabase.co` && /^sk_live_/.test(key)) return 'live';
+  return null;
+}
+
 export function basketPaymentsEnabled(env = (key: string) => Deno.env.get(key)) {
-  return env('SUPABASE_URL') === `https://${BASKET_DEV_REF}.supabase.co` &&
-    /^sk_test_/.test(env('STRIPE_SECRET_KEY') ?? '');
+  const mode = basketPaymentMode(env);
+  return mode === 'test' || (mode === 'live' && env('PRODUCT_BASKET_CHECKOUT_ENABLED') === 'true');
 }
 
 export function quoteProductBasket(input: unknown, discountPercent = 0, promoCode: string | null = null) {
@@ -42,7 +55,7 @@ export function quoteProductBasket(input: unknown, discountPercent = 0, promoCod
   });
   const kitQuantity = items.filter(item => item.is_kit).reduce((sum,item) => sum + item.quantity,0);
   if (kitQuantity > 5) throw invalid();
-  if (items.every(item => item.is_kit)) throw new ReservationError('use_kit_checkout', 400);
+  if (kitQuantity === 1 && items.every(item => item.is_kit)) throw new ReservationError('use_kit_checkout', 400);
 
   const subtotal = items.reduce((sum,item) => sum + item.line_amount_pence,0);
   const discount = Math.round(subtotal * discountPercent / 100);
@@ -59,6 +72,7 @@ export function basketBuyer(value: Record<string, unknown>) {
     line1: read('line1'),
     line2: read('line2'),
     city: read('city'),
+    county: read('county'),
     postcode: read('postcode',10).toUpperCase(),
     phone: read('phone',40),
     country: 'GB',
@@ -80,6 +94,7 @@ export function basketStripeShipping(buyer: ReturnType<typeof basketBuyer>) {
       line1: buyer.line1,
       ...(buyer.line2 ? { line2: buyer.line2 } : {}),
       city: buyer.city,
+      ...(buyer.county ? { state: buyer.county } : {}),
       postal_code: buyer.postcode,
       country: buyer.country,
     },
@@ -87,7 +102,8 @@ export function basketStripeShipping(buyer: ReturnType<typeof basketBuyer>) {
 }
 
 export function verifyBasketIntent(pi: any, attempt: any) {
-  if (!pi || !attempt || pi.livemode !== false || pi.id !== attempt.payment_id ||
+  const mode = basketPaymentMode();
+  if (!pi || !attempt || !mode || pi.livemode !== (mode === 'live') || pi.id !== attempt.payment_id ||
       pi.metadata?.checkout_flow !== BASKET_FLOW || pi.metadata?.basket_checkout_id !== attempt.id ||
       pi.currency !== 'gbp' || pi.amount !== attempt.quote.amount_pence) {
     throw new ReservationError('basket_payment_mismatch', 409);

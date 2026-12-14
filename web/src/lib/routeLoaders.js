@@ -3,7 +3,11 @@ import { GUIDED_PREVIEW_HOST, WIZARD_PATH } from './storefrontPath.js';
 
 let initialLoad;
 let initialPage;
-export const productBasketPreviewEnabled = (import.meta.env.DEV && import.meta.env.VITE_PRODUCT_BASKET_PREVIEW_DISABLED !== 'true')
+export const liveBasketCheckout = /^(www\.)?bysolum\.(co\.uk|com)$/.test(globalThis.window?.location.hostname ?? '')
+  && import.meta.env.VITE_PRODUCT_BASKET_CHECKOUT_ENABLED === 'true'
+  && import.meta.env.VITE_SUPABASE_URL === 'https://gvfptmjluxpngfjendbi.supabase.co'
+  && /^pk_live_/.test(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY ?? '');
+export const productBasketPreviewEnabled = liveBasketCheckout || (import.meta.env.DEV && import.meta.env.VITE_PRODUCT_BASKET_PREVIEW_DISABLED !== 'true')
   || (globalThis.window?.location.hostname === GUIDED_PREVIEW_HOST
     && import.meta.env.VITE_SUPABASE_URL === 'https://rodvvmfzkyjsqbufkjbc.supabase.co'
     && /^pk_test_/.test(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY ?? ''));

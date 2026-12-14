@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+import { capture } from '../lib/analytics.js';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import CheckoutContactFields from '../components/CheckoutContactFields.jsx';
 import KitPresentationBox from '../components/KitPresentationBox.jsx';
@@ -18,6 +20,16 @@ export default function ProductBasketCheckout() {
   const { search } = useLocation();
   const basketHref = basketBuyHref(search, { edit: true });
   useStorefrontScroll();
+  const viewed = useRef(false);
+  useEffect(() => {
+    if (viewed.current || !order.quantity) return;
+    viewed.current = true;
+    capture('buy_page_viewed', {
+      checkout_flow: 'product_basket',
+      source: 'basket',
+      total_quantity: order.quantity,
+    });
+  }, [order.quantity]);
 
   if (!order.items.length) return <Navigate to={basketHref} replace />;
 

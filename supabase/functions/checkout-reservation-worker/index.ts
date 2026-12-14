@@ -1,5 +1,5 @@
 import Stripe from "https://esm.sh/stripe@14?target=deno";
-import { basketPaymentsEnabled, settleBasketIntent, verifyBasketIntent } from '../_shared/productBasket.ts';
+import { basketPaymentMode, settleBasketIntent, verifyBasketIntent } from '../_shared/productBasket.ts';
 import { auditProductionCheckoutResources } from '../_shared/productionCheckoutAudit.ts';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2?target=deno";
 import {
@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
     }).eq("resource_id", row.resource_id).eq("state", "held");
     if (touch.error) failed++;
   }
-  if (basketPaymentsEnabled()) {
+  if (basketPaymentMode()) {
     const {data:baskets,error:basketError}=await db.from('product_basket_checkouts').select('*')
       .eq('state','held').lte('expires_at',new Date().toISOString()).order('updated_at').limit(50);
     if(basketError) failed++;

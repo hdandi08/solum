@@ -49,10 +49,13 @@ function flattenOrder(row: Record<string, unknown>) {
     addresses: _addresses,
     ...customerFields
   } = customer ?? {}
-  const { customers: _customers, ...order } = row
+  const { customers: _customers, order_items: items, ...order } = row
+  const singleKit = Array.isArray(items) && items.length === 1 && Number(items[0]?.quantity) === 1
+    ? items[0].kit_id : null
 
   return {
     ...order,
+    kit_id: order.kit_id ?? singleKit,
     customer: customer ? customerFields : null,
     address: address
       ? {
@@ -209,6 +212,7 @@ Deno.serve(async (req) => {
         tracking_number,
         carrier,
         basket_snapshot,
+        fulfillment_parcels,
         shipping_address,
         dispatched_at,
         delivered_at,
@@ -217,6 +221,7 @@ Deno.serve(async (req) => {
         refund_id,
         cancel_notes,
         created_at,
+        order_items(kit_id,quantity),
         customers(
           id,
           first_name,

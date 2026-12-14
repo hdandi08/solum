@@ -1,9 +1,9 @@
 import Stripe from 'https://esm.sh/stripe@14?target=deno';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2?target=deno';
-import { BASKET_FLOW, basketBuyer, basketPaymentsEnabled, basketStripeShipping, quoteProductBasket, settleBasketIntent, verifyBasketIntent } from '../_shared/productBasket.ts';
+import { BASKET_FLOW, basketBuyer, basketPaymentMode, basketPaymentsEnabled, basketStripeShipping, quoteProductBasket, settleBasketIntent, verifyBasketIntent } from '../_shared/productBasket.ts';
 import { isSharedOfferCode, readSharedOffer } from '../_shared/metaPromo.ts';
 import { ReservationError } from '../_shared/checkoutReservation.ts';
-import { dynamicPaymentMethodOptions } from '../_shared/paymentMethods.ts';
+import { boundedTrackingId, dynamicPaymentMethodOptions } from '../_shared/paymentMethods.ts';
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, { apiVersion: '2024-06-20' });
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
@@ -17,7 +17,7 @@ const uuid = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
 const json = (value: unknown, status = 200) => Response.json(value,{headers,status});
 
 function summary(a: any) {
-  return { state:a.state, quote:a.quote, order_id:a.order_id, expires_at:a.expires_at };
+  return { state:a.state, quote:a.quote, order_id:a.order_id, expires_at:a.expires_at, ...(a.state === 'paid' ? { payment_reference:a.payment_id } : {}) };
 }
 
 async function readAttempt(id: string) {
@@ -35,7 +35,8 @@ async function paymentStatus(attempt: any) {
 Deno.serve(async req => {
   if (req.method==='OPTIONS') return new Response(null,{status:204,headers});
   if (req.method!=='POST') return json({error:'method_not_allowed'},405);
-  if (!basketPaymentsEnabled()) return json({error:'basket_checkout_unavailable'},503);
+  const mode = basketPaymentMode();
+  if (!mode) return json({error:'basket_checkout_unavailable'},503);
 
   try {
     const body=await req.json().catch(()=>null);
@@ -60,6 +61,7 @@ Deno.serve(async req => {
       return json(summary(await settleBasketIntent(db,pi)));
     }
 
+    if (!basketPaymentsEnabled()) return json({error:'basket_checkout_unavailable'},503);
     if (body.action!=='start' || !body.buyer || typeof body.buyer!=='object') throw new ReservationError('invalid_basket',400);
     const buyer=basketBuyer(body.buyer);
     let offer=null;
@@ -80,8 +82,13 @@ Deno.serve(async req => {
       amount:quote.amount_pence,currency:'gbp',
       ...dynamicPaymentMethodOptions(),
       shipping:basketStripeShipping(buyer),
-      description:'SOLUM basket — development test order',
-      metadata:{ checkout_flow:BASKET_FLOW, basket_checkout_id:id },
+      description: mode === 'test' ? 'SOLUM basket — development test order' : 'SOLUM online order',
+      metadata:{
+        checkout_flow:BASKET_FLOW, basket_checkout_id:id,
+        fbp:boundedTrackingId(body.fbp), fbc:boundedTrackingId(body.fbc),
+        ttclid:boundedTrackingId(body.ttclid), ttp:boundedTrackingId(body.ttp),
+        analytics_id:typeof body.analytics_id === 'string' && uuid.test(body.analytics_id) ? body.analytics_id : '',
+      },
     },{idempotencyKey:`product-basket/${id}`});
     if(!a.payment_id) {
       const {data:bound,error:bindError}=await db.from('product_basket_checkouts').update({payment_id:pi.id})

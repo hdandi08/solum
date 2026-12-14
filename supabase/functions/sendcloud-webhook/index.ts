@@ -41,25 +41,15 @@ const STATUS_MAP: Record<number, string> = {
   62992: 'failed',     // Returned to sender
 };
 
+const webhookKey = () => Deno.env.get('SENDCLOUD_WEBHOOK_SECRET') || Deno.env.get('SENDCLOUD_SECRET_KEY');
+
 async function verifySignature(body: string, signatureHeader: string | null): Promise<boolean> {
-  const secret = Deno.env.get('SENDCLOUD_WEBHOOK_SECRET');
-  if (!secret) {
-    console.warn('SENDCLOUD_WEBHOOK_SECRET not set — skipping signature verification');
-    return true;
-  }
-  if (!signatureHeader) return false;
-
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
-  const sigBytes = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(body));
-  const computed = Array.from(new Uint8Array(sigBytes)).map(b => b.toString(16).padStart(2, '0')).join('');
-
-  return computed === signatureHeader;
+  const secret = webhookKey();
+  if (!secret || !signatureHeader || !/^[a-f\d]{64}$/i.test(signatureHeader)) return false;
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+  const signature = Uint8Array.from(signatureHeader.match(/../g)!, byte => parseInt(byte, 16));
+  return crypto.subtle.verify('HMAC', key, signature, encoder.encode(body));
 }
 
 Deno.serve(async (req) => {
@@ -120,28 +110,31 @@ Deno.serve(async (req) => {
     const { data: existingOrder, error: existingError } = await supabase
       .from('orders').select('dispatch_status, kit_quantity, checkout_version').eq('id', orderNumber).single();
     if (existingError || !existingOrder) return new Response('DB error', {status:500});
-    if ((existingOrder.kit_quantity ?? 1) > 1 || existingOrder.checkout_version === 'multi_kit_v1') {
+    const basket = existingOrder.checkout_version === 'product_basket_v1';
+    if (!basket && (existingOrder.kit_quantity ?? 1) > 1) {
       return new Response('ok', {status:200,headers:corsHeaders});
     }
 
-    const newDispatchStatus = STATUS_MAP[statusId];
+    let newDispatchStatus = STATUS_MAP[statusId];
+    if (basket && newDispatchStatus) {
+      const { data: status, error } = await supabase.rpc('record_basket_parcel_status', {
+        p_order_id: orderNumber, p_parcel_id: String(parcel.id), p_status: newDispatchStatus,
+      });
+      if (error) return new Response('DB error', { status: 500 });
+      newDispatchStatus = status;
+    }
 
     if (newDispatchStatus) {
       const statusChanged = existingOrder?.dispatch_status !== newDispatchStatus;
 
-      const update: Record<string, string> = { dispatch_status: newDispatchStatus };
-      if (newDispatchStatus === 'delivered') {
-        update.delivered_at = new Date().toISOString();
-      }
-      const { error } = await supabase
-        .from('orders')
-        .update(update)
-        .eq('id', orderNumber);
-
-      // DB failure — return 500 so Sendcloud retries (up to 10x with backoff)
-      if (error) {
-        console.error('SENDCLOUD_WEBHOOK: order update failed', error.message, { orderNumber });
-        return new Response('DB error', { status: 500 });
+      if (!basket) {
+        const update: Record<string, string> = { dispatch_status: newDispatchStatus };
+        if (newDispatchStatus === 'delivered') update.delivered_at = new Date().toISOString();
+        const { error } = await supabase.from('orders').update(update).eq('id', orderNumber);
+        if (error) {
+          console.error('SENDCLOUD_WEBHOOK: order update failed', error.message, { orderNumber });
+          return new Response('DB error', { status: 500 });
+        }
       }
 
       // Send customer email for delivered / failed (best-effort) — only on the actual transition,
@@ -167,7 +160,7 @@ Deno.serve(async (req) => {
     }
 
     // Sync tracking number if not already set
-    if (trackingNumber) {
+    if (!basket && trackingNumber) {
       await supabase
         .from('orders')
         .update({ tracking_number: trackingNumber })

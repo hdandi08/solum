@@ -1,3 +1,4 @@
+import { basketParcelPlan, parcelDimensions, tracked24Option } from '../_shared/basketParcels.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2?target=deno'
 import {
   AdminHttpError,
@@ -34,9 +35,11 @@ type Customer = {
 type OrderRow = {
   id: string
   customer_id: string
-  kit_id: string
+  kit_id: string | null
   kit_quantity?: number
   checkout_version?: string | null
+  basket_snapshot?: { items: Array<{ id: string; is_kit: boolean; quantity: number }> } | null
+  shipping_address?: AddressRow | null
   order_type: string
   status: string
   sendcloud_parcel_id: string | number | null
@@ -70,9 +73,12 @@ function validationError(context: AdminContext, message: string) {
 
 function guardMultiKitFulfillment(order: {kit_quantity?: number; checkout_version?: string | null} | null, context: AdminContext) {
   if (order?.checkout_version === 'product_basket_v1') {
-    throw new AdminHttpError(409, 'BASKET_TEST_ORDER', 'Development basket orders do not create carrier labels.', context)
+    if (context.environment !== 'production') {
+      throw new AdminHttpError(409, 'BASKET_TEST_ORDER', 'Development basket orders do not create carrier labels.', context)
+    }
+    return
   }
-  if ((order?.kit_quantity ?? 1) > 1 || order?.checkout_version === 'multi_kit_v1') {
+  if ((order?.kit_quantity ?? 1) > 1) {
     throw new AdminHttpError(409, 'MULTI_KIT_FULFILLMENT_UNAVAILABLE', 'Fulfillment for multiple kits is not available yet. Each kit needs a separate parcel.', context)
   }
 }
@@ -199,11 +205,14 @@ Deno.serve(async (req) => {
     if (getLabel) {
       const { data: existing, error } = await db
         .from('orders')
-        .select('sendcloud_parcel_id, kit_quantity, checkout_version')
+        .select('sendcloud_parcel_id, kit_quantity, checkout_version, fulfillment_parcels')
         .eq('id', orderId)
         .single()
       if (!error) guardMultiKitFulfillment(existing, context)
-      if (error || !existing?.sendcloud_parcel_id) {
+      const selectedParcel = typeof input.parcel_id === 'string'
+        ? existing?.fulfillment_parcels?.find((parcel: { parcel_id: string }) => parcel.parcel_id === input.parcel_id)?.parcel_id
+        : existing?.sendcloud_parcel_id
+      if (error || !selectedParcel) {
         throw new AdminHttpError(
           404,
           'LABEL_NOT_FOUND',
@@ -215,7 +224,7 @@ Deno.serve(async (req) => {
       const credentials = sendcloudCredentials(context)
       const response = await fetch(
         `https://panel.sendcloud.sc/api/v3/parcels/${
-          encodeURIComponent(String(existing.sendcloud_parcel_id))
+          encodeURIComponent(String(selectedParcel))
         }/documents/label`,
         {
           headers: {
@@ -240,7 +249,7 @@ Deno.serve(async (req) => {
     const { data, error: orderError } = await db
       .from('orders')
       .select(
-        'id, customer_id, kit_id, kit_quantity, checkout_version, order_type, status, sendcloud_parcel_id, tracking_number, customers(first_name, last_name, email)',
+        'id, customer_id, kit_id, kit_quantity, checkout_version, basket_snapshot, shipping_address, order_type, status, sendcloud_parcel_id, tracking_number, customers(first_name, last_name, email)',
       )
       .eq('id', orderId)
       .single()
@@ -272,7 +281,8 @@ Deno.serve(async (req) => {
       )
     }
 
-    const { data: addressData, error: addressError } = await db
+    const basket = order.checkout_version === 'product_basket_v1'
+    const { data: addressData, error: addressError } = order.shipping_address ? { data: order.shipping_address, error: null } : await db
       .from('addresses')
       .select('name, line1, line2, city, postcode, phone, country')
       .eq('customer_id', order.customer_id)
@@ -300,9 +310,28 @@ Deno.serve(async (req) => {
       phone_number: Deno.env.get('SENDCLOUD_FROM_PHONE') ?? '',
       email: Deno.env.get('SENDCLOUD_FROM_EMAIL') ?? '',
     }
-    const weight = KIT_WEIGHT[order.kit_id] ?? '2.000'
+    let kitId = order.kit_id
+    if (!basket && !kitId && order.checkout_version === 'multi_kit_v1') {
+      const {data:line,error:lineError} = await db.from('order_items').select('kit_id').eq('order_id',orderId).single()
+      if (lineError || !line?.kit_id) throw validationError(context, 'The kit for this order could not be verified.')
+      kitId = line.kit_id
+    }
+    const weight = KIT_WEIGHT[kitId ?? ''] ?? '2.000'
+    let packing
+    let shipmentParcels
+    try {
+      packing = basket ? basketParcelPlan(order, input.loose_weight_kg) : [{ kind: kitId ?? 'kit', label: 'SOLUM kit', kg: Number(weight) }]
+      shipmentParcels = packing.map(parcel => ({
+        weight: { value: parcel.kg.toFixed(3), unit: 'kg' },
+        ...(basket ? { dimensions: parcel.kind === 'loose'
+          ? parcelDimensions(input.loose_dimensions, 'loose parcel')
+          : parcelDimensions(input.kit_dimensions, 'kit parcel') } : {}),
+      }))
+    } catch (error) {
+      throw validationError(context, error instanceof Error ? error.message : 'The packing list is invalid.')
+    }
     const toCountry = address.country ?? 'GB'
-    const customerName = [
+    const customerName = basket ? address.name : [
       customer?.first_name,
       customer?.last_name,
     ].filter(Boolean).join(' ') || address.name
@@ -322,7 +351,7 @@ Deno.serve(async (req) => {
         let shippingOptionCode = Deno.env.get(
           'SENDCLOUD_SHIPPING_OPTION_CODE',
         )
-        if (!shippingOptionCode) {
+        if (basket || !shippingOptionCode) {
           let optionsResponse: Response
           try {
             optionsResponse = await fetch(
@@ -338,9 +367,8 @@ Deno.serve(async (req) => {
                   to_country_code: toCountry,
                   from_postal_code: fromAddress.postal_code,
                   to_postal_code: address.postcode,
-                  parcels: [{
-                    weight: { value: weight, unit: 'kg' },
-                  }],
+                  parcels: shipmentParcels,
+                  ...(basket && packing.length > 1 ? { functionalities: { multicollo: true } } : {}),
                 }),
               },
             )
@@ -356,7 +384,10 @@ Deno.serve(async (req) => {
           const options = Array.isArray(optionsPayload.data)
             ? optionsPayload.data as Array<Record<string, unknown>>
             : []
-          if (!optionsResponse.ok || typeof options[0]?.code !== 'string') {
+          shippingOptionCode = basket
+            ? tracked24Option(options, shippingOptionCode)
+            : typeof options[0]?.code === 'string' ? options[0].code : undefined
+          if (!optionsResponse.ok || !shippingOptionCode) {
             console.error('ADMIN_LABEL_OPTIONS_FAILED', {
               request_id: context?.requestId,
               order_id: orderId,
@@ -364,9 +395,15 @@ Deno.serve(async (req) => {
             })
             throw sendcloudFailure(context!)
           }
-          shippingOptionCode = options[0].code
         }
 
+        if (basket) {
+          const {data: claimed,error: claimError} = await db.rpc('claim_basket_label_booking',{p_order_id:orderId})
+          if (claimError) throw claimError
+          if (!claimed) {
+            throw new AdminHttpError(409, 'BASKET_LABEL_BOOKING_PENDING', 'A previous label request needs reconciliation in Sendcloud before booking again.', context!)
+          }
+        }
         let shipmentResponse: Response
         try {
           shipmentResponse = await fetch(
@@ -396,9 +433,7 @@ Deno.serve(async (req) => {
                   },
                 },
                 order_number: order.id,
-                parcels: [{
-                  weight: { value: weight, unit: 'kg' },
-                }],
+                parcels: shipmentParcels,
               }),
             },
           )
@@ -422,9 +457,16 @@ Deno.serve(async (req) => {
           ? dataObject.parcels as Array<Record<string, unknown>>
           : []
         const parcel = parcels[0]
+        const shipmentStatus = dataObject.status as { code?: string } | undefined
+        if (basket && shipmentStatus?.code === 'ANNOUNCEMENT_FAILED') {
+          await db.from('orders').update({basket_label_booking_started_at:null}).eq('id',orderId)
+        }
         if (
           !shipmentResponse.ok
           || !parcel
+          || shipmentStatus?.code === 'ANNOUNCEMENT_FAILED'
+          || parcels.length !== packing.length
+          || parcels.some(entry => (typeof entry.id !== 'string' && typeof entry.id !== 'number') || typeof entry.tracking_number !== 'string')
           || (typeof parcel.id !== 'string' && typeof parcel.id !== 'number')
           || typeof parcel.tracking_number !== 'string'
         ) {
@@ -445,20 +487,26 @@ Deno.serve(async (req) => {
         const carrierCode = typeof carrier.code === 'string'
           ? carrier.code
           : 'royal-mail'
-        const trackingNumber = parcel.tracking_number
-        const parcelId = String(parcel.id)
-        const trackingUrl = trackingNumber && carrierCode.includes('royal')
-          ? `https://www.royalmail.com/track-your-item#/tracking-results/${trackingNumber}`
-          : typeof parcel.tracking_url === 'string'
-          ? parcel.tracking_url
-          : null
-        const documents = Array.isArray(parcel.documents)
-          ? parcel.documents as Array<Record<string, unknown>>
-          : []
-        const label = documents.find(document => document.type === 'label')
-        const labelUrl = typeof label?.link === 'string' ? label.link : null
+        const fulfillment = parcels.map((entry, index) => {
+          const tracking = String(entry.tracking_number)
+          const link = carrierCode.includes('royal')
+            ? `https://www.royalmail.com/track-your-item#/tracking-results/${encodeURIComponent(tracking)}`
+            : typeof entry.tracking_url === 'string' ? entry.tracking_url : null
+          const documents = Array.isArray(entry.documents) ? entry.documents as Array<Record<string, unknown>> : []
+          const label = documents.find(document => document.type === 'label')
+          return {
+            parcel_id: String(entry.id),
+            tracking_number: tracking,
+            tracking_url: link,
+            label_url: typeof label?.link === 'string' ? label.link : null,
+            label: packing[index].label,
+            kind: packing[index].kind,
+            status: 'dispatched',
+          }
+        })
+        const { parcel_id: parcelId, tracking_number: trackingNumber, tracking_url: trackingUrl, label_url: labelUrl } = fulfillment[0]
 
-        const { error: updateError } = await db
+        const { data: updated, error: updateError } = await db
           .from('orders')
           .update({
             sendcloud_parcel_id: parcel.id,
@@ -466,13 +514,18 @@ Deno.serve(async (req) => {
             carrier: carrierCode,
             dispatch_status: 'dispatched',
             dispatched_at: new Date().toISOString(),
+            ...(basket ? { fulfillment_parcels: fulfillment } : {}),
           })
           .eq('id', orderId)
-        if (updateError) {
+          .eq('status','paid')
+          .select('id')
+          .maybeSingle()
+        if (updateError || !updated) {
           console.error('ADMIN_LABEL_ORDER_UPDATE_FAILED', {
             request_id: context?.requestId,
             order_id: orderId,
-            message: updateError.message,
+            message: updateError?.message ?? 'Order no longer paid',
+            parcels: fulfillment.map(parcel => parcel.parcel_id),
           })
           throw new AdminHttpError(
             502,
@@ -482,7 +535,7 @@ Deno.serve(async (req) => {
           )
         }
 
-        const productId = BOX_PRODUCT[order.order_type]
+        const productId = basket ? undefined : BOX_PRODUCT[order.order_type]
         if (productId) {
           const { data: product, error: productError } = await db
             .from('products')
@@ -520,6 +573,7 @@ Deno.serve(async (req) => {
           tracking_number: trackingNumber,
           tracking_url: trackingUrl,
           label_url: labelUrl,
+          fulfillment,
           order_status: 'dispatched',
         }
       },
@@ -538,6 +592,7 @@ Deno.serve(async (req) => {
         customer.first_name ?? null,
         result.tracking_number,
         result.tracking_url,
+        basket ? result.fulfillment : undefined,
       )
       if (!emailResult.ok) {
         console.error('ADMIN_LABEL_EMAIL_FAILED', {
@@ -551,6 +606,7 @@ Deno.serve(async (req) => {
       parcel_id: result.parcel_id,
       tracking_number: result.tracking_number,
       label_url: result.label_url,
+      ...(basket ? { fulfillment_parcels: result.fulfillment } : {}),
     }, context)
   } catch (error) {
     if (error instanceof AdminHttpError) return jsonError(error, context)

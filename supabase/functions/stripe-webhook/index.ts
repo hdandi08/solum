@@ -1,4 +1,4 @@
-import { BASKET_FLOW, basketPaymentsEnabled, settleBasketIntent } from '../_shared/productBasket.ts';
+import { BASKET_FLOW, basketPaymentMode, settleBasketIntent } from '../_shared/productBasket.ts';
 import { verifyPromoPaidEmail, promoEmailFinancials } from '../_shared/metaPromo.ts';
 import { multiKitEnvironmentAllowed, multiKitPaymentModeAllowed, verifyMultiKitPayment, verifiedMultiKitShipping, multiKitSummary, multiKitEmailLines, type KitItem } from '../_shared/multiKitOrder.ts';
 import {ensureCheckoutSubscription} from '../_shared/checkoutSubscription.ts';
@@ -89,7 +89,23 @@ async function restockKitInventory(db: ReturnType<typeof createClient<any>>, ord
 }
 
 function escapeEmailText(value: unknown) { return String(value ?? '').replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]!)); }
+type BasketEmailItem = { id:string; name:string; quantity:number; line_amount_pence:number; unit_amount_pence:number; is_kit:boolean };
+type BasketEmail = { items:BasketEmailItem[]; address:Record<string,any>; amount_pence:number; discount_pence:number; postage_pence:number; kit_quantity:number };
 type MultiKitEmail = { items: KitItem[]; address: Record<string, any>; promo?:{subtotal_pence:number;discount_pence:number} };
+
+function basketEmailLines(basket: BasketEmail) {
+  const summary = basket.items.map(item => `${escapeEmailText(item.name)} × ${item.quantity} · £${(item.line_amount_pence / 100).toFixed(2)}`).join('<br>');
+  const postage = basket.postage_pence ? `£${(basket.postage_pence / 100).toFixed(2)}` : 'Free';
+  const discount = basket.discount_pence ? `<br>Discount: −£${(basket.discount_pence / 100).toFixed(2)}` : '';
+  const delivery = Object.values(basket.address).length
+    ? '<br><br>'+['name','line1','line2','city','postcode','country'].map(key=>basket.address[key]).filter(Boolean).map(escapeEmailText).join('<br>')
+    : '';
+  const boxes = basket.kit_quantity
+    ? '<br>Each boxed kit ships separately.' : '';
+  const loose = basket.items.some(item=>!item.is_kit)
+    ? '<br>Loose products ship together in one parcel.' : '';
+  return `${summary}${discount}<br>UK delivery: ${postage}<br><strong>Total: £${(basket.amount_pence / 100).toFixed(2)}</strong>${boxes}${loose}${delivery}`;
+}
 
 async function sendConfirmationEmail(
   email: string,
@@ -102,11 +118,12 @@ async function sendConfirmationEmail(
   subjectPrefix = '',
   idempotencyKey?: string,
   multiKit?: MultiKitEmail,
+  basket?: BasketEmail,
 ) {
   const resendKey = Deno.env.get('RESEND_API_KEY');
   if (!resendKey) throw new Error('resend_email_not_configured:customer_confirmation');
 
-  const kitName = multiKit ? multiKitSummary(multiKit.items) : KIT_NAMES[kitId] ?? kitId.toUpperCase();
+  const kitName = basket ? 'Your SOLUM order' : multiKit ? multiKitSummary(multiKit.items) : KIT_NAMES[kitId] ?? kitId.toUpperCase();
 
   const step3 = isOneTime
     ? `<tr><td bgcolor="#181C24" style="background-color:#181C24;padding:20px 24px;border-bottom:1px solid #1e2530;">
@@ -162,7 +179,7 @@ async function sendConfirmationEmail(
           </table>
         </td></tr>
 
-        ${multiKit ? `<tr><td style="padding:0 48px 36px;color:#F0ECE2;font-size:15px;line-height:1.8;">${multiKitEmailLines(multiKit.items)}<br>${promoEmailFinancials(multiKit.promo)}<strong>Total: £${(multiKit.items.reduce((sum,item)=>sum+item.line_amount_pence,0)/100).toFixed(2)}</strong><br>Free UK delivery. Your ${multiKit.items.reduce((sum,item)=>sum+item.quantity,0)} kits will be sent in separate parcels.<br><br>${['name','line1','line2','city','postcode','country'].map(key=>multiKit.address[key]).filter(Boolean).map(escapeEmailText).join('<br>')}</td></tr>` : ''}
+        ${basket ? `<tr><td style="padding:0 48px 36px;color:#F0ECE2;font-size:15px;line-height:1.8;">${basketEmailLines(basket)}</td></tr>` : multiKit ? `<tr><td style="padding:0 48px 36px;color:#F0ECE2;font-size:15px;line-height:1.8;">${multiKitEmailLines(multiKit.items)}<br>${promoEmailFinancials(multiKit.promo)}<strong>Total: £${(multiKit.items.reduce((sum,item)=>sum+item.line_amount_pence,0)/100).toFixed(2)}</strong><br>Free UK delivery. Your ${multiKit.items.reduce((sum,item)=>sum+item.quantity,0)} kits will be sent in separate parcels.<br><br>${['name','line1','line2','city','postcode','country'].map(key=>multiKit.address[key]).filter(Boolean).map(escapeEmailText).join('<br>')}</td></tr>` : ''}
         <!-- What happens next -->
         <tr><td bgcolor="#08090B" style="background-color:#08090B;padding:0 48px 48px;">
           <p style="margin:0 0 20px;font-size:9px;letter-spacing:4px;text-transform:uppercase;color:#4A8FC7;font-weight:700;">What Happens Next</p>
@@ -227,12 +244,13 @@ async function sendAdminNotification(
   subjectPrefix = '',
   idempotencyKey?: string,
   multiKit?: MultiKitEmail,
+  basket?: BasketEmail,
 ) {
   console.log('admin_notification_start', { orderRef, firstName });
   const resendKey = Deno.env.get('RESEND_API_KEY');
   if (!resendKey) throw new Error('resend_email_not_configured:admin_notification');
 
-  const kitName = multiKit ? multiKitSummary(multiKit.items) : KIT_NAMES[kitId] ?? kitId.toUpperCase();
+  const kitName = basket ? 'Your SOLUM order' : multiKit ? multiKitSummary(multiKit.items) : KIT_NAMES[kitId] ?? kitId.toUpperCase();
   const amount = `£${(amountPence / 100).toFixed(2)}`;
   const now = new Date();
   const dateTime = `${now.toISOString().slice(0, 10)} ${now.toISOString().slice(11, 16)} UTC`;
@@ -253,7 +271,7 @@ async function sendAdminNotification(
 <table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;max-width:400px;">
   <tr><td bgcolor="#181C24" style="padding:12px 20px;background-color:#181C24;border-bottom:1px solid #1e2530;color:rgba(240,236,226,0.4);font-size:11px;letter-spacing:2px;text-transform:uppercase;width:120px;">Order</td><td bgcolor="#181C24" style="padding:12px 20px;background-color:#181C24;border-bottom:1px solid #1e2530;color:#F0ECE2;font-size:16px;font-weight:700;letter-spacing:0.08em;">#${orderRef}</td></tr>
   <tr><td bgcolor="#181C24" style="padding:12px 20px;background-color:#181C24;border-bottom:1px solid #1e2530;color:rgba(240,236,226,0.4);font-size:11px;letter-spacing:2px;text-transform:uppercase;">Name</td><td bgcolor="#181C24" style="padding:12px 20px;background-color:#181C24;border-bottom:1px solid #1e2530;color:#F0ECE2;font-size:14px;">${firstName}</td></tr>
-  <tr><td bgcolor="#181C24" style="padding:12px 20px;background-color:#181C24;border-bottom:1px solid #1e2530;color:rgba(240,236,226,0.4);font-size:11px;letter-spacing:2px;text-transform:uppercase;">Kit</td><td bgcolor="#181C24" style="padding:12px 20px;background-color:#181C24;border-bottom:1px solid #1e2530;color:#F0ECE2;font-size:14px;">${multiKit ? multiKitEmailLines(multiKit.items)+'<br>'+promoEmailFinancials(multiKit.promo) : kitName}</td></tr>
+  <tr><td bgcolor="#181C24" style="padding:12px 20px;background-color:#181C24;border-bottom:1px solid #1e2530;color:rgba(240,236,226,0.4);font-size:11px;letter-spacing:2px;text-transform:uppercase;">Kit</td><td bgcolor="#181C24" style="padding:12px 20px;background-color:#181C24;border-bottom:1px solid #1e2530;color:#F0ECE2;font-size:14px;">${basket ? basketEmailLines(basket) : multiKit ? multiKitEmailLines(multiKit.items)+'<br>'+promoEmailFinancials(multiKit.promo) : kitName}</td></tr>
   <tr><td bgcolor="#181C24" style="padding:12px 20px;background-color:#181C24;border-bottom:1px solid #1e2530;color:rgba(240,236,226,0.4);font-size:11px;letter-spacing:2px;text-transform:uppercase;">Amount</td><td bgcolor="#181C24" style="padding:12px 20px;background-color:#181C24;border-bottom:1px solid #1e2530;color:#4A8FC7;font-size:14px;font-weight:700;">${amount}</td></tr>
   <tr><td bgcolor="#181C24" style="padding:12px 20px;background-color:#181C24;color:rgba(240,236,226,0.4);font-size:11px;letter-spacing:2px;text-transform:uppercase;">Date</td><td bgcolor="#181C24" style="padding:12px 20px;background-color:#181C24;color:rgba(240,236,226,0.6);font-size:13px;">${dateTime}</td></tr>
 </table>
@@ -281,6 +299,7 @@ async function deliverPaidOrderEmails(
     dispatchDate?: string;
     arrivalDate?: string;
     multiKit?: MultiKitEmail;
+    basket?: BasketEmail;
   },
 ) {
   const policy = resolveOrderEmailDeliveryPolicy(
@@ -320,6 +339,7 @@ async function deliverPaidOrderEmails(
       policy.subjectPrefix,
       `order-confirmation/${input.orderId}`,
       input.multiKit,
+      input.basket,
     ),
     markCustomerConfirmationSent: async (resendId) => {
       const sentAt = new Date().toISOString();
@@ -344,6 +364,7 @@ async function deliverPaidOrderEmails(
       policy.subjectPrefix,
       `founder-order-notification/${input.orderId}`,
       input.multiKit,
+      input.basket,
     ),
     markAdminNotificationSent: async (resendId) => {
       const sentAt = new Date().toISOString();
@@ -548,7 +569,7 @@ async function sendTikTokPurchaseEvent(opts: {
   phone?: string | null;
   kitId?: string | null;
   kitName: string;
-  items?: KitItem[];
+  items?: Array<KitItem | BasketEmailItem>;
   amountPence: number;
   eventId: string;
   ttclid?: string | null;
@@ -583,7 +604,7 @@ async function sendTikTokPurchaseEvent(opts: {
           properties: {
             currency: 'GBP',
             value: Number((opts.amountPence / 100).toFixed(2)),
-            contents: opts.items ? opts.items.map(item => ({content_id:item.kit_id,content_type:'product',content_name:item.kit_id.toUpperCase(),quantity:item.quantity,price:item.unit_amount_pence/100})) : [{
+            contents: opts.items ? opts.items.map(item => ({content_id:'id' in item ? item.id : item.kit_id,content_type:'product',content_name:'name' in item ? item.name : item.kit_id.toUpperCase(),quantity:item.quantity,price:item.unit_amount_pence/100})) : [{
               content_id: opts.kitId ?? 'unknown',
               content_type: 'product',
               content_name: opts.kitName,
@@ -605,7 +626,7 @@ async function sendMetaPurchaseEvent(opts: {
   phone?: string | null;
   kitId?: string | null;
   kitName: string;
-  items?: KitItem[];
+  items?: Array<KitItem | BasketEmailItem>;
   amountPence: number;
   eventId: string;
   fbp?: string | null;
@@ -638,8 +659,8 @@ async function sendMetaPurchaseEvent(opts: {
             value: parseFloat((opts.amountPence / 100).toFixed(2)),
             content_name: opts.kitName,
             content_type: 'product',
-            content_ids: opts.items ? opts.items.map(item=>item.kit_id) : [opts.kitId ?? 'unknown'],
-            ...(opts.items ? {contents:opts.items.map(item=>({id:item.kit_id,quantity:item.quantity,item_price:item.unit_amount_pence/100})),num_items:opts.items.reduce((sum,item)=>sum+item.quantity,0)} : {}),
+            content_ids: opts.items ? opts.items.map(item=>'id' in item ? item.id : item.kit_id) : [opts.kitId ?? 'unknown'],
+            ...(opts.items ? {contents:opts.items.map(item=>({id:'id' in item ? item.id : item.kit_id,quantity:item.quantity,item_price:item.unit_amount_pence/100})),num_items:opts.items.reduce((sum,item)=>sum+item.quantity,0)} : {}),
           },
         }],
       }),
@@ -1198,8 +1219,50 @@ Deno.serve(async (req) => {
         const pi = event.data.object as Stripe.PaymentIntent;
 
         if (pi.metadata?.checkout_flow === BASKET_FLOW) {
-          if (!basketPaymentsEnabled() || pi.livemode) throw new Error('basket_payment_mode_mismatch');
-          await settleBasketIntent(supabase, await stripe.paymentIntents.retrieve(pi.id));
+          const mode = basketPaymentMode();
+          if (!mode || pi.livemode !== (mode === 'live')) throw new Error('basket_payment_mode_mismatch');
+          const basket = await settleBasketIntent(supabase, await stripe.paymentIntents.retrieve(pi.id));
+          if (!pi.livemode || basket.state !== 'paid') break;
+          const result = await claimPaymentIntent(supabase, event, pi);
+          if (result.state === 'completed') break;
+          if (result.state === 'processing') throw new Error('payment_intent_claim_processing');
+          const claim = result.claim;
+          try {
+            const { data: order, error: orderError } = await supabase.from('orders')
+              .select('id,status,shipping_address,amount_pence').eq('id', basket.order_id).single();
+            if (orderError || !order) throw new Error('basket_order_lookup_failed');
+            if (order.status === 'paid') {
+              const email = String(basket.buyer.email ?? '').trim().toLowerCase();
+              const items = basket.quote.items as BasketEmailItem[];
+              const breakdown = { ...basket.quote, items, address: order.shipping_address };
+              await deliverPaidOrderEmails(supabase, {
+                orderId: order.id, livemode: true, customerEmail: email,
+                firstName: escapeEmailText(basket.buyer.first_name || 'there'), kitId: '',
+                orderRef: order.id.slice(-8).toUpperCase(), amountPence: order.amount_pence,
+                isOneTime: true, basket: breakdown,
+              });
+              if (!paymentIntentPurchaseSideEffectsAttempted(claim.data)) {
+                await markPaymentIntentPurchaseSideEffectsAttempted(supabase, claim);
+                const discount = (basket.quote.subtotal_pence-basket.quote.discount_pence)/basket.quote.subtotal_pence;
+                const analyticsItems = items.map(item=>({...item,unit_amount_pence:Math.round(item.unit_amount_pence*discount)}));
+                const common = { items:analyticsItems, kitName:'SOLUM basket', amountPence:order.amount_pence, eventId:pi.id };
+                await sendMetaPurchaseEvent({ ...common, fbp:pi.metadata.fbp, fbc:pi.metadata.fbc });
+                await sendTikTokPurchaseEvent({ ...common, ttclid:pi.metadata.ttclid, ttp:pi.metadata.ttp });
+                const anonymousId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(pi.metadata.analytics_id ?? '')
+                  ? pi.metadata.analytics_id : undefined;
+                await sendPosthogPurchase({ anonymousId, items:analyticsItems, amountPence:order.amount_pence, source:'basket', piId:pi.id });
+              }
+            }
+          } catch (error) {
+            if (paymentIntentPurchaseSideEffectsAttempted(claim.data)) {
+              await completePaymentIntentClaim(supabase, claim);
+              console.error('basket_purchase_side_effect_attempt_failed', pi.id);
+              break;
+            }
+            await releasePaymentIntentClaim(supabase, claim);
+            throw error;
+          }
+          await completePaymentIntentClaim(supabase, claim);
           break;
         }
         if (pi.metadata?.checkout_flow === 'hosted') break;
@@ -1712,7 +1775,8 @@ Deno.serve(async (req) => {
         if (!charge.payment_intent) break;
         const isFullRefund = charge.amount_refunded === charge.amount;
         if(isFullRefund) {
-          if (basketPaymentsEnabled() && !charge.livemode) {
+          const basketMode = basketPaymentMode();
+          if (basketMode && (basketMode === 'live') === charge.livemode) {
             const {data:basket,error:basketError}=await supabase.from('product_basket_checkouts')
               .select('id,state').eq('payment_id',charge.payment_intent as string).maybeSingle();
             if (basketError) throw new Error('basket_refund_lookup_failed');
@@ -1720,8 +1784,8 @@ Deno.serve(async (req) => {
               const {error:refundError}=await supabase.from('checkout_full_refunds')
                 .upsert({payment_id:charge.payment_intent as string},{onConflict:'payment_id',ignoreDuplicates:true});
               if (refundError) throw new Error('basket_refund_record_failed');
-              const {error:settleError}=await supabase.rpc('settle_product_basket',{
-                p_id:basket.id,p_payment_id:charge.payment_intent as string,p_outcome:'refunded',
+              const {error:settleError}=await supabase.rpc('refund_product_basket',{
+                p_id:basket.id,p_payment_id:charge.payment_intent as string,
               });
               if (settleError) throw new Error('basket_refund_restore_failed');
               break;

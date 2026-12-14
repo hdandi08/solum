@@ -1,3 +1,5 @@
+import { basketOfferPricePence } from '../_shared/productBasket.ts';
+
 const KIT_PRICES = new Map([["ground", 65], ["ritual", 85]]);
 const COMMERCE_EVENTS = new Set(["AddToCart", "InitiateCheckout", "ViewContent"]);
 const QUALIFIED_REASONS = new Set([
@@ -16,25 +18,27 @@ export function relayCustomData(eventName: string, body: Record<string, unknown>
   if (!COMMERCE_EVENTS.has(eventName)) return null;
 
   if (body.contents !== undefined) {
-    if (!Array.isArray(body.contents) || body.contents.length < 1 || body.contents.length > 2) return null;
+    if (!Array.isArray(body.contents) || body.contents.length < 1 || body.contents.length > 13) return null;
     const contents: MetaItem[] = [];
     for (const item of body.contents) {
       const id = item?.id;
-      const price = KIT_PRICES.get(id);
-      if (!price || !Number.isSafeInteger(item.quantity) || item.quantity < 1 ||
-        item.quantity > 5 || !Number.isFinite(item.item_price) ||
-        item.item_price <= 0 || item.item_price > price ||
+      const basePence = basketOfferPricePence(id);
+      const kit = KIT_PRICES.has(id);
+      if (!basePence || !Number.isSafeInteger(item.quantity) || item.quantity < 1 ||
+        item.quantity > (kit ? 5 : 10) || !Number.isFinite(item.item_price) ||
+        item.item_price <= 0 || item.item_price * 100 > basePence + 0.01 ||
         contents.some(existing => existing.id === id)) return null;
       contents.push({ id, quantity: item.quantity, item_price: item.item_price });
     }
     const numItems = contents.reduce((sum, item) => sum + item.quantity, 0);
     const pence = contents.reduce((sum, item) => sum + item.quantity * Math.round(item.item_price * 100), 0);
-    if (numItems > 5 || typeof body.value !== "number" || Math.abs(body.value * 100 - pence) > 0.01) return null;
+    const kitQuantity = contents.reduce((sum, item) => sum + (KIT_PRICES.has(item.id) ? item.quantity : 0), 0);
+    if (kitQuantity > 5 || typeof body.value !== "number" || Math.abs(body.value * 100 - pence) > 0.01) return null;
     return {
       currency: "GBP",
       content_type: "product",
       content_ids: contents.map(item => item.id),
-      ...(contents.length === 1 ? { content_name: contents[0].id.toUpperCase() } : {}),
+      ...(contents.length === 1 && KIT_PRICES.has(contents[0].id) ? { content_name: contents[0].id.toUpperCase() } : {}),
       contents,
       num_items: numItems,
       value: pence / 100,

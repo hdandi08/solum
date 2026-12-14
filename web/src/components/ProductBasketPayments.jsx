@@ -1,3 +1,6 @@
+import { capture, fbInitiateCheckout, getMetaIds, getPostHogDistinctId, getTikTokIds, ttqAddPaymentInfo, ttqInitiateCheckout } from '../lib/analytics.js';
+import { liveBasketCheckout } from '../lib/routeLoaders.js';
+import { checkoutPaymentReference } from '../lib/purchaseConfirmation.js';
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Elements, ExpressCheckoutElement, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
@@ -24,6 +27,8 @@ function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, shopHref
   const [previousAttempt] = useState(readBasketAttempt);
   const attempt = useRef(previousAttempt);
   const submitting = useRef(false);
+  const firstContact = useRef(false);
+  const trackedPayment = useRef(null);
   const formStart = useRef(null);
   const cardPayment = useRef(null);
   const [busy, setBusy] = useState(false);
@@ -54,6 +59,8 @@ function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, shopHref
       setWalletOpen(false);
       return;
     }
+    const method = walletEvent ? 'express' : 'standard';
+    const context = { checkout_flow: 'product_basket', source: 'basket', method };
     submitting.current = true;
     setBusy(true);
     setError('');
@@ -72,14 +79,39 @@ function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, shopHref
         saveBasketAttempt(attempt.current);
       }
       const id = attempt.current.id;
-      const intent = await basketPaymentRequest({ action: 'start', request_id: id, ...body });
+      const analyticsId = getPostHogDistinctId();
+      const intent = await basketPaymentRequest({
+        action: 'start', request_id: id, ...body, ...getMetaIds(), ...getTikTokIds(),
+        ...(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(analyticsId ?? '') && { analytics_id: analyticsId }),
+      });
       verifyBasketQuote(order, intent.quote);
       const resultPath = `/buy?from=basket&payment=${id}`;
       if (intent.state === 'paid') { navigate(resultPath, { replace: true }); return; }
-      if (intent.livemode !== false || intent.state !== 'held' || !intent.client_secret) {
+      if (intent.livemode !== liveBasketCheckout || intent.state !== 'held' || !intent.client_secret) {
         attempt.current = null;
         saveBasketAttempt(null);
         throw Error('The payment session has expired. Please try again.');
+      }
+      const ref = checkoutPaymentReference(intent.client_secret);
+      if (ref && trackedPayment.current !== ref) {
+        trackedPayment.current = ref;
+        const quote = intent.quote;
+        const discountBasis = (quote.subtotal_pence - quote.discount_pence) / quote.subtotal_pence;
+        const items = quote.items.map(item => ({
+          ...item,
+          unit_amount_pence: Math.round(item.unit_amount_pence * discountBasis),
+        }));
+        const value = (quote.subtotal_pence - quote.discount_pence) / 100;
+        const walletType = walletEvent?.expressPaymentType;
+        capture('checkout_initiated', {
+          ...context, ref, $insert_id: `basket-checkout-${ref}`,
+          items, total_quantity: order.quantity, price: quote.amount_pence / 100,
+          postage_pence: quote.postage_pence, currency: 'GBP',
+          ...(walletType && { wallet: walletType }),
+        });
+        fbInitiateCheckout(null, value, {}, items, ref);
+        ttqInitiateCheckout(null, 'SOLUM basket', value, items);
+        ttqAddPaymentInfo(null, 'SOLUM basket', value, items);
       }
       const { error: confirmError, paymentIntent } = await stripe.confirmPayment({
         elements,
@@ -95,6 +127,7 @@ function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, shopHref
         attempt.current = null;
         saveBasketAttempt(null);
       }
+      capture('checkout_error', { ...context, stage: 'basket_payment', code: cause.code ?? 'payment_error' });
       const message = cause.message || 'Payment could not be completed.';
       notifyExpressPaymentFailed(walletEvent, message);
       setError(message);
@@ -167,11 +200,16 @@ function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, shopHref
           />
           {wallet && <ExpressCheckoutConsent />}
         </div>}
-        <form ref={formStart} className="by-card-form" aria-labelledby="card-contact-heading" data-testid="details-form" onSubmit={event => {
+        <form ref={formStart} onFocus={event => {
+          if (firstContact.current || !event.target.matches('input')) return;
+          firstContact.current = true;
+          capture('checkout_form_started', { checkout_flow: 'product_basket', source: 'basket', method: 'standard' });
+        }} className="by-card-form" aria-labelledby="card-contact-heading" data-testid="details-form" onSubmit={event => {
           event.preventDefault();
           if (card) {
             void pay({ ...deliveryDetails, country: 'GB' });
           } else {
+            capture('checkout_details_submitted', { checkout_flow: 'product_basket', source: 'basket', total_quantity: order.quantity });
             setCard(true);
             requestAnimationFrame(() => cardPayment.current?.scrollIntoView({ block: 'start' }));
           }

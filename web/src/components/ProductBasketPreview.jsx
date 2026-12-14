@@ -1,8 +1,9 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { PRODUCT_BY_NUMBER, SHOWER_SIGNATURE_SCENT } from '../data/products.js';
 import { productLeadPhoto } from '../data/productPhotography.js';
 import { BUNDLE_STARTING_PRICE_PENCE, basketBuyHref, bundlePackaging, canAddBasketItem, FREE_PRODUCT_DELIVERY_PENCE, normalizeProductBasket, productBasketTotals, PRODUCT_BUNDLES, PRODUCT_OFFERS } from '../lib/productBasket.js';
+import { capture, fbAddToCart, ttqAddToCart } from '../lib/analytics.js';
 import { isOfferPercent } from '../lib/kitOrder.js';
 import PriceComparison from './PriceComparison.jsx';
 import { BUY_FROM_SITE } from '../lib/buyLanding.js';
@@ -22,6 +23,7 @@ function readBasket() {
 
 export function ProductBasketProvider({ children }) {
   const [basket, setBasket] = useState(readBasket);
+  const currentBasket = useRef(basket);
   const [deliveryDetails, setDeliveryDetails] = useState({});
   const { promo } = useMetaPromo();
   const order = productBasketTotals(basket, promo);
@@ -34,23 +36,49 @@ export function ProductBasketProvider({ children }) {
     }
   }, [basket]);
 
+  function updateBasket(next) {
+    currentBasket.current = next;
+    setBasket(next);
+  }
+
   function changeQuantity(id, delta) {
-    if (!Object.hasOwn(PRODUCT_OFFERS, id)) return;
-    setBasket(current => {
-      if (delta > 0 && !canAddBasketItem(current, id)) return current;
-      return normalizeProductBasket({ ...current, [id]: (current[id] ?? 0) + delta });
+    const current = currentBasket.current;
+    if (!Object.hasOwn(PRODUCT_OFFERS, id) || (delta > 0 && !canAddBasketItem(current, id))) return;
+    const offer = PRODUCT_OFFERS[id];
+    const next = normalizeProductBasket({ ...current, [id]: (current[id] ?? 0) + delta });
+    const change = (next[id] ?? 0) - (current[id] ?? 0);
+    if (!change) return;
+    updateBasket(next);
+
+    const name = offer.name ?? PRODUCT_BY_NUMBER[id].name;
+    const discount = promo?.valid && isOfferPercent(promo.discount_percent) ? promo.discount_percent : 0;
+    const quantity = Math.abs(change);
+    const value = Math.round(offer.unitAmountPence * (100 - discount) / 100) * quantity / 100;
+    capture(change > 0 ? 'add_to_cart' : 'remove_from_cart', {
+      checkout_flow: 'product_basket',
+      item_id: id,
+      item_name: name,
+      ...(offer.isKit && { kit_id: id, kit_name: name }),
+      quantity,
+      value,
+      currency: 'GBP',
     });
+    if (change > 0) {
+      fbAddToCart(id, name, value, quantity);
+      ttqAddToCart(id, name, value);
+    }
   }
 
   function replaceKitItems(items) {
-    setBasket(current => normalizeProductBasket({
-      ...Object.fromEntries(Object.entries(current).filter(([id]) => !PRODUCT_OFFERS[id].isKit)),
+    updateBasket(normalizeProductBasket({
+      ...Object.fromEntries(Object.entries(currentBasket.current).filter(([id]) => !PRODUCT_OFFERS[id].isKit)),
       ...Object.fromEntries(items.map(({ kit_id, quantity }) => [kit_id, quantity])),
     }));
   }
 
   function clearPurchasedBasket(items) {
-    setBasket(current => Object.keys(current).length === items.length && items.every(item => current[item.id] === item.quantity) ? {} : current);
+    const current = currentBasket.current;
+    if (Object.keys(current).length === items.length && items.every(item => current[item.id] === item.quantity)) updateBasket({});
     setDeliveryDetails({});
   }
 

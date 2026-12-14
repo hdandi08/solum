@@ -89,6 +89,7 @@ const BOX_MANIFESTS = {
 }
 
 function getBoxCode(order) {
+  if (order.basket_snapshot) return 'Basket order'
   const kit = order.kit_id === 'ritual' ? 'R' : 'G'
   if (order.order_type === 'first_box') return `${kit}S`
   if (order.box_number === 3) return `${kit}R3`
@@ -313,6 +314,25 @@ function downloadLabel(pdfBase64) {
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
+function ParcelDimensions({ type, label, value, onChange }) {
+  return <fieldset style={{ border: 0, margin: 0, padding: 0 }}>
+    <legend>{label} size (cm)</legend>
+    <div style={{ display:'flex', gap:4 }}>
+      {['length','width','height'].map(axis => <input key={axis} className="input" type="number"
+        aria-label={`${label} ${axis} in centimetres`} placeholder={axis} value={value?.[axis] ?? ''}
+        min="0.1" step="0.1" style={{ width:64 }} onChange={event => onChange(type, { ...value, [axis]:event.target.value })} />)}
+    </div>
+  </fieldset>
+}
+
+function hasDimensions(value) {
+  return ['length','width','height'].every(axis => Number(value?.[axis]) > 0)
+}
+
+function numericDimensions(value) {
+  return Object.fromEntries(Object.entries(value ?? {}).map(([axis, size]) => [axis, Number(size)]))
+}
+
 export default function OrdersPage() {
   const [orders, setOrders] = useState([])
   const [batches, setBatches] = useState([])
@@ -428,16 +448,25 @@ export default function OrdersPage() {
     }
   }
 
-  async function handleCreateLabel(orderId) {
+  async function handleCreateLabel(order) {
+    const orderId = order.id
+    const measure = getInput(orderId)
+    const hasLoose = order.basket_snapshot?.items?.some(item => !item.is_kit)
     if (!window.confirm(
-      'Create a real SendCloud label for this order? This creates an actual shipment.',
+      'Create the Sendcloud shipping labels for this order?',
     )) return
     setSaving(orderId)
     setSaveError('')
     setLastLabel(null)
     try {
       const result = await adminApi.request('create-sendcloud-parcel', {
-        body: { order_id: orderId },
+        body: {
+          order_id:orderId,
+          ...(order.basket_snapshot ? {
+            kit_dimensions:numericDimensions(measure.kitDimensions),
+            ...(hasLoose ? { loose_weight_kg:Number(measure.looseWeight), loose_dimensions:numericDimensions(measure.looseDimensions) } : {}),
+          } : {}),
+        },
       })
       setLastLabel({
         orderId,
@@ -451,11 +480,11 @@ export default function OrdersPage() {
     }
   }
 
-  async function handleViewLabel(orderId) {
+  async function handleViewLabel(orderId, parcelId) {
     setSaveError('')
     try {
       const result = await adminApi.request('create-sendcloud-parcel', {
-        body: { order_id: orderId, get_label: true },
+        body: { order_id: orderId, get_label: true, ...(parcelId ? { parcel_id: parcelId } : {}) },
       })
       downloadLabel(result.pdf_base64)
     } catch (requestError) {
@@ -580,6 +609,10 @@ export default function OrdersPage() {
                     </tr>
                   ) : orders.flatMap(order => {
                     const input = getInput(order.id)
+                    const basketItems = order.basket_snapshot?.items
+                    const hasLoose = basketItems?.some(item => !item.is_kit)
+                    const hasKit = basketItems?.some(item => item.is_kit)
+                    const parcels = order.fulfillment_parcels ?? []
                     const boxCode = getBoxCode(order)
                     const manifest = BOX_MANIFESTS[boxCode]
                     const dispatchDate = getDispatchDate(order.created_at)
@@ -685,7 +718,18 @@ export default function OrdersPage() {
                           </span>
                         </td>
                         <td onClick={event => event.stopPropagation()}>
-                          {order.dispatch_status === 'pending' ? (
+                          {order.dispatch_status === 'pending' && basketItems ? (
+                            <div style={{ display:'grid', gap:8 }}>
+                              {hasKit && <ParcelDimensions label="Boxed kit parcel" type="kitDimensions" value={input.kitDimensions} onChange={(key,value) => setInput(order.id,key,value)} />}
+                              {hasLoose && <>
+                                <ParcelDimensions label="Loose products parcel" type="looseDimensions" value={input.looseDimensions} onChange={(key,value) => setInput(order.id,key,value)} />
+                                <label style={{ display:'grid', gap:4 }}>
+                                  Packed loose parcel weight (kg)
+                                  <input className="input" type="number" min="0.001" step="0.001" value={input.looseWeight ?? ''} onChange={event => setInput(order.id, 'looseWeight', event.target.value)} />
+                                </label>
+                              </>}
+                            </div>
+                          ) : order.dispatch_status === 'pending' ? (
                             <div
                               style={{
                                 display: 'flex',
@@ -729,6 +773,14 @@ export default function OrdersPage() {
                                     event.target.value,
                                   )}
                               />
+                            </div>
+                          ) : parcels.length ? (
+                            <div style={{ display:'grid', gap: 8 }}>
+                              {parcels.map(parcel => <div key={parcel.parcel_id}>
+                                <div>{parcel.label} · {parcel.status}</div>
+                                <TrackingLink carrier={order.carrier} tracking={parcel.tracking_number} />
+                                <button className="btn btn-sm btn-secondary" onClick={() => handleViewLabel(order.id, parcel.parcel_id)}>View label</button>
+                              </div>)}
                             </div>
                           ) : order.tracking_number ? (
                             <div
@@ -774,7 +826,7 @@ export default function OrdersPage() {
                               ✓ Label created — {lastLabel.trackingNumber}
                             </div>
                           )}
-                          {order.sendcloud_parcel_id && (
+                          {order.sendcloud_parcel_id && !parcels.length && (
                             <button
                               className="btn btn-sm btn-secondary"
                               style={{
@@ -800,27 +852,27 @@ export default function OrdersPage() {
                               gap: 6,
                             }}
                           >
-                            {order.dispatch_status === 'pending' && (
+                            {order.dispatch_status === 'pending' && order.status === 'paid' && (
                               <>
                                 <button
                                   className="btn btn-sm btn-primary"
-                                  onClick={() => handleCreateLabel(order.id)}
-                                  disabled={saving === order.id}
+                                  onClick={() => handleCreateLabel(order)}
+                                  disabled={saving === order.id || (hasKit && !hasDimensions(input.kitDimensions)) || (hasLoose && (!(Number(input.looseWeight) > 0) || !hasDimensions(input.looseDimensions)))}
                                 >
                                   {saving === order.id
                                     ? '...'
-                                    : 'Create Label'}
+                                    : basketItems ? 'Create Labels' : 'Create Label'}
                                 </button>
-                                <button
+                                {!basketItems && <button
                                   className="btn btn-sm btn-secondary"
                                   onClick={() => handleDispatch(order)}
                                   disabled={saving === order.id}
                                 >
                                   {saving === order.id ? '...' : 'Dispatch'}
-                                </button>
+                                </button>}
                               </>
                             )}
-                            {order.dispatch_status === 'dispatched' && (
+                            {!basketItems && order.dispatch_status === 'dispatched' && (
                               <>
                                 <button
                                   className="btn btn-sm btn-secondary"
@@ -853,7 +905,7 @@ export default function OrdersPage() {
                                 {formatDate(order.dispatched_at)}
                               </span>
                             )}
-                            {order.status !== 'cancelled' && (
+                            {order.status === 'paid' && (
                               <button
                                 className="btn btn-sm"
                                 style={{
@@ -928,7 +980,13 @@ export default function OrdersPage() {
                                     gap: '6px 16px',
                                   }}
                                 >
-                                  {(manifest?.products ?? []).map(number => (
+                                  {basketItems ? basketItems.map(item => (
+                                    <div key={item.id} style={{ width:'100%' }}>
+                                      <strong>{item.quantity} × {item.name}</strong>
+                                      {item.is_kit && ' · Presentation box'}
+                                      {item.products?.length > 1 && <div>{item.products.map(number => PRODUCT_NAMES[number] ?? number).join(', ')}</div>}
+                                    </div>
+                                  )) : (manifest?.products ?? []).map(number => (
                                     <span
                                       key={number}
                                       style={{
