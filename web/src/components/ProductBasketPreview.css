@@ -99,3 +99,22 @@
 .buy-shop-recommended { border-color: var(--blit); }
 .kit-savings { color: var(--mist); font-size: 16px; margin-block: 4px 10px; }
 .kit-savings strong { color: var(--bone); }
+
+.basket-discount-form { margin-block: 14px; }
+.basket-discount-form label { display: block; font-weight: 600; margin-bottom: 4px; }
+.basket-discount-form > div { display: flex; gap: 8px; max-width: 340px; }
+.basket-discount-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--lineb);
+  background: var(--mid);
+  color: var(--bone);
+  font: inherit;
+}
+.basket-discount-form button {
+  padding-inline: 18px;
+  background: var(--blue);
+  text-decoration: none;
+}

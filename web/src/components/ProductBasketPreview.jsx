@@ -84,7 +84,7 @@ export function ProductBasketLink() {
   const { search } = useLocation();
   if (!preview) return null;
   return (
-    <Link className="nav-product-basket" to={basketBuyHref(search)} state={BUY_FROM_SITE} aria-label={`Basket (${preview.order.quantity})`}>
+    <Link className="nav-product-basket" to={basketBuyHref(search, { edit: true })} state={BUY_FROM_SITE} aria-label={`Basket (${preview.order.quantity})`}>
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M3 10h18l-2 10H5L3 10ZM2 10h20M7 10l3-6m7 6-3-6M9 13l1 4m5-4-1 4" />
       </svg>
@@ -117,7 +117,7 @@ export function AddProductToBasket({ id, showPrice = true, productName }) {
       <button type="button" aria-label={productName && !offer.isKit ? `${buttonLabel}, ${productName}` : undefined} disabled={!canAddBasketItem(preview.basket, id)} onClick={() => preview.changeQuantity(id, 1)}>
         {buttonLabel}
       </button>
-      {quantity > 0 && <Link to={basketBuyHref(search)} state={BUY_FROM_SITE}>View basket ({preview.order.quantity})</Link>}
+      {quantity > 0 && <Link to={basketBuyHref(search, { edit: true })} state={BUY_FROM_SITE}>View basket ({preview.order.quantity})</Link>}
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { normalizeSharedOfferCode } from '../lib/sharedOffer.js';
 import { Link, useLocation } from 'react-router-dom';
 import Nav from '../components/Nav.jsx';
 import { BundleContents, formatBasketMoney as money, ProductBasketTotals, ProductBundleCard, useProductBasketPreview } from '../components/ProductBasketPreview.jsx';
@@ -10,10 +12,33 @@ import { basketBuyHref, bundlePackaging, canAddBasketItem, FREE_PRODUCT_DELIVERY
 
 export default function ProductBasketPage() {
   const { basket, order, changeQuantity } = useProductBasketPreview();
-  const { promo, canEnterCode, reopen, remove, sharedOffer, retryOffer, error } = useMetaPromo();
+  const { promo, canEnterCode, submitClaim, remove, sharedOffer, retryOffer, error } = useMetaPromo();
   const { search } = useLocation();
   const empty = order.items.length === 0;
   const checkoutHref = basketBuyHref(search);
+  const [code, setCode] = useState('');
+  const [codeError, setCodeError] = useState('');
+  const [checkingCode, setCheckingCode] = useState(false);
+
+  async function applyCode(event) {
+    event.preventDefault();
+    const offer = normalizeSharedOfferCode(code);
+    if (!offer) {
+      setCodeError('Check your discount code and try again.');
+      return;
+    }
+    setCheckingCode(true);
+    setCodeError('');
+    try {
+      await submitClaim({ code: offer });
+      setCode('');
+    } catch (cause) {
+      setCodeError(cause.message);
+    } finally {
+      setCheckingCode(false);
+    }
+  }
+
   useStorefrontScroll();
 
   return (
@@ -73,8 +98,16 @@ export default function ProductBasketPage() {
               })}
             </ul>
             <div className="product-basket-offer">
-              {canEnterCode && <button type="button" onClick={() => reopen({ useCode: true })}>Add a discount code</button>}
-              {order.discountPence > 0 && <button type="button" onClick={remove}>Remove discount</button>}
+              {canEnterCode && <form className="basket-discount-form" onSubmit={applyCode}>
+                <label htmlFor="basket-discount-code">Discount code</label>
+                <div>
+                  <input id="basket-discount-code" name="discount-code" value={code} onChange={event => setCode(event.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={32} required disabled={checkingCode} />
+                  <button type="submit" disabled={checkingCode}>{checkingCode ? 'Checking…' : 'Apply'}</button>
+                </div>
+              </form>}
+              {order.discountPence > 0 && <p role="status">{promo.shared ? promo.code + ' applied' : 'Discount applied'}</p>}
+              {(order.discountPence > 0 || (sharedOffer && !sharedOffer.pending)) && <button type="button" disabled={checkingCode} onClick={remove}>Remove discount</button>}
+              {codeError && <p role="alert">{codeError}</p>}
               {sharedOffer?.pending && <p role="status">Checking your discount code…</p>}
               {sharedOffer?.retryable && <button type="button" onClick={retryOffer}>Check discount code again</button>}
               {error && <p role="alert">{error}</p>}
