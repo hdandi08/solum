@@ -1,7 +1,7 @@
 import KitPresentationBox from '../components/KitPresentationBox.jsx';
 import KitSavings from '../components/KitSavings.jsx';
 import { deliveryService } from '../lib/deliveryService.js';
-import { storefrontSectionHref } from '../lib/guidedLanding.js';
+import { guidedDestination, storefrontSectionHref } from '../lib/guidedLanding.js';
 import { basketBuyHref, PRODUCT_OFFERS } from '../lib/productBasket.js';
 import {useMetaPromo} from '../components/metaPromo/metaPromoContext.js';
 import {MetaPromoSummary,PromoAvailability} from '../components/metaPromo/MetaPromoProvider.jsx';
@@ -640,6 +640,7 @@ export default function BuyPage({ basketKitItems }) {
   const navigate = useNavigate();
   const fromBasket = Boolean(basketKitItems);
   const basketHref = fromBasket ? basketBuyHref(locationSearch, { edit: true }) : null;
+  const shopHref = guidedDestination('/buy', locationSearch);
 
   const landingViewed = useRef(false);
   const source    = normalizeCheckoutSource(params.get('source'));
@@ -1108,7 +1109,7 @@ export default function BuyPage({ basketKitItems }) {
 
   const quickControls = MULTI_KIT_ENABLED && !fromBasket ? { disabled: checkoutBusy, canChange: canQuickChange, onChange: quickChange } : undefined;
 
-  async function openBasket(event) {
+  async function leaveCheckout(event, destination) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     if (checkoutBusy) return;
@@ -1116,7 +1117,7 @@ export default function BuyPage({ basketKitItems }) {
     try {
       assertPromoOrderEditable();
       await retireExpressAttempt();
-      navigate(basketHref);
+      navigate(destination);
     } catch (cause) {
       setError(cause.message);
     } finally {
@@ -1309,7 +1310,8 @@ export default function BuyPage({ basketKitItems }) {
       <div className="co-page">
         <div className="co-left">
           {!kitPickerOpen && !iabGate && <BuyMobileHeader {...headerProps} onCta={scrollToForm} />}
-          {!isDirectLanding && !fromBasket && (
+          {basketPreview && <Link className="co-back-btn co-continue-shopping" to={shopHref} onClick={event => leaveCheckout(event, shopHref)}>← Continue shopping</Link>}
+          {!basketPreview && !isDirectLanding && !fromBasket && (
             <a className="co-back-btn" href={storefrontSectionHref('#kits')} style={{ marginTop: 0, marginBottom: 20 }} onClick={fromStorefront ? (event) => {
               if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
               event.preventDefault();
@@ -1341,9 +1343,8 @@ export default function BuyPage({ basketKitItems }) {
                   disabled={checkoutBusy}
                   quantity={order.totalQuantity}
                   controls={quickControls}
-                  otherKit={basketPreview ? undefined : KITS.find(kit => !kit.comingSoon && !kit.hidden && kit.id !== order.items[0].kit_id)}
                   basketHref={basketHref}
-                  onOpenBasket={openBasket}
+                  onOpenBasket={event => leaveCheckout(event, basketHref)}
                 />
               )}
 
@@ -1352,7 +1353,7 @@ export default function BuyPage({ basketKitItems }) {
                     <header>
                       <strong>Your kits</strong>
                       {fromBasket
-                        ? <Link className="kit-order-link" to={basketHref} onClick={openBasket}>Edit basket</Link>
+                        ? <Link className="kit-order-link" to={basketHref} onClick={event => leaveCheckout(event, basketHref)}>Edit basket</Link>
                         : MULTI_KIT_ENABLED && <button type="button" className="kit-order-link" disabled={checkoutBusy} onClick={openQuantityEditor}>Edit</button>}
                     </header>
                     <KitOrderLines order={order} controls={quickControls} />
@@ -1373,7 +1374,7 @@ export default function BuyPage({ basketKitItems }) {
               })}
               {step === 'details' && !quantityEditorOpen && quickOrderError && <p className="co-error" role="alert">{quickOrderError}</p>}
               {step === 'details' && quantityEditorOpen && error && <p className="co-error" role="alert">{error}</p>}
-              {step === 'details' && quantityEditorOpen && <KitQuantityEditor items={items} promo={promo} inventory={inventory} busy={checkoutBusy} onApply={applyItems} onCancel={() => setQuantityEditorOpen(false)} allowAdditionalKits={!basketPreview} />}
+              {step === 'details' && quantityEditorOpen && <KitQuantityEditor items={items} promo={promo} inventory={inventory} busy={checkoutBusy} onApply={applyItems} onCancel={() => setQuantityEditorOpen(false)} />}
 
               {step === 'details' && inventory?.[selectedKit]?.available === false && <>
                 <p className="co-error">{activeKit?.name} is currently sold out.</p>

@@ -5,10 +5,10 @@ import KitQuantityEditor, { KitOrderLines } from './KitQuantityEditor.jsx';
 import { kitOrder } from '../lib/kitOrder.js';
 vi.stubGlobal('React', React);
 describe('inline kit quantities', () => {
-  it('opens with one kit, a disabled last-kit decrement, and the other kit opt-in', () => {
+  it('opens with one kit, a disabled last-kit decrement, and no add-kit controls', () => {
     const html = renderToStaticMarkup(<KitQuantityEditor items={[{ kit_id: 'ritual', quantity: 1 }]} inventory={{ ritual: { count: 5 }, ground: { count: 3 } }} onApply={() => {}} onCancel={() => {}} />);
     expect(html).toContain('aria-label="Decrease RITUAL quantity" disabled');
-    expect(html).toContain('Add GROUND kit'); expect(html).toContain('Update order'); expect(html).toContain('Cancel');
+    expect(html).not.toContain('Add GROUND kit'); expect(html).toContain('Update order'); expect(html).toContain('Cancel');
   });
   it('renders one grouped row per type and the separate-parcel promise', () => {
     const order = kitOrder([{ kit_id: 'ritual', quantity: 2 }, { kit_id: 'ground', quantity: 1 }]);

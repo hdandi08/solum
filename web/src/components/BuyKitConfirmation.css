@@ -20,9 +20,6 @@
 .buy-kit-card .kit-quantity-controls{gap:4px;}
 .buy-kit-card .kit-quantity-controls output{width:20px;}
 .buy-kit-card .kit-quantity-controls button:last-child:not(:disabled){border-color:var(--blue);background:rgba(46,109,164,.2);}
-.buy-kit-card-add{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid var(--blue);background:rgba(46,109,164,.12);color:var(--bone);font-family:inherit;font-size:14px;font-weight:600;padding:6px 10px;min-height:38px;margin-top:10px;cursor:pointer;white-space:nowrap;}
-.buy-kit-card-add:hover{background:rgba(46,109,164,.25);border-color:var(--blit);}
-.buy-kit-card-add:disabled{opacity:.4;cursor:default;}
 .buy-kit-card-parcel-note{font-size:13px;line-height:1.5;color:var(--stone);margin:0;padding:12px 20px;border-top:1px solid var(--line);}
 .buy-kit-card-delivery{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mist);font-weight:300;line-height:1.4;margin:8px 0 0;}
 .buy-kit-card-icon{display:block;flex-shrink:0;color:var(--blit);}

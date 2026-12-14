@@ -17,7 +17,7 @@ export function ProductBasketPayments(props) {
   );
 }
 
-function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, children, renderSummary, renderPromo, offerUnresolved }) {
+function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, shopHref, children, renderSummary, renderPromo, offerUnresolved }) {
   const stripe = useStripe();
   const elements = useElements();
   const navigate = useNavigate();
@@ -116,12 +116,12 @@ function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, children
     }, event);
   }
 
-  async function editBasket(event) {
+  async function leaveCheckout(event, destination) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     event.preventDefault();
     if (submitting.current || walletOpen) return;
     try {
-      if (await releaseAttempt() !== false) navigate(basketHref);
+      if (await releaseAttempt() !== false) navigate(destination);
     } catch (cause) {
       setError(cause.message);
     }
@@ -144,9 +144,10 @@ function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, children
       <div className="co-left">
         <div className="co-mobile-header co-buy-inline-summary basket-mobile-summary">
           <div className="co-mobile-header-body">
-            {renderSummary(true, checkoutBusy, editBasket)}
+            {renderSummary(true, checkoutBusy, event => leaveCheckout(event, basketHref))}
           </div>
         </div>
+        <Link className="co-back-btn co-continue-shopping" to={shopHref} aria-disabled={checkoutBusy} onClick={event => leaveCheckout(event, shopHref)}>← Continue shopping</Link>
         {renderPromo(checkoutBusy)}
         {!card && <div className="by-express-wrap" data-testid="express-checkout">
           <div className="by-card-choice">
@@ -179,7 +180,19 @@ function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, children
           {card && <div ref={cardPayment} className="basket-card-payment">
             <h2 className="co-step-heading">Payment</h2>
             <button type="button" className="co-back-btn" disabled={busy} onClick={() => setCard(false)}>← Back to express checkout</button>
-            <PaymentElement options={{ wallets: { applePay: 'never', googlePay: 'never' } }} />
+            <PaymentElement
+              options={{
+                layout: 'tabs',
+                paymentMethodOrder: ['card'],
+                wallets: { applePay: 'never', googlePay: 'never' },
+                defaultValues: { billingDetails: {
+                  email: deliveryDetails.email,
+                  name: [deliveryDetails.first_name, deliveryDetails.last_name].filter(Boolean).join(' '),
+                  address: { country: 'GB', postal_code: deliveryDetails.postcode },
+                } },
+              }}
+              onLoadError={() => setError('Could not load the payment form. Refresh the page and try again.')}
+            />
           </div>}
           {error && <div className="co-error" role="alert" data-testid="form-error">{error}</div>}
           <button type="submit" className="co-submit" disabled={checkoutBusy || offerUnresolved || (card && (!stripe || !elements))} data-testid="continue-btn">
@@ -188,7 +201,7 @@ function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, children
         </form>
       </div>
       <aside className="co-right buy-order-summary" aria-label="Order summary">
-        {renderSummary(false, checkoutBusy, editBasket)}
+        {renderSummary(false, checkoutBusy, event => leaveCheckout(event, basketHref))}
       </aside>
     </main>
   );

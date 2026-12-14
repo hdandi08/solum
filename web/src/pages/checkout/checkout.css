@@ -1418,3 +1418,8 @@ select.co-input option {
     outline-offset: 2px;
   }
 }
+
+.co-continue-shopping {
+  margin-top: 0;
+  text-decoration: none;
+}

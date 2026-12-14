@@ -110,11 +110,12 @@ export function AddProductToBasket({ id, showPrice = true, productName }) {
   const offer = PRODUCT_OFFERS[id];
   if (!preview || !offer || !Object.hasOwn(PRODUCT_OFFERS, id)) return null;
   const quantity = preview.basket[id] ?? 0;
-  const action = offer.isKit ? `Add ${offer.name} to basket` : 'Add to basket';
+  const itemName = productName ?? offer.name;
+  const action = 'Add to basket';
   const buttonLabel = `${action}${showPrice ? ` · ${formatBasketMoney(offer.unitAmountPence)}` : ''}`;
   return (
     <div className="product-basket-action">
-      <button type="button" aria-label={productName && !offer.isKit ? `${buttonLabel}, ${productName}` : undefined} disabled={!canAddBasketItem(preview.basket, id)} onClick={() => preview.changeQuantity(id, 1)}>
+      <button type="button" aria-label={itemName ? `${buttonLabel}, ${itemName}` : undefined} disabled={!canAddBasketItem(preview.basket, id)} onClick={() => preview.changeQuantity(id, 1)}>
         {buttonLabel}
       </button>
       {quantity > 0 && <Link to={basketBuyHref(search, { edit: true })} state={BUY_FROM_SITE}>View basket ({preview.order.quantity})</Link>}

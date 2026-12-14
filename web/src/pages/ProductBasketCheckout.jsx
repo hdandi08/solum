@@ -5,6 +5,7 @@ import CheckoutNav from '../components/CheckoutNav.jsx';
 import { BundleContents, ProductBasketTotals, formatBasketMoney as money, useProductBasketPreview } from '../components/ProductBasketPreview.jsx';
 import { useMetaPromo } from '../components/metaPromo/metaPromoContext.js';
 import { PRODUCT_BY_NUMBER } from '../data/products.js';
+import { guidedDestination } from '../lib/guidedLanding.js';
 import useStorefrontScroll from '../hooks/useStorefrontScroll.js';
 import { basketBuyHref } from '../lib/productBasket.js';
 import { ProductBasketPayments } from '../components/ProductBasketPayments.jsx';
@@ -33,7 +34,7 @@ export default function ProductBasketCheckout() {
       <CheckoutNav />
       <ProductBasketPayments
         key={JSON.stringify(order.items.map(item => [item.id, item.quantity]))}
-        basketHref={basketHref} order={order} promo={promo} deliveryDetails={deliveryDetails}
+        basketHref={basketHref} shopHref={guidedDestination('/buy', search)} order={order} promo={promo} deliveryDetails={deliveryDetails}
         offerUnresolved={Boolean(sharedOffer && !promo?.valid)}
         renderPromo={busy => (canEnterCode || sharedOffer || order.discountPence > 0) && <div className="meta-promo-inline">
           {order.discountPence > 0 && <strong>{promo.discount_percent}% saving applied</strong>}

@@ -6,7 +6,7 @@ import KitPresentationBox from './KitPresentationBox.jsx';
 import PriceComparison from './PriceComparison.jsx';
 import './BuyKitConfirmation.css';
 
-export default function BuyKitConfirmation({ kit, order, prices, dispatch, arrival, onChange, disabled = false, controls, otherKit, basketHref, onOpenBasket }) {
+export default function BuyKitConfirmation({ kit, order, prices, dispatch, arrival, onChange, disabled = false, controls, basketHref, onOpenBasket }) {
   const { totalQuantity: quantity, promo } = order;
   const unitPrice = order.items[0].unit_amount_pence / 100;
   return (
@@ -37,9 +37,6 @@ export default function BuyKitConfirmation({ kit, order, prices, dispatch, arriv
               <span>Number of kits</span>
               <KitQuantityControl kitId={kit.id} quantity={quantity} disabled={disabled} canDecrease={controls.canChange(kit.id,-1)} canIncrease={controls.canChange(kit.id,1)} onChange={controls.onChange} />
             </div>}
-            {controls && otherKit && <button type="button" className="buy-kit-card-add" aria-label={`Add ${otherKit.name} kit`} disabled={disabled || !controls.canChange(otherKit.id,1)} onClick={() => controls.onChange(otherKit.id,1)}>
-              <span aria-hidden="true">＋</span> Add {otherKit.name}
-            </button>}
             <p className="buy-kit-card-delivery">
               <svg className="buy-kit-card-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
                 <path d="M1 3h14v13H1zM15 8h4l4 4v4h-8" />
