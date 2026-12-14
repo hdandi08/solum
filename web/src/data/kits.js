@@ -13,20 +13,6 @@ export function kitWorth(kit) {
 // SOVEREIGN contains 9 products: replaces 02 (Italy Towel Mitt) with 09 (Turkish Kese Mitt). Does not include 02.
 export const KITS = [
   {
-    id: 'ground',
-    name: 'GROUND',
-    image: '/products/kit/ground.webp', // open box with GROUND-correct contents (no argan oil / mixing bowl — those are the RITUAL upgrade)
-    gallery: ['/products/kit/ground.webp', '/products/kit/model-back.webp', '/products/kit/ground-group.webp', '/products/kit/outer-box.webp'],
-    firstBoxPrice: 65,
-    monthlyPrice: 38,
-    productNums: ['01','02','03','04','05','07','08'],
-    tagline: 'The foundation. Properly clean, for the first time. Your back actually clean. Skin that holds moisture past midday.',
-    outcome: 'Properly clean, head to toe.',
-    chooser: 'The complete clean: daily wash, exfoliation, back, scalp + the weekly clay reset.',
-    popular: false,
-    comingSoon: false,
-  },
-  {
     id: 'ritual',
     name: 'RITUAL',
     image: '/products/kit/box-open.webp', // open box with full RITUAL contents (oil + bowl visible)
@@ -38,6 +24,20 @@ export const KITS = [
     outcome: 'Not just clean. Properly fed.',
     chooser: 'Everything in GROUND + organic argan oil for the clay mix, scalp and damp skin. Where most men start.',
     popular: true,
+    comingSoon: false,
+  },
+  {
+    id: 'ground',
+    name: 'GROUND',
+    image: '/products/kit/ground.webp', // open box with GROUND-correct contents (no argan oil / mixing bowl — those are the RITUAL upgrade)
+    gallery: ['/products/kit/ground.webp', '/products/kit/model-back.webp', '/products/kit/ground-group.webp', '/products/kit/outer-box.webp'],
+    firstBoxPrice: 65,
+    monthlyPrice: 38,
+    productNums: ['01','02','03','04','05','07','08'],
+    tagline: 'The foundation. Properly clean, for the first time. Your back actually clean. Skin that holds moisture past midday.',
+    outcome: 'Properly clean, head to toe.',
+    chooser: 'The complete clean: daily wash, exfoliation, back, scalp + the weekly clay reset.',
+    popular: false,
     comingSoon: false,
   },
   {

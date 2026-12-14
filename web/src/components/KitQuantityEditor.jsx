@@ -22,7 +22,7 @@ export function KitOrderLines({ order, controls }) {
   </div>;
 }
 
-export default function KitQuantityEditor({ items, promo, inventory, busy = false, onApply, onCancel }) {
+export default function KitQuantityEditor({ items, promo, inventory, busy = false, onApply, onCancel, allowAdditionalKits = true }) {
   const [draft, setDraft] = useState(items);
   const [error, setError] = useState('');
   const order = kitOrder(draft,promo);
@@ -39,7 +39,7 @@ export default function KitQuantityEditor({ items, promo, inventory, busy = fals
       <div><strong>{item.kit_id.toUpperCase()}</strong><span>£{order.promo ? (item.unit_amount_pence / 100).toFixed(2) : item.unit_amount_pence / 100} each{Number.isFinite(inventory?.[item.kit_id]?.count) && inventory[item.kit_id].count <= MAX_KIT_QUANTITY ? ` · ${inventory[item.kit_id].count} available` : ''}</span></div>
       <KitQuantityControl kitId={item.kit_id} quantity={item.quantity} disabled={busy} canDecrease={canChange(item.kit_id,-1)} canIncrease={canChange(item.kit_id,1)} onChange={(id,delta) => setDraft(changeKitQuantity(draft,id,delta,inventory))} />
     </div>)}
-    {Object.keys(KIT_UNIT_PENCE).filter(id => !draft.some(item => item.kit_id === id)).map(id => <button type="button" className="kit-order-link" key={id} disabled={busy || !canChange(id, 1)} onClick={() => setDraft(changeKitQuantity(draft, id, 1, inventory))}>Add {id.toUpperCase()} kit · £{KIT_UNIT_PENCE[id] * (promo ? .9 : 1) / 100}</button>)}
+    {allowAdditionalKits && Object.keys(KIT_UNIT_PENCE).filter(id => !draft.some(item => item.kit_id === id)).map(id => <button type="button" className="kit-order-link" key={id} disabled={busy || !canChange(id, 1)} onClick={() => setDraft(changeKitQuantity(draft, id, 1, inventory))}>Add {id.toUpperCase()} kit · £{KIT_UNIT_PENCE[id] * (promo ? .9 : 1) / 100}</button>)}
     <p className="kit-quantity-limit" role="status">{stockError || (order.totalQuantity === MAX_KIT_QUANTITY ? 'Maximum 5 kits per order.' : 'Quantities are subject to availability.')}</p>
     <MetaPromoSummary order={order} />
     <div className="kit-order-total"><span>Total</span><strong>£{order.promo ? (order.amountPence / 100).toFixed(2) : order.amountPence / 100}</strong></div>

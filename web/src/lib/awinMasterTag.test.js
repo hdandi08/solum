@@ -12,7 +12,7 @@ describe('shouldLoadAwinMasterTag', () => {
     expect(shouldLoadAwinMasterTag(prod('/products'))).toBe(true);
     expect(mustReloadWithoutAwin({pathname:'/products',masterTagPresent:true})).toBe(false);
   })
-  it.each(['/', '/full', '/guide', '/guide/back-care', '/ritual', '/product/body-wash', '/success'])(
+  it.each(['/', '/full', '/wizard', '/guide', '/guide/back-care', '/ritual', '/product/body-wash', '/success'])(
     'allows the public route %s',
     (pathname) => expect(shouldLoadAwinMasterTag(prod(pathname))).toBe(true),
   )

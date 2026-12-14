@@ -1,3 +1,5 @@
+import { useLocation } from 'react-router-dom';
+import { guidedDestination } from '../lib/guidedLanding.js';
 import { useEffect } from 'react';
 import { capture } from '../lib/analytics.js';
 import Nav from '../components/Nav.jsx';
@@ -24,6 +26,8 @@ import SolumFooter from '../components/SolumFooter.jsx';
 import ABDevPanel from '../components/ABDevPanel.jsx';
 import FounderChat from '../components/FounderChat.jsx';
 import StickyKitBar from '../components/StickyKitBar.jsx';
+import { useProductBasketPreview } from '../components/ProductBasketPreview.jsx';
+import { SHOP_BUNDLES_AND_KITS } from '../lib/productBasket.js';
 import { trackGoal, useVariant } from '../hooks/useVariant.js';
 import useStorefrontScroll from '../hooks/useStorefrontScroll.js';
 import './GuidedShowerPage.css';
@@ -32,6 +36,8 @@ const IS_FIRST_BATCH = import.meta.env.VITE_SITE_MODE === 'first_batch';
 
 export default function FullSite() {
   const ctaVariant = useVariant('hero-cta-copy');
+  const basketPreview = useProductBasketPreview();
+  const { search } = useLocation();
   useStorefrontScroll();
 
   // Scroll depth — fires once per milestone per visit
@@ -92,7 +98,7 @@ export default function FullSite() {
       <section id="home" className="guided-page full-site-hero">
         <div className="guided-main guided-screen">
           <ShowerHero>
-            <a className="guided-primary" href="#kits" onClick={() => trackGoal('hero_cta_clicked', { variant: ctaVariant })}>Shop the kits</a>
+            <a className="guided-primary" href={basketPreview ? guidedDestination('/buy', search) : '#kits'} onClick={() => trackGoal('hero_cta_clicked', { variant: ctaVariant })}>{basketPreview ? SHOP_BUNDLES_AND_KITS : 'Shop the kits'}</a>
           </ShowerHero>
         </div>
       </section>

@@ -13,6 +13,7 @@ export default defineConfig({
     command: 'npm run dev -- --host 127.0.0.1 --port 4192 --strictPort',
     url: baseURL,
     env: {
+      VITE_PRODUCT_BASKET_PREVIEW_DISABLED: 'true',
       VITE_WELCOME_PROMO_ENABLED: 'true',
       VITE_META_PROMO_ENABLED: 'false',
       VITE_MULTI_KIT_CHECKOUT_ENABLED: 'true',

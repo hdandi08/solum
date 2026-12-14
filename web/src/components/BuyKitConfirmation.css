@@ -1,8 +1,8 @@
 .buy-kit-card{background:var(--char);border:1px solid var(--line);margin:0 0 24px;}
 .buy-kit-card-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 20px;border-bottom:1px solid var(--line);}
 .buy-kit-card-header>span{font-size:13px;font-weight:400;color:var(--stone);}
-.buy-kit-card-header button{border:0;background:none;color:var(--stone);font-family:inherit;font-size:12px;font-weight:400;min-height:32px;padding:5px 0 5px 12px;cursor:pointer;text-decoration:underline;text-underline-offset:4px;}
-.buy-kit-card-header button:hover{color:var(--bone);}
+.buy-kit-card-header :is(button,a){display:inline-flex;align-items:center;border:0;background:none;color:var(--stone);font-family:inherit;font-size:12px;font-weight:400;min-height:32px;padding:5px 0 5px 12px;cursor:pointer;text-decoration:underline;text-underline-offset:4px;}
+.buy-kit-card-header :is(button,a):hover{color:var(--bone);}
 .buy-kit-card a:focus-visible,.buy-kit-card button:focus-visible{outline:2px solid var(--blit);outline-offset:4px;}
 .buy-kit-card-main{display:grid;grid-template-columns:min(44%,240px) minmax(0,1fr);align-items:stretch;}
 .buy-kit-card-image{display:flex;align-items:center;justify-content:center;min-width:0;background:var(--black);}

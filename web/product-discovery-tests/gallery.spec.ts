@@ -34,7 +34,7 @@ test('films are optional and changing products resets the photo gallery',async({
  await expect(page.locator('.pp-hero video')).toHaveCount(0);await expect(page.locator('.pp-hero .product-gallery-main img')).toHaveAttribute('src','/products/06/still.webp');
 });
 test('home preview opens all nine products inside the guide', async ({ page }) => {
-  await page.goto('/?utm_source=product-preview');
+  await page.goto('/wizard?utm_source=product-preview');
   await expect(page.locator('#products .product-card')).toHaveCount(4);
   const explore = page.getByRole('link', { name: 'Explore all 9 products' });
   await expect(explore).toHaveAttribute('href', '/products');
@@ -43,7 +43,7 @@ test('home preview opens all nine products inside the guide', async ({ page }) =
   const products = page.locator('.guided-screen-products');
   await expect(products.getByRole('heading', { name: 'The products and tools' })).toBeFocused();
   await expect(products.locator('.product-card')).toHaveCount(9);
-  await expect(page).toHaveURL('/?utm_source=product-preview');
+  await expect(page).toHaveURL('/wizard?utm_source=product-preview');
   await expect(products.getByRole('button', { name: 'Shop kits', exact: true })).toBeInViewport();
 
   await products.locator('.product-card').last().scrollIntoViewIfNeeded();
@@ -56,7 +56,7 @@ test('home preview opens all nine products inside the guide', async ({ page }) =
   await expect(explore).toBeVisible();
 });
 test('homepage press logos fit on desktop and can be browsed on mobile', async ({ page }, testInfo) => {
-  await page.goto('/');
+  await page.goto('/wizard');
   const press = page.getByRole('complementary', { name: 'In the press' });
   await press.scrollIntoViewIfNeeded();
   await expect(press).toHaveCSS('background-color', 'rgb(240, 236, 226)');
@@ -88,7 +88,7 @@ test('homepage press logos fit on desktop and can be browsed on mobile', async (
   }
 });
 test('guided product screen and kit details show actual tools and direct gallery links',async({page})=>{
- await page.goto('/');
+ await page.goto('/wizard');
  await expect(page.locator('.guided-page')).toBeVisible();
  const menu=page.getByRole('button',{name:'Open menu',exact:true});if(await menu.isVisible())await menu.click();
  await page.getByRole('button',{name:'Products',exact:true}).filter({visible:true}).click();
@@ -104,7 +104,7 @@ test('guided product screen and kit details show actual tools and direct gallery
  await expect(page.getByRole('link',{name:/^Full product details/}).filter({visible:true})).toHaveAttribute('href','/product/02-italy-towel-mitt');
 });
 test('opening the product library preserves the guided document when the public tracking tag exists',async({page})=>{
- await page.goto('/');await expect(page.locator('.guided-page')).toBeVisible();
+ await page.goto('/wizard');await expect(page.locator('.guided-page')).toBeVisible();
  await page.evaluate(()=>{const script=document.createElement('script');script.id='solum-awin-mastertag';document.body.append(script);window.__galleryNavigationMarker='retained';});
  await page.getByRole('link',{name:'Explore all 9 products'}).click();
  await expect(page.getByRole('heading',{name:'The products and tools',exact:true})).toBeVisible();
@@ -122,7 +122,7 @@ test('product names, original images and links remain available without JavaScri
 
 
 test('returning home from the guide hides the Back button, including after refresh', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/wizard');
   const hero = page.locator('.guided-hero');
   const back = page.getByRole('button', { name: '‹ Back', exact: true });
   await expect(back).toHaveCount(0);
@@ -143,7 +143,7 @@ test('returning home from the guide hides the Back button, including after refre
 });
 
 test('the homepage opens both kits directly and preserves the offer', async ({ page }) => {
-  await page.goto('/?utm_source=fb&utm_campaign=shop-test&offer=WELCOME10');
+  await page.goto('/wizard?utm_source=fb&utm_campaign=shop-test&offer=WELCOME10');
   const hero = page.locator('.guided-hero');
   const primary = hero.getByRole('button', { name: 'Shop kits', exact: true });
   await expect(primary).toBeInViewport({ ratio: 1 });
@@ -213,7 +213,7 @@ test('creator videos show previews while loading and request only selected clips
     await route.continue();
   });
 
-  await page.goto('/');
+  await page.goto('/wizard');
   await page.locator('.guided-hero').getByRole('button', { name: 'Shop kits', exact: true }).click();
   const gallery = page.getByRole('region', { name: 'Creators try the SOLUM routine' });
   const rail = gallery.getByRole('list', { name: 'Creator videos' });
@@ -287,7 +287,7 @@ test('the homepage selects one responsive ritual preview only after the shopper 
   const mobile = page.viewportSize()!.width <= 600;
   const format = mobile ? 'mobile' : 'desktop';
 
-  await page.goto('/?utm_source=film-test');
+  await page.goto('/wizard?utm_source=film-test');
   const hero = page.locator('.guided-hero');
   await expect(hero.getByText('Cedarwood + Vetiver', { exact: true })).toBeVisible();
   await expect(hero.getByRole('link', { name: /Watch the routine/ })).toHaveCount(0);

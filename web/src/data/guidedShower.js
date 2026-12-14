@@ -1,3 +1,5 @@
+import { PRODUCT_BY_NUMBER } from './products.js';
+
 const daily = '/products/kit/daily-original-collage@900.webp';
 const weekly = '/products/kit/weekly-original-collage@900.webp';
 const wash = '/products/01/still@600.webp';
@@ -68,7 +70,7 @@ export const BENEFITS = {
   reach: {
     label: 'All-over care',
     title: 'The right tool for each area',
-    copy: 'Use the long cloth across your body and back, the textured mitt for deeper weekly exfoliation, and the soft cloth for intimate areas. The silicone massager gives your scalp its own step.',
+    copy: `Use the long cloth across your body and back, the textured mitt for deeper weekly exfoliation, and the ${PRODUCT_BY_NUMBER['08'].name} for intimate areas. The silicone massager gives your scalp its own step.`,
     image: back,
     alt: 'The SOLUM back scrub cloth in use',
     products: ['03', '02', '08', '04'],

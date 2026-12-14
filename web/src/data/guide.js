@@ -54,7 +54,7 @@ export const ARTICLES = [
     cta: {
       heading: 'The System, Built for You',
       body: 'Every product in this guide is included in a SOLUM kit. Choose the kit that fits your starting point.',
-      link: '/full#kits',
+      link: '/#kits',
       label: 'Choose Your Kit',
     },
     relatedSlugs: ['mens-shower-routine', 'how-to-exfoliate-body-men', 'how-to-moisturise-after-shower-men'],
@@ -104,7 +104,7 @@ export const ARTICLES = [
     cta: {
       heading: 'The Mitt and Back Cloth',
       body: 'Both are included in every SOLUM kit. The only essentials that cover the whole body properly.',
-      link: '/full#products',
+      link: '/#products',
       label: 'See the Products',
     },
     relatedSlugs: ['mens-body-care-routine', 'rhassoul-clay-men', 'how-to-moisturise-after-shower-men'],
@@ -153,7 +153,7 @@ export const ARTICLES = [
     cta: {
       heading: 'Product 01 — Skin Protect Body Wash',
       body: 'Included in every SOLUM kit. 250ml, sulphate-free, pH balanced, made in the UK.',
-      link: '/full#products',
+      link: '/#products',
       label: 'See the Products',
     },
     relatedSlugs: ['mens-shower-routine', 'mens-body-care-routine', 'how-to-moisturise-after-shower-men'],
@@ -207,7 +207,7 @@ export const ARTICLES = [
     cta: {
       heading: 'The Full System',
       body: 'Every step in this routine is covered by a SOLUM kit. When subscription launches, refill boxes will cover the consumables that run out.',
-      link: '/full#kits',
+      link: '/#kits',
       label: 'Choose Your Kit',
     },
     relatedSlugs: ['mens-body-care-routine', 'how-to-exfoliate-body-men', 'best-body-wash-men-uk'],
@@ -256,7 +256,7 @@ export const ARTICLES = [
     cta: {
       heading: 'Product 04 — Scalp Massager',
       body: 'Included in all SOLUM kits. Black silicone, made in South Korea.',
-      link: '/full#products',
+      link: '/#products',
       label: 'See the Products',
     },
     relatedSlugs: ['mens-shower-routine', 'mens-body-care-routine'],
@@ -306,7 +306,7 @@ export const ARTICLES = [
     cta: {
       heading: 'Product 05 — Rhassoul Clay Mask',
       body: 'In the RITUAL and SOVEREIGN kits. Weekly use. 300g, sourced from Morocco.',
-      link: '/full#products',
+      link: '/#products',
       label: 'See the Products',
     },
     relatedSlugs: ['how-to-exfoliate-body-men', 'mens-body-care-routine'],
@@ -364,7 +364,7 @@ export const ARTICLES = [
     cta: {
       heading: 'Product 07 — Daily Restore Body Lotion',
       body: 'Included in every SOLUM kit. 200ml, fast-absorbing, made in the UK.',
-      link: '/full#products',
+      link: '/#products',
       label: 'See the Products',
     },
     relatedSlugs: ['mens-shower-routine', 'best-body-wash-men-uk', 'mens-body-care-routine'],

@@ -12,6 +12,8 @@ const root = document.getElementById('root')
 const legacyHref = legacyStorefrontHref(window.location)
 if (legacyHref) window.history.replaceState(window.history.state, '', legacyHref)
 restoreBuyHandoff()
-if (window.location.pathname === '/buy') void import('./lib/stripe.js').catch(() => {})
+if (window.location.pathname === '/buy' && new URLSearchParams(window.location.search).get('from') !== 'basket') {
+  void import('./lib/stripe.js').catch(() => {})
+}
 const mount = () => createRoot(root).render(<StrictMode><App /></StrictMode>)
-loadInitialRoute(window.location.pathname).then(mount, mount)
+loadInitialRoute(window.location.pathname, window.location.search).then(mount, mount)

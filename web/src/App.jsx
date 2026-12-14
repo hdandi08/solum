@@ -1,13 +1,18 @@
-import { initialRouteComponent, routeLoaders } from './lib/routeLoaders.js';
+import { initialRouteComponent, productBasketPreviewEnabled, routeLoaders } from './lib/routeLoaders.js';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
-import { Component, lazy, Suspense, useEffect, useLayoutEffect } from 'react';
-import { guidedLandingEnabled, legacyStorefrontHref } from './lib/guidedLanding.js';
+import { Component, Fragment, lazy, Suspense, useEffect, useLayoutEffect } from 'react';
+import { legacyStorefrontHref } from './lib/guidedLanding.js';
+import { WIZARD_PATH } from './lib/storefrontPath.js';
 import { initQualifiedVisitTracker } from './lib/qualifiedVisitTracker';
 import { capture, getTikTokIds } from './lib/analytics';
 import { captureAwinAttribution } from './lib/awinAttribution';
 import { captureLandingAwc } from './lib/awinCookieBridge';
 import { ensureAwinMasterTag, hasAwinMasterTag, mustReloadWithoutAwin, shouldLoadAwinMasterTag } from './lib/awinMasterTag';
 import MetaPromoProvider from './components/metaPromo/MetaPromoProvider.jsx';
+import { ProductBasketProvider, useProductBasketPreview } from './components/ProductBasketPreview.jsx';
+import { basketBuyHref } from './lib/productBasket.js';
+import { BUY_FROM_SITE, isDirectBuyShop } from './lib/buyLanding.js';
+import { multiKitCheckoutEnabled } from './lib/kitOrder.js';
 import OfferBar from './components/OfferBar.jsx';
 import RouteMetadata from './seo/RouteMetadata.jsx';
 import './styles/global.css';
@@ -15,9 +20,9 @@ import './styles/global.css';
 // The initial document's route has already downloaded before the app mounts.
 function lazyRoute(load) {
   const LazyPage = lazy(load);
-  return function RoutePage() {
+  return function RoutePage(props) {
     const Page = initialRouteComponent(load) ?? LazyPage;
-    return <Page />;
+    return <Page {...props} />;
   };
 }
 
@@ -42,6 +47,11 @@ const EmailPreviewPage = lazyRoute(routeLoaders.emailPreview);
 const ProductPage = lazyRoute(routeLoaders.product);
 const ProductsPage = lazyRoute(routeLoaders.products);
 const AwardsPage = lazyRoute(routeLoaders.awards);
+const BuyShopPage = productBasketPreviewEnabled ? lazyRoute(routeLoaders['buy/shop']) : null;
+const ProductBasketPage = productBasketPreviewEnabled ? lazyRoute(routeLoaders.basket) : null;
+const ProductBasketCheckout = productBasketPreviewEnabled ? lazyRoute(routeLoaders['basket/checkout']) : null;
+const ProductBasketReceipt = productBasketPreviewEnabled ? lazyRoute(routeLoaders['basket/receipt']) : null;
+const PreviewProvider = productBasketPreviewEnabled ? ProductBasketProvider : Fragment;
 
 // Auth pages that handle their own session callbacks — do not redirect these.
 const AUTH_DESTINATIONS = ['/account'];
@@ -99,17 +109,37 @@ class GuidedLandingBoundary extends Component {
   }
 
   render() {
-    return this.state.failed ? <FullSite /> : this.props.children;
+    return this.state.failed ? <Navigate to="/" replace /> : this.props.children;
   }
 }
 
-function HomeLanding() {
-  const { pathname, search, hash } = useLocation();
-  const location = { pathname, search, hash, hostname: window.location.hostname };
-  if (!guidedLandingEnabled(location)) return <FullSite />;
-  const legacy = legacyStorefrontHref(location);
-  if (legacy) return <Navigate to={legacy} replace />;
-  return <GuidedLandingBoundary><GuidedShowerPage /></GuidedLandingBoundary>;
+function LegacyFullRedirect() {
+  const location = useLocation();
+  return <Navigate to={legacyStorefrontHref(location)} state={location.state} replace />;
+}
+
+function BuyLanding() {
+  const preview = useProductBasketPreview();
+  const { search } = useLocation();
+  const params = new URLSearchParams(search);
+  if (!preview) return <BuyPage />;
+  if (isDirectBuyShop(params)) return <BuyShopPage />;
+  if (params.get('from') !== 'basket') return <BuyPage />;
+
+  const payment = params.get('payment');
+  if (payment) return <ProductBasketReceipt id={payment} />;
+  const { order } = preview;
+  if (!order.quantity || params.get('edit') === 'basket') return <ProductBasketPage />;
+  const kitsOnly = order.items.every(item => item.isKit);
+  if (!kitsOnly || (order.quantity > 1 && !multiKitCheckoutEnabled())) return <ProductBasketCheckout />;
+
+  const basketKitItems = order.items.map(item => ({ kit_id: item.id, quantity: item.quantity }));
+  return <BuyPage key={JSON.stringify(basketKitItems)} basketKitItems={basketKitItems} />;
+}
+
+function LegacyBasketRedirect({ edit = false }) {
+  const { search } = useLocation();
+  return <Navigate to={basketBuyHref(search, { edit })} replace state={BUY_FROM_SITE} />;
 }
 
 export default function App() {
@@ -150,16 +180,18 @@ export default function App() {
     <BrowserRouter>
       <AwinMasterTagGate>
       <MetaPromoProvider>
+      <PreviewProvider>
       <RouteMetadata />
       <OfferBar />
       <AuthRedirectGuard />
       <Suspense fallback={null}>
         <Routes>
-          <Route path="/" element={<HomeLanding />} />
-          <Route path="/full" element={<FullSite />} />
+          <Route path="/" element={<FullSite />} />
+          <Route path="/full" element={<LegacyFullRedirect />} />
+          <Route path={WIZARD_PATH} element={<GuidedLandingBoundary><GuidedShowerPage /></GuidedLandingBoundary>} />
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/welcome" element={<WelcomePage />} />
-          <Route path="/buy" element={<BuyPage />} />
+          <Route path="/buy" element={<BuyLanding />} />
           <Route path="/gift" element={<GiftPage />} />
           <Route path="/awards" element={<AwardsPage />} />
           <Route path="/success" element={<SuccessPage />} />
@@ -175,10 +207,13 @@ export default function App() {
           <Route path="/email-preview" element={<EmailPreviewPage />} />
           <Route path="/product/:slug" element={<ProductPage />} />
           <Route path="/products" element={<ProductsPage />} />
+          {productBasketPreviewEnabled && <Route path="/basket" element={<LegacyBasketRedirect edit />} />}
+          {productBasketPreviewEnabled && <Route path="/basket/checkout" element={<LegacyBasketRedirect />} />}
           <Route path="/kit/:kitId" element={<KitRedirect />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
+      </PreviewProvider>
       </MetaPromoProvider>
       </AwinMasterTagGate>
     </BrowserRouter>

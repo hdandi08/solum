@@ -1,4 +1,4 @@
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { guidedDestination } from '../lib/guidedLanding.js';
 import AwardProof from './AwardProof.jsx';
 import ChristmasDeliveryNotice from './ChristmasDeliveryNotice.jsx';
@@ -9,6 +9,8 @@ import { useMetaPromo } from './metaPromo/metaPromoContext.js';
 import { TruckIcon } from './TrustBar.jsx';
 import { KITS } from '../data/kits.js';
 import { kitDisplayPrice } from '../lib/kitOrder.js';
+import { FREE_PRODUCT_DELIVERY_PENCE } from '../lib/productBasket.js';
+import { ShopStartingPrice, formatBasketMoney, useProductBasketPreview } from './ProductBasketPreview.jsx';
 
 const ground = KITS.find(({ id }) => id === 'ground');
 const ritual = KITS.find(({ id }) => id === 'ritual');
@@ -57,6 +59,7 @@ export function KitPhoto({ kit, hero = false, promo, showAward = true }) {
 
 export default function ShowerHero({ headingRef, actionsRef, guided = false, press, children }) {
   const { promo } = useMetaPromo();
+  const basketPreview = useProductBasketPreview();
   const { search } = useLocation();
   const startingPrice = kitDisplayPrice(ground, promo);
   return (
@@ -64,8 +67,9 @@ export default function ShowerHero({ headingRef, actionsRef, guided = false, pre
       <div className={`guided-split guided-hero${guided ? ' guided-hero-kit' : ''}`}>
         <div className="guided-hero-copy">
           <p className="guided-purchase-perks">
-            <strong>Kits from <PriceComparison {...startingPrice} /></strong>
-            <span><TruckIcon className="guided-detail-icon" />Free UK delivery</span>
+            {basketPreview ? <ShopStartingPrice /> : <strong>Kits from <PriceComparison {...startingPrice} /></strong>}
+            <span><TruckIcon className="guided-detail-icon" />Free UK delivery{basketPreview && ` on ${formatBasketMoney(FREE_PRODUCT_DELIVERY_PENCE)}+`}</span>
+            {basketPreview && <Link className="guided-individual-link" to={guidedDestination('/products', search)}>Shop individual products</Link>}
           </p>
           <h1 ref={headingRef} tabIndex={-1}>
             {guided ? <>A deeper clean that lasts.<br />Confidence that shows.</> : 'Clean that lasts. Confidence that shows.'}

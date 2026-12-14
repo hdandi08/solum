@@ -1,3 +1,4 @@
+import KitSavings from '../components/KitSavings.jsx';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import ShowerHero, { ExpertQuote, HABIT_QUOTE, KitPhoto } from '../components/ShowerHero.jsx';
@@ -7,6 +8,8 @@ import Nav from '../components/Nav.jsx';
 import PriceComparison from '../components/PriceComparison.jsx';
 import KitCreatorVideos from '../components/KitCreatorVideos.jsx';
 import KitContentsList from '../components/KitContentsList.jsx';
+import { AddProductToBasket, ShopStartingPrice, ProductBundleCards, useProductBasketPreview } from '../components/ProductBasketPreview.jsx';
+import { SHOP_BUNDLES_AND_KITS } from '../lib/productBasket.js';
 import WelcomeOffer from '../components/metaPromo/WelcomeOffer.jsx';
 import { useMetaPromo } from '../components/metaPromo/metaPromoContext.js';
 import ProductPhotoSwitcher from '../components/ProductPhotoSwitcher.jsx';
@@ -16,13 +19,14 @@ import {productPhotography,productLeadPhoto} from '../data/productPhotography.js
 import { ARGAN_QUOTE, KIT_SUMMARIES, RITUAL_OUTCOME_PORTRAIT } from '../data/guidedShower.js';
 import { KITS } from '../data/kits.js';
 import { CARL_THOMPSON, PRESS } from '../data/press.js';
-import { PRODUCT_BY_NUMBER as productByNumber, formatProductNames } from '../data/products.js';
+import { PRODUCT_BY_NUMBER as productByNumber } from '../data/products.js';
 import { RITUALS } from '../data/ritualVideo.js';
 import { capture, fbViewContent, ttqViewContent } from '../lib/analytics.js';
 import { buyClick, trackAddToCart } from '../lib/addToCartTracker.js';
 import { BUY_FROM_SITE } from '../lib/buyLanding.js';
 import { hasAwinMasterTag } from '../lib/awinMasterTag.js';
 import { guidedDestination } from '../lib/guidedLanding.js';
+import { WIZARD_PATH } from '../lib/storefrontPath.js';
 import { kitDisplayPrice } from '../lib/kitOrder.js';
 import { jumpTop } from '../lib/scroll.js';
 import { createShowerGuideTracker } from '../lib/showerGuideTracking.js';
@@ -46,7 +50,8 @@ const publications = [
   ...PRESS.filter(({ tier }) => tier !== 'lead'),
 ];
 const availableKits = KITS.filter((kit) => kit.id in KIT_SUMMARIES);
-const [ground, ritual] = availableKits;
+const ground = availableKits.find(kit => kit.id === 'ground');
+const ritual = availableKits.find(kit => kit.id === 'ritual');
 const scrollActionScreens = new Set(['intro', 'why', 'products', 'routine', 'kits', 'kit']);
 const pressByKit = new Set(['kits', 'kit']);
 const guideVisits = new Map();
@@ -169,7 +174,7 @@ function SolumStory({ headingRef, tracking, step, children }) {
               <RoutineHeading className="guided-story-routine-heading" data-story-section="daily">Clean from scalp to toe</RoutineHeading>
               <ul>
                 <li><strong>Scalp.</strong> The silicone massager helps loosen buildup as you shampoo.</li>
-                <li><strong>Body.</strong> The sulphate-free amino acid wash lifts sweat and grime. The long scrub cloth reaches across your back. A separate soft cloth is for intimate areas.</li>
+                <li><strong>Body.</strong> The sulphate-free amino acid wash lifts sweat and grime. The long scrub cloth reaches across your back. Use the {productByNumber['08'].name} for intimate areas.</li>
                 <li><strong>After the shower.</strong> The fast-absorbing cedarwood and vetiver lotion leaves skin feeling comfortable.</li>
               </ul>
             </div>
@@ -259,7 +264,7 @@ function ProductDetails({ numbers, onProductOpen }) {
   );
 }
 
-function KitDetails({ kit, gift, headingRef, actionsRef, buyHref, onShop, onOpenRoutine }) {
+function KitDetails({ kit, gift, headingRef, actionsRef, buyHref, onShop, onOpenRoutine, showKitBasket }) {
   const { promo } = useMetaPromo();
   const prices = kitDisplayPrice(kit, promo);
   const isRitual = kit.id === 'ritual';
@@ -274,8 +279,10 @@ function KitDetails({ kit, gift, headingRef, actionsRef, buyHref, onShop, onOpen
         <h1 ref={headingRef} tabIndex={-1}>{kit.name} · <PriceComparison {...prices} /></h1>
         <p>{KIT_SUMMARIES[kit.id]}</p>
         <p className="guided-note">One-time purchase · {kit.productNums.length} products and tools · QR guide included</p>
-        <div className="guided-kit-purchase">
-          <a ref={actionsRef} className="guided-primary" href={buyHref} data-buy-cta={buyHref} onClick={(event) => onShop(event, buyHref)}>Buy {kit.name}</a>
+        <div className="guided-kit-purchase" ref={actionsRef}>
+          {showKitBasket
+            ? <AddProductToBasket id={kit.id} showPrice={false} />
+            : <a className="guided-primary" href={buyHref} data-buy-cta={buyHref} onClick={(event) => onShop(event, buyHref)}>Buy {kit.name}</a>}
           {isRitual && <AwardProof compact />}
         </div>
         <WelcomeOffer />
@@ -306,6 +313,7 @@ function KitDetails({ kit, gift, headingRef, actionsRef, buyHref, onShop, onOpen
 
 export default function GuidedShowerPage() {
   const { promo, welcomeAvailable } = useMetaPromo();
+  const basketPreview = useProductBasketPreview();
   const showWelcome = welcomeAvailable && !promo?.valid;
   const { key, pathname, search, state } = useLocation();
   const navigate = useNavigate();
@@ -332,8 +340,9 @@ export default function GuidedShowerPage() {
   const [scrolledActionsKey, setScrolledActionsKey] = useState(null);
   const showScrollActions = scrollActionScreens.has(screen) && scrolledActionsKey === key;
   const gift = new URLSearchParams(search).get('gift') === '1' || entry?.draft?.intent === 'gift';
+  const showKitBasket = Boolean(basketPreview) && !gift;
   const canGoBack = screen !== 'intro' && (depth > 0 || Boolean(incomingKit));
-  const fullHref = href('/full');
+  const fullHref = href('/');
   const nav = [
     [openWhy, 'Why SOLUM'],
     [() => go('products'), 'Products'],
@@ -447,19 +456,20 @@ export default function GuidedShowerPage() {
   }
 
   function buyLink(item, className) {
+    if (showKitBasket) return <AddProductToBasket key={item.id} id={item.id} showPrice={false} />;
     const destination = buyHref(item);
     return <a key={item.id} className={className} href={destination} data-buy-cta={destination} onClick={(event) => shopKit(event, destination, item)}>Buy {item.name}</a>;
   }
 
   function shopKitsButton() {
-    return <button className="guided-primary" type="button" onClick={() => go('kits')}>Shop kits</button>;
+    return <button className="guided-primary" type="button" onClick={() => go('kits')}>{showKitBasket ? SHOP_BUNDLES_AND_KITS : 'Shop kits'}</button>;
   }
 
   function scrollActions() {
     if (screen === 'kit') return buyLink(kit, 'guided-primary');
     if (screen === 'kits') return [buyLink(ritual, 'guided-primary'), buyLink(ground, 'guided-secondary')];
     if (['intro', 'why', 'products'].includes(screen)) return shopKitsButton();
-    return <button className="guided-primary" type="button" onClick={() => go('kits')}>Compare kits</button>;
+    return <button className="guided-primary" type="button" onClick={() => go('kits')}>{showKitBasket ? SHOP_BUNDLES_AND_KITS : 'Compare kits'}</button>;
   }
 
   useEffect(() => {
@@ -468,7 +478,7 @@ export default function GuidedShowerPage() {
 
   return (
     <div className={`guided-page${showScrollActions ? ' guided-page-with-actions' : ''}`}>
-      <Nav links={nav} ctaText="Choose your kit" ctaAction={() => go('kits')} wordmarkHref={href('/')} onWordmarkClick={openIntro} />
+      <Nav links={nav} ctaText={showKitBasket ? SHOP_BUNDLES_AND_KITS : 'Choose your kit'} ctaAction={() => go('kits')} wordmarkHref={href(WIZARD_PATH)} onWordmarkClick={openIntro} />
       <main className="guided-main" data-track="guided-shower">
         {canGoBack && <div className="guided-controls"><button className="guided-text" type="button" onClick={goBack}>‹ Back</button></div>}
         <div className={hasSharedContent ? undefined : `guided-screen guided-screen-${screen}`}>
@@ -478,33 +488,26 @@ export default function GuidedShowerPage() {
                 {shopKitsButton()}
               </ShowerHero>
               <section className="guided-home-kits" aria-labelledby="guided-home-kits-heading">
-                <h2 id="guided-home-kits-heading">Find your shower kit</h2>
+                <h2 id="guided-home-kits-heading">{showKitBasket ? 'Bundles and kits' : 'Find your shower kit'}</h2>
                 <div className="guided-home-kit-grid">
-                  {[ground, ritual].map(item => (
+                  {availableKits.map(item => (
                     <article className="guided-home-kit" key={item.id}>
                       <KitPhoto kit={item} showAward={false} />
                       <div>
+                        {item.popular && <p className="guided-note">Recommended</p>}
                         <h3>{item.name} · <PriceComparison {...kitDisplayPrice(item, promo)} /></h3>
                         <p>{item.id === 'ritual'
                           ? 'Adds Organic Argan Body Oil and the Clay Mixing Bowl to the daily shower and weekly clay reset.'
                           : 'The guided daily shower and weekly clay reset.'}</p>
                         {item.id === 'ritual' && <p className="guided-note">Esquire Best Grooming Kit 2026</p>}
                         {buyLink(item, item.id === 'ritual' ? 'guided-primary' : 'guided-secondary')}
+                        {showKitBasket && <KitSavings kit={item} />}
                         <KitContentsList kit={item} />
                       </div>
                     </article>
                   ))}
                 </div>
-                {import.meta.env.DEV && (
-                  <article className="guided-ground-option guided-starter-preview">
-                    <div>
-                      <p className="guided-note">Local concept</p>
-                      <h3>Daily Shower Starter · £40</h3>
-                      <p>{formatProductNames(['01', '07', '03', '08'])}.</p>
-                      <p>Four daily essentials. UK delivery included in the proposed price.</p>
-                    </div>
-                  </article>
-                )}
+                {showKitBasket && <ProductBundleCards heading="h3" />}
               </section>
               <ProductLineup onExplore={openProducts} />
               <ExpertQuote>{HABIT_QUOTE}</ExpertQuote>
@@ -534,7 +537,9 @@ export default function GuidedShowerPage() {
               <p>See the actual products and tools. Every number has a clear place in your daily shower or weekly reset.</p>
               <div className="guided-actions" ref={actionsRef}>
                 {shopKitsButton()}
+                {basketPreview && <Link className="guided-secondary" to={href('/products')}>Buy individual products</Link>}
               </div>
+              {showKitBasket && <ProductBundleCards />}
               <ProductCards products={ritual.productNums.map((num) => productByNumber[num])} />
             </>
           )}
@@ -551,10 +556,29 @@ export default function GuidedShowerPage() {
           {screen === 'kits' && (
             <>
               <div className="guided-kits">
+                {showKitBasket && (
+                  <>
+                    <header>
+                      <h1 ref={headingRef} tabIndex={-1}>Bundles and kits</h1>
+                      <div className="guided-kit-shop-options">
+                        <ShopStartingPrice />
+                      </div>
+                      <div className="guided-kit-shop-options guided-shop-jumps">
+                        <button className="guided-individual-link" type="button" onClick={() => document.getElementById('guided-complete-kits')?.scrollIntoView({ block: 'start' })}>See complete kits</button>
+                        <Link className="guided-individual-link" to={href('/products')}>Shop individual products</Link>
+                      </div>
+                    </header>
+                    <section aria-labelledby="guided-bundles-heading">
+                      <h2 id="guided-bundles-heading">Bundles</h2>
+                      <ProductBundleCards heading="h3" />
+                    </section>
+                    <h2 id="guided-complete-kits">Complete kits</h2>
+                  </>
+                )}
                 <article className="guided-recommendation">
                   <div className="guided-recommendation-content">
                     <div className="guided-recommendation-copy">
-                      <h1 ref={headingRef} tabIndex={-1}>{gift ? 'Find their shower kit' : 'Choose your shower kit.'}</h1>
+                      {!showKitBasket && <h1 ref={headingRef} tabIndex={-1}>{gift ? 'Find their shower kit' : 'Choose your shower kit.'}</h1>}
                       <p><strong>We recommend RITUAL.</strong> {gift
                         ? 'Give them a guided shower kit with a weekly Moroccan clay reset and cold-pressed organic argan oil.'
                         : 'The guided daily shower and weekly Moroccan clay reset, with cold-pressed organic argan oil and a mixing bowl.'}</p>
@@ -597,7 +621,7 @@ export default function GuidedShowerPage() {
               <FilmDisclosure type="unboxing" />
             </>
           )}
-          {screen === 'kit' && <KitDetails kit={kit} gift={gift} headingRef={headingRef} actionsRef={actionsRef} buyHref={buyHref(kit)} onShop={shopKit} onOpenRoutine={() => go('routine')} />}
+          {screen === 'kit' && <KitDetails kit={kit} gift={gift} headingRef={headingRef} actionsRef={actionsRef} buyHref={buyHref(kit)} onShop={shopKit} onOpenRoutine={() => go('routine')} showKitBasket={showKitBasket} />}
         </div>
         {screen !== 'intro' && screen !== 'press' && !pressByKit.has(screen) && <MiniPress />}
         <footer className="guided-footer" role="contentinfo" aria-label="SOLUM support">

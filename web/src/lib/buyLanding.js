@@ -42,3 +42,8 @@ export function guidedCheckoutAttribution(state, kit) {
   if (kit && handoff?.kit === kit && typeof handoff.attribution?.guide_visit_id === 'string') return handoff.attribution;
   return undefined;
 }
+
+// Explicit kit links, recovery URLs and affiliate checkout keep the payment page.
+export function isDirectBuyShop(params) {
+  return !['from', 'kit', 'items', 'resume', 'source'].some(key => params.has(key));
+}

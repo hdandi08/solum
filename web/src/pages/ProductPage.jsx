@@ -9,6 +9,7 @@ import { capture } from '../lib/analytics.js';
 import { markProductDetail } from '../lib/qualifiedVisitTracker';
 import { jumpTop } from '../lib/scroll.js';
 import ProductGallery from '../components/ProductGallery.jsx';
+import { AddProductToBasket, useProductBasketPreview } from '../components/ProductBasketPreview.jsx';
 import {productPhotography} from '../data/productPhotography.js';
 import {KITS} from '../data/kits.js';
 import { useMetaPromo } from '../components/metaPromo/metaPromoContext.js';
@@ -119,6 +120,7 @@ export default function ProductPage() {
   const navigate = useNavigate();
   const { search } = useLocation();
   const { promo } = useMetaPromo();
+  const basketPreview = useProductBasketPreview();
   const idx = PRODUCTS.findIndex(p => p.slug === slug);
   const p = PRODUCTS[idx];
 
@@ -150,6 +152,7 @@ export default function ProductPage() {
   const [primaryKit, alternateKit] = included;
 
   function kitLink(kit, className) {
+    if (basketPreview) return <AddProductToBasket id={kit.id} />;
     const destination = guidedDestination('/buy', search, { kit: kit.id });
     return (
       <a className={className} href={destination} data-buy-cta={destination} onClick={event => {
@@ -184,6 +187,7 @@ export default function ProductPage() {
             </div>
             <div className="pp-chips">{(p.highlights || []).map(h => <span key={h} className="pp-chip">{h}</span>)}</div>
             <div className="pp-usage"><h2>Where it fits in your routine</h2><p>{photography.usage}</p></div>
+            {basketPreview && <AddProductToBasket id={p.num} />}
             {primaryKit ? (
               <>
                 <p className="pp-included">Included in {included.map(kit => kit.name).join(' and ')}. Each kit comes with a step-by-step guide.</p>

@@ -2,6 +2,7 @@ import { ARTICLES } from '../data/guide.js';
 import { KITS } from '../data/kits.js';
 import { PRODUCTS } from '../data/products.js';
 import {productPhotography,KIT_PHOTOGRAPHY,PRODUCT_PREVIEW_NUMBERS} from '../data/productPhotography.js';
+import { WIZARD_PATH } from '../lib/storefrontPath.js';
 
 export const SITE_ORIGIN = 'https://bysolum.co.uk';
 export const ESQUIRE_AWARD_URL = 'https://www.esquire.com/uk/style/grooming/g74246520/esquire-grooming-awards-2026/';
@@ -136,6 +137,7 @@ const BASE_PAGES = {
 };
 
 const PRIVATE_TITLES = {
+  [WIZARD_PATH]: 'Guided Shower Routine',
   '/checkout': 'Checkout', '/welcome': 'First-Order Welcome Offer', '/account': 'Your Account', '/success': 'Order Confirmation',
   '/confirm': 'Confirm Your Order', '/email-preview': 'Email Preview', '/creators': 'Creator Applications',
 };

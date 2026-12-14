@@ -69,6 +69,9 @@ function validationError(context: AdminContext, message: string) {
 }
 
 function guardMultiKitFulfillment(order: {kit_quantity?: number; checkout_version?: string | null} | null, context: AdminContext) {
+  if (order?.checkout_version === 'product_basket_v1') {
+    throw new AdminHttpError(409, 'BASKET_TEST_ORDER', 'Development basket orders do not create carrier labels.', context)
+  }
   if ((order?.kit_quantity ?? 1) > 1 || order?.checkout_version === 'multi_kit_v1') {
     throw new AdminHttpError(409, 'MULTI_KIT_FULFILLMENT_UNAVAILABLE', 'Fulfillment for multiple kits is not available yet. Each kit needs a separate parcel.', context)
   }

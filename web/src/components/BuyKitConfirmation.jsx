@@ -1,17 +1,21 @@
+import { Link } from 'react-router-dom';
 import { deliveryService } from '../lib/deliveryService.js';
 import { CheckoutDispatch } from './ExpressCheckoutInfo.jsx';
 import { KitQuantityControl } from './KitQuantityEditor.jsx';
+import KitPresentationBox from './KitPresentationBox.jsx';
 import PriceComparison from './PriceComparison.jsx';
 import './BuyKitConfirmation.css';
 
-export default function BuyKitConfirmation({ kit, order, prices, dispatch, arrival, onChange, disabled = false, controls, otherKit }) {
+export default function BuyKitConfirmation({ kit, order, prices, dispatch, arrival, onChange, disabled = false, controls, otherKit, basketHref, onOpenBasket }) {
   const { totalQuantity: quantity, promo } = order;
   const unitPrice = order.items[0].unit_amount_pence / 100;
   return (
     <section className="buy-kit-card" data-testid={quantity > 1 ? 'kits-confirm' : 'kit-confirm'} aria-label={quantity > 1 ? 'Selected kits' : 'Selected kit'}>
       <header className="buy-kit-card-header">
         <span>{quantity > 1 ? 'Your kits' : 'Your kit'}</span>
-        <button type="button" data-testid="change-kit" disabled={disabled} onClick={onChange}>Compare kits</button>
+        {basketHref
+          ? <Link to={basketHref} onClick={onOpenBasket}>Edit basket</Link>
+          : <button type="button" data-testid="change-kit" disabled={disabled} onClick={onChange}>Compare kits</button>}
       </header>
       <div className="buy-kit-card-main">
         {kit?.image && (
@@ -24,9 +28,11 @@ export default function BuyKitConfirmation({ kit, order, prices, dispatch, arriv
             <h2>{kit?.name}</h2>
             {kit?.id === 'ritual' && <span className="buy-kit-card-award">Award-winning kit</span>}
           </div>
+          <KitPresentationBox />
           <div className="buy-kit-card-payment">
             <p className="buy-kit-card-price"><strong><PriceComparison {...prices} /></strong><span>Total</span></p>
             {quantity > 1 && <p className="buy-kit-card-unit-price">£{promo ? unitPrice.toFixed(2) : unitPrice} each</p>}
+            {quantity > 1 && !controls && <p className="buy-kit-card-unit-price">{quantity} kits</p>}
             {controls && <div className="buy-kit-card-quantity">
               <span>Number of kits</span>
               <KitQuantityControl kitId={kit.id} quantity={quantity} disabled={disabled} canDecrease={controls.canChange(kit.id,-1)} canIncrease={controls.canChange(kit.id,1)} onChange={controls.onChange} />

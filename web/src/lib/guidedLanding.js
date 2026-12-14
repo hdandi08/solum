@@ -1,32 +1,25 @@
 import { sharedOfferCode } from './sharedOffer.js';
-import { GUIDED_PREVIEW_HOST, LEGACY_STOREFRONT_HASHES } from './storefrontPath.js';
+import { GUIDED_PREVIEW_HOST, WIZARD_PATH } from './storefrontPath.js';
 
 const CAMPAIGN_PARAMS = [
   'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id',
   'fbclid', 'ttclid', 'gclid', 'wbraid', 'gbraid', 'awc', 'ref',
 ];
 
-const productionGuideEnabled = import.meta.env.VITE_GUIDED_LANDING_ENABLED === 'true';
-
 export function isCanonicalStorefrontHost(hostname) {
   return /^(www\.)?bysolum\.co\.uk$/.test(hostname ?? '');
 }
 
-export function guidedLandingEnabled({ hostname, pathname }, localDevelopment = import.meta.env.DEV, productionEnabled = productionGuideEnabled) {
-  if (pathname !== '/') return false;
-  const environment = guidedEnvironment(hostname);
-  return environment === 'dev' || (localDevelopment && environment === 'local') || (productionEnabled && isCanonicalStorefrontHost(hostname));
+export function isWizardPath(pathname) {
+  return pathname.replace(/\/+$/, '') === WIZARD_PATH;
 }
 
-export function legacyStorefrontHref(location) {
-  if (guidedLandingEnabled(location) && LEGACY_STOREFRONT_HASHES.includes(location.hash)) {
-    return `/full${location.search}${location.hash}`;
-  }
-  return null;
+export function legacyStorefrontHref({ pathname, search = '', hash = '' }) {
+  return pathname.replace(/\/+$/, '') === '/full' ? `/${search}${hash}` : null;
 }
 
-export function storefrontSectionHref(hash, hostname = globalThis.window?.location.hostname, productionEnabled = productionGuideEnabled) {
-  return `${guidedLandingEnabled({ hostname, pathname: '/' }, import.meta.env.DEV, productionEnabled) ? '/full' : '/'}${hash}`;
+export function storefrontSectionHref(hash) {
+  return `/${hash}`;
 }
 
 export function guidedEnvironment(hostname) {

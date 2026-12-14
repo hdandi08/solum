@@ -1,5 +1,8 @@
+import KitPresentationBox from '../components/KitPresentationBox.jsx';
+import KitSavings from '../components/KitSavings.jsx';
 import { deliveryService } from '../lib/deliveryService.js';
 import { storefrontSectionHref } from '../lib/guidedLanding.js';
+import { basketBuyHref, PRODUCT_OFFERS } from '../lib/productBasket.js';
 import {useMetaPromo} from '../components/metaPromo/metaPromoContext.js';
 import {MetaPromoSummary,PromoAvailability} from '../components/metaPromo/MetaPromoProvider.jsx';
 import PromoCode from '../components/metaPromo/PromoCode.jsx';
@@ -13,7 +16,7 @@ import { checkoutPaymentReference, rememberPaymentResult, rememberPaymentOrder }
 import ReservationTimer, { useReservationDeadline } from '../components/ReservationTimer.jsx';
 import {restorePendingPromoAttempt, assertReservationEditable, localiseReservation, canConfirmReservation, withReservationAttempt, clearReservationAttempt, releaseReservation } from '../lib/reservation.js';
 import { useState, useEffect, useLayoutEffect, useRef, Fragment } from 'react';
-import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { stripePromise } from '../lib/stripe.js';
 import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { KITS } from '../data/kits.js';
@@ -28,12 +31,14 @@ import { checkEmailDomain } from '../lib/emailMx.js';
 import { readCheckoutInventory, saveStockWaitlist } from '../lib/checkoutStock.js';
 import { buildFirstBoxPaymentIntentBody } from '../lib/firstBoxPaymentIntent.js';
 import { expressElementsOptions } from '../lib/expressCheckout.js';
-import { nextStickyPriceVisibility, shouldShowIabGate } from '../lib/inAppBrowser.js';
+import { shouldShowIabGate } from '../lib/inAppBrowser.js';
+import CheckoutContactFields from '../components/CheckoutContactFields.jsx';
 import CheckoutNav from '../components/CheckoutNav.jsx';
 import ChristmasDeliveryNotice from '../components/ChristmasDeliveryNotice.jsx';
 import FounderChat from '../components/FounderChat.jsx';
 import BuyIntroduction from '../components/BuyIntroduction.jsx';
 import BuyKitConfirmation from '../components/BuyKitConfirmation.jsx';
+import { BundleContents, useProductBasketPreview } from '../components/ProductBasketPreview.jsx';
 import KitContentsList from '../components/KitContentsList.jsx';
 import PriceComparison from '../components/PriceComparison.jsx';
 import ExpressCheckout from '../components/ExpressCheckout.jsx';
@@ -115,16 +120,10 @@ const CSS = `
 .by-intro-sub{font-size:15px;font-weight:300;color:var(--stone);line-height:1.5;max-width:520px;margin:0 0 4px;}
 .by-intro-reassurance{margin-top:8px;color:rgba(240,236,226,.76);}
 .by-intro-reassurance strong{color:var(--bone);font-weight:600;}
-.by-express-wrap{margin-bottom:8px;scroll-margin-top:calc(84px + var(--offerbar-h));}
 .by-express-slot{position:relative;min-height:48px;}
 .by-express-status{margin:0 0 10px;color:var(--stone);font-size:13px;line-height:1.4;}
 .by-express-skel{position:absolute;inset:0;height:48px;pointer-events:none;background:linear-gradient(90deg,var(--char) 25%,#232936 50%,var(--char) 75%);background-size:200% 100%;animation:byShimmer 1.2s linear infinite;border-radius:6px;margin-bottom:8px;}
 @keyframes byShimmer{to{background-position:-200% 0;}}
-.by-card-choice{display:flex;justify-content:flex-end;margin:4px 0 10px;}
-.by-card-choice button{min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:6px;color:#F0ECE2;background:#181C24;font:inherit;font-size:.875rem;font-weight:600;cursor:pointer;}
-.by-card-choice button:focus-visible{outline:2px solid #4A8FC7;outline-offset:3px;}
-.by-card-form{scroll-margin-top:calc(84px + var(--offerbar-h));}
-.by-card-form .co-step-heading:not(:first-child){margin-top:18px;}
 .by-kit-award-label{display:block;font-size:13px;font-weight:600;color:var(--blit);letter-spacing:.3px;margin:4px 0 6px;}
 .by-contents-image{display:block;margin:16px 0;color:var(--bone);font-size:14px;}
 .by-contents-image img{display:block;width:100%;height:auto;margin-bottom:8px;}
@@ -299,79 +298,13 @@ function KitContentsImage({ kit }) {
   </a>;
 }
 
-function BuyMobileHeader({ kit, order, price, dispatch, arrival, onCta, hideUntilScroll, suppressed = false }) {
+function BuyMobileHeader({ kit, order, price, dispatch, arrival, onCta }) {
   const [open, setOpen] = useState(false);
   const [zoomSrc, setZoomSrc] = useState(null);
-
-  // Details step: the kit cards above the fold already show photo, price and a
-  // buy button — the bar would only cover them. Reveal it once they scroll away.
-  const [scrolledPast, setScrolledPast] = useState(false);
-  useEffect(() => {
-    if (!hideUntilScroll) return undefined;
-    const onScroll = () => setScrolledPast(current => nextStickyPriceVisibility({
-      visible: current,
-      scrollY: window.scrollY,
-      suppressed,
-    }));
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, [hideUntilScroll, suppressed]);
   const products = PRODUCTS.filter(p => kit.productNums.includes(p.num) && !p.comingSoon);
 
-  // Swipe-down-to-dismiss for the expanded panel (a bottom sheet that opens
-  // upward). Only engage when the panel is scrolled to the top, so a normal
-  // upward scroll through the product list is never hijacked into a close.
-  const bodyRef = useRef(null);
-  const dragStartY = useRef(null);
-  const [dragY, setDragY] = useState(0);
-  const [dragging, setDragging] = useState(false);
-
-  const onTouchStart = (e) => {
-    if ((bodyRef.current?.scrollTop ?? 0) <= 0) {
-      dragStartY.current = e.touches[0].clientY;
-      setDragging(true);
-    }
-  };
-  const onTouchEnd = () => {
-    if (dragY > 80) setOpen(false);
-    dragStartY.current = null;
-    setDragging(false);
-    setDragY(0);
-  };
-  const closeSummary = () => { setOpen(false); setDragY(0); setDragging(false); dragStartY.current = null; };
-
-  // Lock the page behind the sheet so the expanded summary can't scroll /buy.
-  useEffect(() => {
-    if (!open) return undefined;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
-  }, [open]);
-
-  // Track the downward drag with a NON-passive listener so we can preventDefault
-  // and stop the gesture from scroll-chaining into the page. React's onTouchMove
-  // is passive, so preventDefault there is a no-op.
-  useEffect(() => {
-    const el = bodyRef.current;
-    if (!open || !el) return undefined;
-    const move = (e) => {
-      if (dragStartY.current == null) return;
-      const dy = e.touches[0].clientY - dragStartY.current;
-      if (dy > 0) { e.preventDefault(); setDragY(dy); } // downward only
-    };
-    el.addEventListener('touchmove', move, { passive: false });
-    return () => el.removeEventListener('touchmove', move);
-  }, [open]);
-
-  const concealed = suppressed || (hideUntilScroll && !scrolledPast);
-
   return (
-    <div
-      className={`co-mobile-header${concealed ? ' is-concealed' : ''}`}
-      aria-hidden={concealed}
-      inert={concealed ? true : undefined}
-    >
+    <div className="co-mobile-header co-buy-inline-summary">
       <div className="co-mobile-header-bar">
         <button
           className="co-mobile-header-info"
@@ -383,7 +316,7 @@ function BuyMobileHeader({ kit, order, price, dispatch, arrival, onCta, hideUnti
           <div className="co-mobile-header-left">
             <span className="co-mobile-kit-name">{order?.totalQuantity > 1 ? order.label : kit.name}</span>
             <span className="co-mobile-see-more">
-              {open ? 'Hide summary' : "What's inside ›"}
+              {open ? 'Hide kit details' : 'Show kit details'}
             </span>
           </div>
           <div className="co-mobile-price-block">
@@ -399,33 +332,12 @@ function BuyMobileHeader({ kit, order, price, dispatch, arrival, onCta, hideUnti
       </div>
 
       {open && (
-        <div
-          className="co-mobile-header-body"
-          ref={bodyRef}
-          onTouchStart={onTouchStart}
-          onTouchEnd={onTouchEnd}
-          style={{
-            transform: dragY ? `translateY(${dragY}px)` : undefined,
-            transition: dragging ? 'none' : 'transform 0.22s ease',
-          }}
-        >
-          <div className="co-mobile-sheet-head">
-            <span className="co-mobile-sheet-grab" aria-hidden="true" />
-            <button
-              type="button"
-              className="co-mobile-sheet-close"
-              onClick={closeSummary}
-              aria-label="Close summary"
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-              </svg>
-            </button>
-          </div>
+        <div className="co-mobile-header-body">
           <div className="co-mobile-dispatch">
             {deliverySummary(dispatch, arrival)}
           </div>
           {order?.totalQuantity > 1 && <KitOrderLines order={order} />}
+          <KitPresentationBox />
           <KitContentsImage kit={kit} />
           <div className="co-mobile-products">
             {products.map(p => (
@@ -477,6 +389,7 @@ function BuyOrderSummary({ kit, order, price, dispatch, arrival }) {
     <aside className="co-right buy-order-summary" aria-label="Order summary">
       {order?.totalQuantity > 1 ? <><div className="co-kit-name">Your kits</div><KitOrderLines order={order} /></> : <>{kit.image && <img src={kit.image} alt={`${kit.name} kit`} className="co-summary-hero" />}<div className="co-kit-name">{kit.name}</div></>}
       {kit.id === 'ritual' && <span className="by-kit-award-label">Award-winning kit</span>}
+      <KitPresentationBox />
       <MetaPromoSummary order={order} />
       <div className="by-summary-total"><span>Total</span><strong>£{order?.promo ? Number(price).toFixed(2) : price}</strong></div>
       <p className="co-price-sub">One-time purchase · Free UK delivery</p>
@@ -506,7 +419,7 @@ function BuyOrderSummary({ kit, order, price, dispatch, arrival }) {
 
 // ── Step 3: Payment ───────────────────────────────────────────────────────────
 
-function StepPayment({ activeKit, order, price, payInfo, form, source, onBack, onEditDetails, onEditOrder, onRestart }) {
+function StepPayment({ activeKit, order, price, payInfo, form, source, onBack, onEditDetails, onEditOrder, onRestart, fromBasket }) {
   const stripe     = useStripe();
   const elements   = useElements();
   const submitting = useRef(false);
@@ -602,7 +515,7 @@ function StepPayment({ activeKit, order, price, payInfo, form, source, onBack, o
       <div className="co-order-pill">
         <div className="co-order-pill-kit">{order.totalQuantity > 1 ? `Your ${order.label}` : `${activeKit.name} · One-Time Kit`}</div>
         {order.totalQuantity > 1 && <KitOrderLines order={order} />}
-        {MULTI_KIT_ENABLED && <button type="button" className="kit-order-link" disabled={loading} onClick={() => editPayment(onEditOrder)}>Edit kits</button>}
+        {(MULTI_KIT_ENABLED || fromBasket) && <button type="button" className="kit-order-link" disabled={loading} onClick={() => editPayment(onEditOrder)}>{fromBasket ? 'Edit basket' : 'Edit kits'}</button>}
         <MetaPromoSummary order={order} />
         <div className="co-order-pill-charge-row">
           <span className="co-order-pill-charge-label">Charged today</span>
@@ -716,18 +629,21 @@ function MittDemo() {
   );
 }
 
-export default function BuyPage() {
+export default function BuyPage({ basketKitItems }) {
+  const basketPreview = useProductBasketPreview();
   const metaPromo = useMetaPromo();
   const promo = metaPromo.promo;
   const offerPending = metaPromo.sharedOffer?.pending === true;
   const offerUnresolved = Boolean(metaPromo.sharedOffer && !promo);
   const [params, setParams] = useSearchParams();
-  const { state: entryState } = useLocation();
+  const { state: entryState, search: locationSearch } = useLocation();
   const navigate = useNavigate();
+  const fromBasket = Boolean(basketKitItems);
+  const basketHref = fromBasket ? basketBuyHref(locationSearch, { edit: true }) : null;
 
   const landingViewed = useRef(false);
   const source    = normalizeCheckoutSource(params.get('source'));
-  const preselect = resolveBuyKit(params.get('kit'));
+  const preselect = basketKitItems?.[0].kit_id ?? resolveBuyKit(params.get('kit'));
   const [guidedAttribution] = useState(() => guidedCheckoutAttribution(entryState, preselect));
   const isFirstBatch = source === 'first_batch';
 
@@ -749,7 +665,7 @@ export default function BuyPage() {
 
   const [inventory, setInventory]       = useState(null);
   const [selectedKit, setSelectedKit]   = useState(preselect ?? 'ritual');
-  const [items, setItems] = useState(() => MULTI_KIT_ENABLED ? (parseKitSelectionParam(params.get('items')) ?? (preselect ? [{ kit_id: preselect, quantity: 1 }] : restoreKitSelection('ritual'))) : [{ kit_id: preselect ?? 'ritual', quantity: 1 }]);
+  const [items, setItems] = useState(() => basketKitItems ?? (MULTI_KIT_ENABLED ? (parseKitSelectionParam(params.get('items')) ?? (preselect ? [{ kit_id: preselect, quantity: 1 }] : restoreKitSelection('ritual'))) : [{ kit_id: preselect ?? 'ritual', quantity: 1 }]));
   const [quantityEditorOpen, setQuantityEditorOpen] = useState(false);
   const [quickOrderError, setQuickOrderError] = useState('');
   const [expressBusy, setExpressBusy] = useState(false);
@@ -803,6 +719,7 @@ export default function BuyPage() {
           if (!pending) continue;
           const body=pending.body;
           const originalItems=normalizeKitItems(body.items ?? [{kit_id:body.kit_id,quantity:1}]);
+          if (basketKitItems && kitSelectionParam(originalItems) !== kitSelectionParam(basketKitItems)) continue;
           setItems(originalItems);setSelectedKit(body.kit_id ?? originalItems[0].kit_id);
           setForm(Object.fromEntries(['first_name','last_name','email','phone','line1','line2','city','county','postcode'].map(key=>[key,String(body[key]??'')])));
           setPendingRecovery(flow);setStep('details');
@@ -812,6 +729,7 @@ export default function BuyPage() {
       }
       if (params.get('resume') !== '1' && !(['buy', 'express'].includes(saved.flow) && saved.payInfo?.reservation_expires_at && (!params.get('kit') || saved.kit === params.get('kit')))) return;
       const savedItems = saved.items ?? [{ kit_id: saved.kit ?? 'ritual', quantity: 1 }];
+      if (basketKitItems && kitSelectionParam(savedItems) !== kitSelectionParam(basketKitItems)) return;
       if (!MULTI_KIT_ENVIRONMENT && kitOrder(savedItems).totalQuantity > 1) return;
       paymentKitOrder(saved.payInfo, savedItems);
       setItems(normalizeKitItems(savedItems));
@@ -1144,6 +1062,7 @@ export default function BuyPage() {
     const next = normalizeKitItems(nextItems);
     const stockError = kitStockError(next, availability);
     if (stockError) throw Error(stockError);
+    if (fromBasket) basketPreview.replaceKitItems(next);
     setItems(next); saveKitSelection(next);
     const primary = next.some(item => item.kit_id === selectedKit) ? selectedKit : next[0].kit_id;
     setSelectedKit(primary);
@@ -1187,9 +1106,26 @@ export default function BuyPage() {
     finally { setLoading(false); }
   }
 
-  const quickControls = MULTI_KIT_ENABLED ? { disabled: checkoutBusy, canChange: canQuickChange, onChange: quickChange } : undefined;
+  const quickControls = MULTI_KIT_ENABLED && !fromBasket ? { disabled: checkoutBusy, canChange: canQuickChange, onChange: quickChange } : undefined;
+
+  async function openBasket(event) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (checkoutBusy) return;
+    setLoading(true);
+    try {
+      assertPromoOrderEditable();
+      await retireExpressAttempt();
+      navigate(basketHref);
+    } catch (cause) {
+      setError(cause.message);
+    } finally {
+      setLoading(false);
+    }
+  }
 
   function resetSingleKit(id) {
+    if (fromBasket) basketPreview.replaceKitItems([{ kit_id: id, quantity: 1 }]);
     const selection = [{ kit_id: id, quantity: 1 }];
     setQuickOrderError('');
     setSelectedKit(id); setItems(selection); saveKitSelection(selection);
@@ -1339,7 +1275,7 @@ export default function BuyPage() {
           <div className="co-page">
             <div className="co-left">
               <BuyMobileHeader {...headerProps} />
-              {!isDirectLanding && (
+              {!isDirectLanding && !fromBasket && (
                 <a className="co-back-btn" href={storefrontSectionHref('#kits')} style={{ marginTop: 0, marginBottom: 20 }}>
                   ← Back to kits
                 </a>
@@ -1352,7 +1288,8 @@ export default function BuyPage() {
                 payInfo={payInfo}
                 form={form}
                 source={source}
-                onEditOrder={async () => { await leavePayment(); setQuantityEditorOpen(true); }}
+                fromBasket={fromBasket}
+                onEditOrder={async () => { await leavePayment(); if (fromBasket) navigate(basketHref); else setQuantityEditorOpen(true); }}
                 onRestart={leavePayment}
                 onBack={leavePayment}
                 onEditDetails={leavePayment}
@@ -1371,13 +1308,8 @@ export default function BuyPage() {
       <CheckoutNav />
       <div className="co-page">
         <div className="co-left">
-          <BuyMobileHeader
-            {...headerProps}
-            onCta={step === 'details' ? scrollToForm : undefined}
-            hideUntilScroll={step === 'details'}
-            suppressed={step === 'details' && iabGate}
-          />
-          {!isDirectLanding && (
+          {!kitPickerOpen && !iabGate && <BuyMobileHeader {...headerProps} onCta={scrollToForm} />}
+          {!isDirectLanding && !fromBasket && (
             <a className="co-back-btn" href={storefrontSectionHref('#kits')} style={{ marginTop: 0, marginBottom: 20 }} onClick={fromStorefront ? (event) => {
               if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
               event.preventDefault();
@@ -1409,22 +1341,39 @@ export default function BuyPage() {
                   disabled={checkoutBusy}
                   quantity={order.totalQuantity}
                   controls={quickControls}
-                  otherKit={KITS.find(kit => !kit.comingSoon && !kit.hidden && kit.id !== order.items[0].kit_id)}
+                  otherKit={basketPreview ? undefined : KITS.find(kit => !kit.comingSoon && !kit.hidden && kit.id !== order.items[0].kit_id)}
+                  basketHref={basketHref}
+                  onOpenBasket={openBasket}
                 />
               )}
 
               {step === 'details' && !kitPickerOpen && !quantityEditorOpen && order.items.length > 1 && (
                   <section className="kit-grouped-card" data-testid="kits-confirm" aria-label="Selected kits">
-                    <header><strong>Your kits</strong>{MULTI_KIT_ENABLED && <button type="button" className="kit-order-link" disabled={checkoutBusy} onClick={openQuantityEditor}>Edit</button>}</header>
+                    <header>
+                      <strong>Your kits</strong>
+                      {fromBasket
+                        ? <Link className="kit-order-link" to={basketHref} onClick={openBasket}>Edit basket</Link>
+                        : MULTI_KIT_ENABLED && <button type="button" className="kit-order-link" disabled={checkoutBusy} onClick={openQuantityEditor}>Edit</button>}
+                    </header>
                     <KitOrderLines order={order} controls={quickControls} />
+                    <KitPresentationBox />
                     <div className="kit-order-total"><span>Total</span><strong><PriceComparison {...prices} /></strong></div>
                     <p className="co-price-sub">Free UK delivery</p>
                     {order.totalQuantity === 5 && <p className="kit-order-limit">Maximum 5 kits per order.</p>}
                   </section>
               )}
+              {fromBasket && step === 'details' && !quantityEditorOpen && order.items.map(item => {
+                const kit = PRODUCT_OFFERS[item.kit_id];
+                return (
+                  <details className="product-basket-included buy-basket-included" key={item.kit_id}>
+                    <summary>What's included in {kit.name} · {kit.numbers.length} items</summary>
+                    <BundleContents name={kit.name} numbers={kit.numbers} />
+                  </details>
+                );
+              })}
               {step === 'details' && !quantityEditorOpen && quickOrderError && <p className="co-error" role="alert">{quickOrderError}</p>}
               {step === 'details' && quantityEditorOpen && error && <p className="co-error" role="alert">{error}</p>}
-              {step === 'details' && quantityEditorOpen && <KitQuantityEditor items={items} promo={promo} inventory={inventory} busy={checkoutBusy} onApply={applyItems} onCancel={() => setQuantityEditorOpen(false)} />}
+              {step === 'details' && quantityEditorOpen && <KitQuantityEditor items={items} promo={promo} inventory={inventory} busy={checkoutBusy} onApply={applyItems} onCancel={() => setQuantityEditorOpen(false)} allowAdditionalKits={!basketPreview} />}
 
               {step === 'details' && inventory?.[selectedKit]?.available === false && <>
                 <p className="co-error">{activeKit?.name} is currently sold out.</p>
@@ -1484,6 +1433,7 @@ export default function BuyPage() {
                               <div className="by-kit-nextprice">£{id === 'ritual' ? 95 : 75} after this batch</div>
                             )}
                           </div>
+                          {basketPreview && <KitSavings kit={kit} />}
                           <button
                             type="button"
                             className="by-kit-cta"
@@ -1575,52 +1525,7 @@ export default function BuyPage() {
 
               {step === 'details' && !quantityEditorOpen && (
                 <form ref={cardFormRef} className="by-card-form" tabIndex={-1} aria-labelledby="card-contact-heading" onFocus={trackCardFormStart} onSubmit={handleCardDetails} noValidate data-testid="details-form">
-                  <h2 id="card-contact-heading" className="co-step-heading">Contact &amp; delivery</h2>
-                  <div className="co-row">
-                    <div className="co-field">
-                      <label className="co-label" htmlFor="buy-card-first-name">First Name</label>
-                      <input id="buy-card-first-name" className="co-input" type="text" value={form.first_name} onChange={onChange('first_name')} placeholder="James" autoComplete="given-name" data-testid="first-name" />
-                    </div>
-                    <div className="co-field">
-                      <label className="co-label" htmlFor="buy-card-last-name">Last Name <span className="co-label-opt">optional</span></label>
-                      <input id="buy-card-last-name" className="co-input" type="text" value={form.last_name} onChange={onChange('last_name')} placeholder="Smith" autoComplete="family-name" />
-                    </div>
-                  </div>
-
-                  <div className="co-field">
-                    <label className="co-label" htmlFor="buy-contact-email">Email</label>
-                    <input id="buy-contact-email" className="co-input" type="email" value={form.email} onChange={onChange('email')} placeholder="james@example.com" autoComplete="email" data-testid="email" />
-                  </div>
-
-                  <div className="co-field">
-                    <label className="co-label" htmlFor="buy-card-phone">Phone <span className="co-label-opt">optional · for delivery updates</span></label>
-                    <input id="buy-card-phone" className="co-input" type="tel" value={form.phone} onChange={onChange('phone')} placeholder="+44 7700 900000" autoComplete="tel" data-testid="phone" />
-                  </div>
-
-                  <h3 className="co-step-heading">Delivery address</h3>
-                  <p className="co-step-subhead">UK addresses only.</p>
-                  <div className="co-field">
-                    <label className="co-label" htmlFor="buy-card-line1">Address Line 1</label>
-                    <input id="buy-card-line1" className="co-input" type="text" value={form.line1} onChange={onChange('line1')} placeholder="14 Example Street" autoComplete="address-line1" data-testid="line1" />
-                  </div>
-                  <div className="co-field">
-                    <label className="co-label" htmlFor="buy-card-line2">Address Line 2 <span className="co-label-opt">optional</span></label>
-                    <input id="buy-card-line2" className="co-input" type="text" value={form.line2} onChange={onChange('line2')} placeholder="Flat 2" autoComplete="address-line2" />
-                  </div>
-                  <div className="co-row">
-                    <div className="co-field">
-                      <label className="co-label" htmlFor="buy-card-city">City / Town</label>
-                      <input id="buy-card-city" className="co-input" type="text" value={form.city} onChange={onChange('city')} placeholder="London" autoComplete="address-level2" data-testid="city" />
-                    </div>
-                    <div className="co-field">
-                      <label className="co-label" htmlFor="buy-card-postcode">Postcode</label>
-                      <input id="buy-card-postcode" className="co-input" type="text" value={form.postcode} onChange={onChange('postcode')} placeholder="SW1A 1AA" autoComplete="postal-code" style={{ textTransform: 'uppercase' }} data-testid="postcode" />
-                    </div>
-                  </div>
-                  <div className="co-field">
-                    <label className="co-label" htmlFor="buy-card-county">County <span className="co-label-opt">optional</span></label>
-                    <input id="buy-card-county" className="co-input" type="text" value={form.county} onChange={onChange('county')} placeholder="Buckinghamshire" autoComplete="address-level1" />
-                  </div>
+                  <CheckoutContactFields form={form} onChange={onChange} />
 
                   <div className="co-ship-strip">
                     <span className="co-ship-strip-icon">📦</span>

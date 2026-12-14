@@ -1,7 +1,8 @@
+import { ProductBasketLink, useProductBasketPreview } from './ProductBasketPreview.jsx';
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useVariant } from '../hooks/useVariant';
-import { storefrontSectionHref } from '../lib/guidedLanding.js';
+import { guidedDestination, storefrontSectionHref } from '../lib/guidedLanding.js';
 import SolumWordmark from './SolumWordmark';
 
 const CTA_COPY = { control: 'Choose Your Kit', ritual: 'Build Your Ritual' };
@@ -83,13 +84,16 @@ const NAV_LINKS = [
   ['/contact',      'Contact'],
 ];
 
-export default function Nav({ links = NAV_LINKS, ctaText, ctaHref = '#kits', ctaAction, wordmarkHref, onWordmarkClick, localSections = false, clientNavigation = false } = {}) {
+export default function Nav({ links = NAV_LINKS, ctaText, ctaHref, ctaAction, wordmarkHref, onWordmarkClick, localSections = false, clientNavigation = false } = {}) {
   const [activeNav, setActiveNav]   = useState('');
   const [menuOpen, setMenuOpen]     = useState(false);
   const [user, setUser]             = useState(null);
   const { pathname, search }        = useLocation();
   const ctaVariant                  = useVariant('hero-cta-copy');
-  const ctaLabel                    = ctaText ?? CTA_COPY[ctaVariant] ?? CTA_COPY.control;
+  const basketPreview               = useProductBasketPreview();
+  const ctaLabel                    = ctaText ?? (basketPreview ? 'Buy' : CTA_COPY[ctaVariant] ?? CTA_COPY.control);
+  const buyHref = guidedDestination('/buy', search);
+  const ctaDestination = ctaHref ?? (basketPreview ? buyHref : '#kits');
   const onHomePage                  = localSections || pathname === '/full' || pathname === '/';
 
   const resolve = (href) => href.startsWith('#') && !onHomePage ? storefrontSectionHref(href) : href;
@@ -103,14 +107,16 @@ export default function Nav({ links = NAV_LINKS, ctaText, ctaHref = '#kits', cta
   }
 
   function navItem([target, label], onNavigate) {
+    const text = basketPreview && links === NAV_LINKS && target === '#kits' ? 'Bundles and kits' : label;
+    const destination = basketPreview && links === NAV_LINKS && target === '#kits' ? buyHref : target;
     const control = typeof target === 'function'
       ? <button type="button" className="nav-link-action" onClick={() => { onNavigate?.(); target(); }}>{label}</button>
-      : navLink(target, label, activeNav === target.slice(1) ? 'active-link' : '', onNavigate);
+      : navLink(destination, text, activeNav === target.slice(1) ? 'active-link' : '', onNavigate);
     return <li key={label}>{control}</li>;
   }
 
   function navCta(className, onNavigate) {
-    if (!ctaAction) return navLink(ctaHref, ctaLabel, className, onNavigate);
+    if (!ctaAction) return navLink(ctaDestination, ctaLabel, className, onNavigate);
     return <button type="button" className={`${className} nav-link-action`} onClick={() => { onNavigate?.(); ctaAction(); }}>{ctaLabel}</button>;
   }
 
@@ -179,6 +185,8 @@ export default function Nav({ links = NAV_LINKS, ctaText, ctaHref = '#kits', cta
           </a>
           {navCta('nav-cta')}
         </div>
+
+        {basketPreview && <ProductBasketLink />}
 
         {/* hamburger */}
         <button

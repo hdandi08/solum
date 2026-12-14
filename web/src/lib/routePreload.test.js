@@ -22,22 +22,22 @@ it('preloads only the landing route and its shared dependencies, including style
   expect(routes['/full']).toEqual(routes['/']);
   expect(routes['/buy'].map(a => a.href)).toEqual(['/buy.js', '/buy.css', '/shared.js', '/stripe.js']);
   expect(routes['/welcome'].map(a => a.href)).toEqual(['/welcome.js', '/guided.css', '/shared.js']);
-  expect(routes.guided.map(a => a.href)).toEqual(['/guided.js', '/guided.css', '/shared.js']);
+  expect(routes['/wizard'].map(a => a.href)).toEqual(['/guided.js', '/guided.css', '/shared.js']);
   expect(Object.values(routes).flat().some(a => a.href === '/account.js')).toBe(false);
   expect(tag.children).toContain("link.crossOrigin='';document.head.appendChild(link)");
-  expect(tag.children).toContain("if(location.pathname==='/buy')import(\"/stripe.js\")");
+  expect(tag.children).toContain("if(route==='/buy')import(\"/stripe.js\")");
 
-  const preload = ({ hostname, pathname = '/', hash = '' }, productionGuide) => {
-    const [script] = routePreload({ productionGuide }).transformIndexHtml.handler('', { bundle });
+  const preload = ({ hostname, pathname = '/', hash = '' }) => {
+    const [script] = routePreload().transformIndexHtml.handler('', { bundle });
     const links = [];
     const document = { createElement: () => ({}), head: { appendChild: link => links.push(link.href) } };
     new Function('location', 'document', script.children)({ hostname, pathname, hash }, document);
     return links;
   };
-  expect(preload({ hostname: 'bysolum.co.uk' }, true)).toEqual(['/guided.js', '/guided.css', '/shared.js']);
-  expect(preload({ hostname: 'bysolum.co.uk', pathname: '/full' }, true)).toEqual(['/home.js', '/shared.js']);
-  expect(preload({ hostname: 'bysolum.co.uk', hash: '#kits' }, true)).toEqual(['/home.js', '/shared.js']);
-  expect(preload({ hostname: 'bysolum.co.uk' }, false)).toEqual(['/home.js', '/shared.js']);
+  expect(preload({ hostname: 'bysolum.co.uk' })).toEqual(['/home.js', '/shared.js']);
+  expect(preload({ hostname: 'dev.d3pa095gzazg3c.amplifyapp.com', hash: '#kits' })).toEqual(['/home.js', '/shared.js']);
+  expect(preload({ pathname: '/full' })).toEqual(['/home.js', '/shared.js']);
+  expect(preload({ pathname: '/wizard/' })).toEqual(['/guided.js', '/guided.css', '/shared.js']);
 });
 
 describe('landing build safety', () => {
@@ -55,4 +55,6 @@ it('preloads the right interactive component for every public HTML landing', () 
     expect(initialRouteLoader(path)).not.toBe(routeLoaders.notFound);
     expect(initialRouteLoader(path + '/')).toBe(initialRouteLoader(path));
   }
+  expect(initialRouteLoader('/')).toBe(routeLoaders.home);
+  expect(initialRouteLoader('/wizard/')).toBe(routeLoaders.guided);
 });

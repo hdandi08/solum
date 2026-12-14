@@ -1,4 +1,5 @@
 import Stripe from "https://esm.sh/stripe@14?target=deno";
+import { basketPaymentsEnabled, settleBasketIntent, verifyBasketIntent } from '../_shared/productBasket.ts';
 import { auditProductionCheckoutResources } from '../_shared/productionCheckoutAudit.ts';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2?target=deno";
 import {
@@ -61,6 +62,31 @@ Deno.serve(async (req) => {
       updated_at: new Date().toISOString(),
     }).eq("resource_id", row.resource_id).eq("state", "held");
     if (touch.error) failed++;
+  }
+  if (basketPaymentsEnabled()) {
+    const {data:baskets,error:basketError}=await db.from('product_basket_checkouts').select('*')
+      .eq('state','held').lte('expires_at',new Date().toISOString()).order('updated_at').limit(50);
+    if(basketError) failed++;
+    for(const basket of baskets ?? []) {
+      try {
+        if (!basket.payment_id) {
+          const result=await db.rpc('settle_product_basket',{p_id:basket.id,p_payment_id:null,p_outcome:'released'});
+          if(result.error) throw result.error;
+          released++;
+        } else {
+          let pi=await stripe.paymentIntents.retrieve(basket.payment_id);
+          verifyBasketIntent(pi,basket);
+          if (!['succeeded','canceled','processing','requires_capture'].includes(pi.status)) {
+            pi=await stripe.paymentIntents.cancel(pi.id,{}, {idempotencyKey:`release-basket/${basket.id}`});
+          }
+          const result=await settleBasketIntent(db,pi);
+          if(result.state==='released') released++;
+          else if(result.state==='paid') consumed++;
+          else held++;
+        }
+      } catch { failed++; }
+      await db.from('product_basket_checkouts').update({updated_at:new Date().toISOString()}).eq('id',basket.id).eq('state','held');
+    }
   }
   return Response.json({ released, consumed, held, failed }, {
     status: failed ? 503 : 200,

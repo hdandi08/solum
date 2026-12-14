@@ -76,7 +76,7 @@ async function applyWelcome(page: Page, address = email) {
 for (const returningBuyer of [false, true]) {
   test(`email capture ${returningBuyer ? 'failure for existing customer' : 'success'} never blocks discounted checkout`, async ({ page }) => {
     const { claims } = await mockWelcome(page, { returningBuyer });
-    await page.goto('/');
+    await page.goto('/wizard');
     await page.getByRole('button', { name: 'Shop kits', exact: true }).click();
     await page.getByRole('link', { name: 'Buy RITUAL', exact: true }).click();
     await expect(welcomeHeading(page)).toBeVisible();
@@ -126,7 +126,7 @@ test('scrolling keeps the next kit action reachable without leaving the guide', 
   await page.setViewportSize({ ...viewport, height: 540 });
   const { claims } = await mockWelcome(page);
   const actions = page.getByRole('group', { name: 'Quick kit actions' });
-  await page.goto('/?offer=WELCOME20');
+  await page.goto('/wizard?offer=WELCOME20');
   await expect(page.locator('.guided-purchase-perks')).toContainText('£52.00');
   await expect(page.locator('.guided-hero').getByRole('button', { name: 'Shop kits' })).toBeInViewport({ ratio: 1 });
   await expect(actions).toHaveCount(0);
@@ -145,7 +145,7 @@ test('scrolling keeps the next kit action reachable without leaving the guide', 
 
 test('kit selection uses compact press logos and the awards menu opens the complete coverage inside the guide', async ({ page }) => {
   await mockWelcome(page);
-  await page.goto('/');
+  await page.goto('/wizard');
   const fullPress = page.getByRole('complementary', { name: 'In the press' });
   const logos = page.getByRole('group', { name: 'Press coverage' });
   await expect(fullPress).toHaveCount(1);
@@ -162,14 +162,14 @@ test('kit selection uses compact press logos and the awards menu opens the compl
   await expect(page.getByRole('heading', { name: 'SOLUM RITUAL wins Best Grooming Kit.' })).toBeFocused();
   await expect(page.getByRole('link', { name: /Read the official Esquire award announcement/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Best Grooming Kit', exact: true })).toBeVisible();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/wizard$/);
 });
 
 test('both storefronts share the same awards, contact and ritual content and the storefront returns to the kits', async ({ page }) => {
   await mockWelcome(page);
   const viewport = page.viewportSize()!;
   if (viewport.width < 500) await page.setViewportSize({ ...viewport, width: 320 });
-  await page.goto('/');
+  await page.goto('/wizard');
   await page.getByRole('button', { name: 'Shop kits' }).click();
   const kits = page.getByRole('heading', { name: 'Choose your shower kit.' });
   await expect(kits).toBeFocused();
@@ -185,14 +185,14 @@ test('both storefronts share the same awards, contact and ritual content and the
     await expect(page.getByRole('heading', { name: heading, exact: true })).toBeFocused();
     await expect(page.getByText(proof, { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/wizard$/);
     await page.getByRole('button', { name: '‹ Back', exact: true }).click();
     await expect(kits).toBeFocused();
 
     const full = await page.context().newPage();
     await full.setViewportSize(page.viewportSize()!);
     await mockWelcome(full);
-    await full.goto('/full');
+    await full.goto('/');
     await full.getByRole('link', { name: 'Shop the kits', exact: true }).waitFor();
     const fullMenu = full.getByRole('button', { name: 'Open menu' });
     if (await fullMenu.isVisible()) await fullMenu.click();
@@ -207,7 +207,7 @@ test('both storefronts share the same awards, contact and ritual content and the
 test('short screens can open both kits straight from the homepage', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 460 });
   await mockWelcome(page);
-  await page.goto('/');
+  await page.goto('/wizard');
   await page.locator('.guided-hero').getByRole('button', { name: 'Shop kits', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Choose your shower kit.' })).toBeFocused();
   await expect(page.getByRole('link', { name: 'Buy RITUAL', exact: true })).toBeVisible();
@@ -217,7 +217,7 @@ test('short screens can open both kits straight from the homepage', async ({ pag
 for (const offer of sharedQuotes) {
   test(`${offer.code} shows the correct kit prices and skips separate email capture`, async ({ page }) => {
     const { claims } = await mockWelcome(page);
-    await page.goto(`/?offer=${offer.code}`);
+    await page.goto(`/wizard?offer=${offer.code}`);
     const hero = page.locator('.guided-purchase-perks');
     await expect(hero).toContainText('Kits from');
     await expect(hero.locator('s')).toContainText('£65');
@@ -288,7 +288,7 @@ test('linked offer reaches card payment in one form while the wallet is still lo
       promo: { code: 'WELCOME10', discount_percent: 10, subtotal_pence: 6500, discount_pence: 650 },
     } });
   });
-  await page.goto('/?offer=WELCOME10');
+  await page.goto('/wizard?offer=WELCOME10');
   await page.getByRole('button', { name: 'Shop kits', exact: true }).click();
   await page.getByRole('link', { name: 'Buy GROUND', exact: true }).click();
   await expect(page.getByTestId('meta-promo-applied')).toContainText('Order total £58.50');
@@ -395,7 +395,7 @@ test('a paid landing gets the discount even when the attribution service is bloc
     resolveCalls += 1;
     return route.abort('blockedbyclient');
   });
-  await page.goto('/?utm_source=ig&utm_medium=paid&offer=WELCOME10');
+  await page.goto('/wizard?utm_source=ig&utm_medium=paid&offer=WELCOME10');
   await expect(page.locator('.guided-purchase-perks')).toContainText('£58.50');
   expect(resolveCalls).toBe(0);
   await page.getByRole('button', { name: 'Shop kits', exact: true }).click();
@@ -453,7 +453,7 @@ test('a confirmed landing offer stays applied when the checkout recheck is tempo
       ? route.fulfill({ status: 503, json: { error: 'Please try again.' } })
       : route.fallback();
   });
-  await page.goto('/?offer=WELCOME10');
+  await page.goto('/wizard?offer=WELCOME10');
   await expect(page.locator('.guided-purchase-perks')).toContainText('£58.50');
   await page.getByRole('button', { name: 'Shop kits', exact: true }).click();
   failCheckoutQuote = true;

@@ -13,21 +13,19 @@ const template = await readFile(resolve(dist, 'index.html'), 'utf8');
 const manifest = JSON.parse(await readFile(resolve(dist, '.vite/manifest.json'), 'utf8'));
 const server = await createServer({ root, mode: 'production', logLevel: 'error', server: { middlewareMode: true, ws: false, watch: null }, appType: 'custom' });
 try {
-  const productionGuide = server.config.env.VITE_GUIDED_LANDING_ENABLED === 'true';
-  const storefront = { guidedHome: productionGuide || process.env.AWS_BRANCH === 'dev', productionGuide };
   const { renderCheckoutHeader, renderPublicPage } = await server.ssrLoadModule('/src/seo/entry-server.jsx');
   const checkoutHeader = renderCheckoutHeader();
   const fallbackPage = { ...getPageSeo('/'), title: 'SOLUM | Men’s Body Care', robots: 'noindex, nofollow' };
   const fallbackHead = renderSeoHead(fallbackPage).replace(/<link rel="canonical"[^>]*>\n?/, '');
   await writeFile(resolve(dist, 'app.html'), assembleDocument(template, { head: fallbackHead }));
   for (const pathname of [...PUBLIC_PATHS, '/full']) {
-    const body = renderPublicPage(pathname, storefront);
+    const body = renderPublicPage(pathname);
     if (!body.includes('<h1')) throw new Error(`Missing public content heading: ${pathname}`);
     const head = renderSeoHead(getPageSeo(pathname));
     const html = assembleDocument(template, {
-      head, body, pathname, ...storefront,
+      head, body, pathname,
       checkoutHeader: ['/', '/buy'].includes(pathname) ? checkoutHeader : '',
-      styles: collectCss(manifest, pageSource(pathname, storefront)),
+      styles: collectCss(manifest, pageSource(pathname)),
     });
     const file = pathname === '/' ? resolve(dist, 'index.html') : resolve(dist, pathname.slice(1), 'index.html');
     await mkdir(dirname(file), { recursive: true });

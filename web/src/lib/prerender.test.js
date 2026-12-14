@@ -29,13 +29,13 @@ describe('public HTML generation', () => {
       expect(Object.hasOwn(dataset, 'openingCheckout')).toBe(pathname.startsWith('/buy'));
     }
   });
-  it('only shows the dev guide snapshot on its matching host and entry', () => {
-    const html = assembleDocument(template, { head: '<title>SOLUM</title>', body: '<h1>The shower guide</h1>', pathname: '/', guidedHome: true, productionGuide: false });
+  it('shows the full storefront on root and anchor landings on every host', () => {
+    const html = assembleDocument(template, { head: '<title>SOLUM</title>', body: '<h1>The full storefront</h1>', pathname: '/' });
     const guard = html.match(/<script id="solum-prerender-route">(.*?)<\/script>/s)[1];
     for (const [hostname, hash, hidden] of [
       ['dev.d3pa095gzazg3c.amplifyapp.com', '', false],
-      ['dev.d3pa095gzazg3c.amplifyapp.com', '#kits', true],
-      ['bysolum.co.uk', '', true],
+      ['dev.d3pa095gzazg3c.amplifyapp.com', '#kits', false],
+      ['bysolum.co.uk', '', false],
     ]) {
       const dataset = {};
       new Function('location', 'document', guard)({ pathname: '/', hostname, hash }, { documentElement: { dataset } });
@@ -54,9 +54,9 @@ describe('public HTML generation', () => {
   });
   it('uses the real component for detail routes and rejects unknown public routes', () => {
     expect(pageSource('/products')).toBe('src/pages/ProductsPage.jsx');
-    expect(pageSource('/', { guidedHome: true })).toBe('src/pages/GuidedShowerPage.jsx');
     expect(pageSource('/')).toBe('src/pages/FullSite.jsx');
-    expect(pageSource('/full', { guidedHome: true })).toBe('src/pages/FullSite.jsx');
+    expect(pageSource('/full')).toBe('src/pages/FullSite.jsx');
+    expect(() => pageSource('/wizard')).toThrow('No public renderer');
     expect(pageSource('/product/08-cleansing-cloth')).toBe('src/pages/ProductPage.jsx');
     expect(pageSource('/guide/mens-shower-routine')).toBe('src/pages/GuideArticle.jsx');
     expect(() => pageSource('/account')).toThrow('No public renderer');
@@ -67,5 +67,6 @@ describe('public HTML generation', () => {
     expect(xml).toContain('<loc>https://bysolum.co.uk/products</loc>');
     expect(xml).toContain('<image:loc>https://bysolum.co.uk/products/02/detail.webp</image:loc>');
     expect(xml).not.toContain('data:image');
+    expect(xml).not.toContain('/wizard');
   });
 });

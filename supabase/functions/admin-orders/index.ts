@@ -40,7 +40,8 @@ function flattenOrder(row: Record<string, unknown>) {
   const addresses = Array.isArray(customer?.addresses)
     ? customer.addresses as Array<Record<string, unknown>>
     : []
-  const address = addresses.find((item) => item.is_current === true)
+  const address = relation(row.shipping_address)
+    ?? addresses.find((item) => item.is_current === true)
     ?? addresses[0]
     ?? null
 
@@ -207,6 +208,8 @@ Deno.serve(async (req) => {
         dispatch_status,
         tracking_number,
         carrier,
+        basket_snapshot,
+        shipping_address,
         dispatched_at,
         delivered_at,
         sendcloud_parcel_id,

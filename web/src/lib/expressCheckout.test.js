@@ -42,11 +42,11 @@ describe('Express Checkout configuration', () => {
     });
   });
 
-  it('requests Apple Pay on every supported platform without an overflow menu', () => {
+  it('prioritises Apple Pay, Google Pay and PayPal and allows room for all four wallets', () => {
     expect(expressCheckoutElementOptions()).toEqual({
       buttonHeight: 48,
-      layout: { maxColumns: 2, overflow: 'never' },
-      paymentMethodOrder: ['apple_pay', 'google_pay', 'link', 'paypal'],
+      layout: { maxColumns: 2, maxRows: 2, overflow: 'auto' },
+      paymentMethodOrder: ['apple_pay', 'google_pay', 'paypal', 'link'],
       emailRequired: true,
       shippingAddressRequired: true,
       phoneNumberRequired: false,

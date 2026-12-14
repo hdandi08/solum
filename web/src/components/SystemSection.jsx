@@ -1,4 +1,6 @@
 import { capture } from '../lib/analytics.js';
+import { SHOP_BUNDLES_AND_KITS } from '../lib/productBasket.js';
+import { useProductBasketPreview } from './ProductBasketPreview.jsx';
 
 const CSS = `
 .system-section{background:var(--black);padding:64px 0;border-top:1px solid var(--line);}
@@ -50,6 +52,7 @@ const SEQUENCE_CARDS = [
 ];
 
 export default function SystemSection() {
+  const basketPreview = useProductBasketPreview();
   return (
     <>
       <style>{CSS}</style>
@@ -71,7 +74,7 @@ export default function SystemSection() {
           </div>
           <p className="sequence-closing reveal">Every product has a job. The ritual brings them together.</p>
           <div className="sequence-cta reveal">
-            <a href="#kits" className="btn-primary" onClick={() => capture('system_cta_clicked')}>Choose your kit</a>
+            <a href="#kits" className="btn-primary" onClick={() => capture('system_cta_clicked')}>{basketPreview ? SHOP_BUNDLES_AND_KITS : 'Choose your kit'}</a>
           </div>
         </div>
       </section>

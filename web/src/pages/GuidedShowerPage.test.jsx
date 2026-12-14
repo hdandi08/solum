@@ -88,12 +88,12 @@ it('keeps the guided menu inside the journey and labels the full-site exit expli
   for (const label of ['Why SOLUM', 'Products', 'Shower routine', 'Awards &amp; Press', 'Contact']) {
     expect(html).toContain(`class="nav-link-action">${label}</button>`);
   }
-  expect([...html.matchAll(/<a[^>]+href="\/full[^" ]*"[^>]*>([^<]*)<\/a>/g)].map((match) => match[1])).toEqual(['Get refill updates', 'Full site']);
   const footer = html.match(/<footer[^>]*>.*?<\/footer>/s)?.[0];
   expect(footer).toMatch(/<button[^>]*>Contact<\/button>/);
   expect(footer).toContain('href="/terms#s6"');
   expect(footer).toContain('href="/privacy"');
-  expect(footer).toContain('href="/full"');
+  expect(footer).toMatch(/href="\/#refill-updates"[^>]*>Get refill updates<\/a>/);
+  expect(footer).toMatch(/href="\/"[^>]*>Full site<\/a>/);
   expect(footer).toContain('Bysolum Ltd · Company No. 17117056');
   expect(footer).toMatch(/href="https:\/\/instagram\.com\/bysolum\.body"[^>]*><svg/);
   expect(footer).toMatch(/href="https:\/\/www\.tiktok\.com\/@bysolum"[^>]*><svg/);

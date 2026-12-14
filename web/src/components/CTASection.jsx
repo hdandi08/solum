@@ -1,6 +1,9 @@
-import { useNavigate } from 'react-router-dom';
+import { guidedDestination } from '../lib/guidedLanding.js';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useVariant, trackGoal } from '../hooks/useVariant';
 import { buyClick } from '../lib/addToCartTracker.js';
+import { SHOP_BUNDLES_AND_KITS } from '../lib/productBasket.js';
+import { ShopStartingPrice, useProductBasketPreview } from './ProductBasketPreview.jsx';
 
 
 const CTA_COPY = { control: 'Choose Your Kit', ritual: 'Build Your Ritual' };
@@ -20,6 +23,8 @@ const CSS = `
 
 export default function CTASection() {
   const navigate = useNavigate();
+  const basketPreview = useProductBasketPreview();
+  const { search } = useLocation();
   const ctaVariant = useVariant('hero-cta-copy');
   const ctaLabel = CTA_COPY[ctaVariant] ?? CTA_COPY.control;
 
@@ -32,8 +37,11 @@ export default function CTASection() {
         <p className="cta-body">
           The system that should have existed twenty years ago. It exists now.
         </p>
-        <div className="cta-offer">250 kits only · one-time purchase · GROUND £65 · RITUAL £85</div>
+        <div className="cta-offer">{basketPreview ? <ShopStartingPrice /> : '250 kits only · one-time purchase · GROUND £65 · RITUAL £85'}</div>
         <div className="cta-btns">
+          {basketPreview ? (
+            <a href={guidedDestination('/buy', search)} className="cta-btn-primary">{SHOP_BUNDLES_AND_KITS}</a>
+          ) : <>
           <a
             href="/buy?kit=ritual"
             className="cta-btn-primary"
@@ -49,6 +57,7 @@ export default function CTASection() {
           >
             Or start with Ground · £65
           </a>
+          </>}
         </div>
       </section>
     </>

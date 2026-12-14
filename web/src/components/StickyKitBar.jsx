@@ -1,6 +1,10 @@
+import { useLocation } from 'react-router-dom';
+import { guidedDestination } from '../lib/guidedLanding.js';
 import { useEffect, useRef, useState } from 'react';
 import { KITS } from '../data/kits.js';
 import { capture } from '../lib/analytics.js';
+import { SHOP_BUNDLES_AND_KITS } from '../lib/productBasket.js';
+import { ShopStartingPrice, useProductBasketPreview } from './ProductBasketPreview.jsx';
 
 const CSS = `
 .sticky-kitbar{
@@ -18,12 +22,13 @@ const CSS = `
 .sticky-kitbar-cta{
   font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:.12em;
   background:var(--bone);color:var(--black);border:none;
-  padding:13px 22px;cursor:pointer;white-space:nowrap;flex-shrink:0;
+  padding:13px 14px;cursor:pointer;white-space:nowrap;flex-shrink:0;text-decoration:none;
 }
 /* Bar and founder-chat lift are mobile-only: the has-kitbar class is also set
    on desktop scrolls, so the launcher offsets must stay inside the query. */
 @media(max-width:768px){
   .sticky-kitbar{display:flex;}
+  .sticky-kitbar-prices{white-space:normal;line-height:1.1;}
   body.has-kitbar .fc-launcher{bottom:calc(80px + env(safe-area-inset-bottom, 0px));}
   body.has-kitbar .fc-bubble{bottom:calc(142px + env(safe-area-inset-bottom, 0px));}
 }
@@ -35,6 +40,8 @@ const MOBILE_QUERY = '(max-width: 768px)';
 // the hero and stays until the kit cards are actually on screen — the one moment
 // it would only duplicate what is already visible.
 export default function StickyKitBar() {
+  const basketPreview = useProductBasketPreview();
+  const { search } = useLocation();
   const [pastHero, setPastHero] = useState(false);
   const [kitsInView, setKitsInView] = useState(false);
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia(MOBILE_QUERY).matches);
@@ -92,10 +99,10 @@ export default function StickyKitBar() {
     <>
       <style>{CSS}</style>
       <div className="sticky-kitbar">
-        <span className="sticky-kitbar-prices">{prices}</span>
-        <button type="button" className="sticky-kitbar-cta" onClick={goToKits}>
-          Get Your Kit &#8594;
-        </button>
+        <span className="sticky-kitbar-prices">{basketPreview ? <ShopStartingPrice /> : prices}</span>
+        {basketPreview
+          ? <a className="sticky-kitbar-cta" href={guidedDestination('/buy', search)} onClick={() => capture('sticky_bar_cta_clicked')}>{SHOP_BUNDLES_AND_KITS}</a>
+          : <button type="button" className="sticky-kitbar-cta" onClick={goToKits}>Get Your Kit &#8594;</button>}
       </div>
     </>
   );

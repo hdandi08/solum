@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { BANNER_FULL } from '../data/productMedia.js';
 import { capture } from '../lib/analytics';
 import { markUnboxingProgress } from '../lib/qualifiedVisitTracker';
+import { PRODUCT_BY_NUMBER } from '../data/products.js';
 
 const CSS = `
 .sub-section{background:var(--black);padding:100px 48px;border-top:1px solid var(--line);}
@@ -65,7 +66,7 @@ const CSS = `
 const CADENCE = [
   {
     label: 'Every Month',
-    products: 'Skin Protect Body Wash · Daily Restore Body Lotion · Soft Cleansing Cloth · Atlas Clay Mask',
+    products: ['01', '07', '08', '05'].map(id => PRODUCT_BY_NUMBER[id].name).join(' · '),
     note: '+ Argan Body Oil (RITUAL only)',
     copy: 'Everything that depletes or wears within a month. Always fresh, always ready.',
   },

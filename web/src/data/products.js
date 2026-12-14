@@ -1,9 +1,11 @@
+export const SHOWER_SIGNATURE_SCENT = 'Cedarwood + Vetiver';
+
 export const PRODUCTS = [
   {
     num: '01',
     value: 16,  // standalone worth (£) · not sold separately
     name: 'Skin Protect Body Wash',
-    signatureScent: 'Cedarwood + Vetiver',
+    signatureScent: SHOWER_SIGNATURE_SCENT,
     fullName: 'Skin Protect Body Wash 250ml',
     size: '250ml',
     origin: '🇬🇧 United Kingdom',
@@ -229,7 +231,7 @@ export const PRODUCTS = [
     num: '07',
     value: 20,  // standalone worth (£) · not sold separately
     name: 'Daily Restore Body Lotion',
-    signatureScent: 'Cedarwood + Vetiver',
+    signatureScent: SHOWER_SIGNATURE_SCENT,
     fullName: 'Daily Restore Body Lotion 200ml',
     size: '200ml',
     origin: '🇬🇧 United Kingdom',
@@ -266,7 +268,7 @@ export const PRODUCTS = [
   {
     num: '08',
     value: 8,  // standalone worth (£) · not sold separately
-    name: 'Soft Cleansing Cloth',
+    name: 'Intimate Cleansing Cloth',
     size: '25×25cm',
     origin: '🌿 Bamboo & Cotton',
     tag: 'Intimate Areas · Daily',

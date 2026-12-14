@@ -1,4 +1,6 @@
-const PUBLIC_EXACT = new Set(['/', '/full', '/products', '/guide', '/ritual', '/success'])
+import { WIZARD_PATH } from './storefrontPath.js'
+
+const PUBLIC_EXACT = new Set(['/', '/full', WIZARD_PATH, '/products', '/guide', '/ritual', '/success'])
 const PUBLIC_PREFIXES = ['/guide/', '/product/']
 const MASTER_TAG_ID = 'solum-awin-mastertag'
 

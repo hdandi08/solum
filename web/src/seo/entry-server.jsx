@@ -1,7 +1,6 @@
 import { renderToString } from 'react-dom/server';
 import { StaticRouter, Routes, Route } from 'react-router-dom';
 import FullSite from '../pages/FullSite.jsx';
-import GuidedShowerPage from '../pages/GuidedShowerPage.jsx';
 import GiftPage from '../pages/GiftPage.jsx';
 import BuyPage from '../pages/BuyPage.jsx';
 import RitualPage from '../pages/RitualPage.jsx';
@@ -22,13 +21,12 @@ export function renderCheckoutHeader() {
 
 // Actual page components, rendered without effects, network requests or user state.
 // React mounts the same interactive site once the client bundle is available.
-export function renderPublicPage(pathname, { guidedHome = false } = {}) {
-  const Homepage = guidedHome ? GuidedShowerPage : FullSite;
+export function renderPublicPage(pathname) {
   return renderToString(
     <StaticRouter location={pathname}>
       <OfferBar />
       <Routes>
-        <Route path="/" element={<Homepage />} />
+        <Route path="/" element={<FullSite />} />
         <Route path="/full" element={<FullSite />} />
         <Route path="/gift" element={<GiftPage />} />
         <Route path="/buy" element={<>

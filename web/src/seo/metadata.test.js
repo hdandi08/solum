@@ -32,6 +32,7 @@ describe('route discovery metadata', () => {
       expect(home.robots).not.toContain('noindex');
     }
     expect(getPageSeo('/full').canonical).toBe('https://bysolum.co.uk/');
+    expect(getPageSeo('/wizard').robots).toBe('noindex, nofollow');
     expect(getPageSeo('/gift/?utm_source=meta').canonical).toBe('https://bysolum.co.uk/gift');
   });
 

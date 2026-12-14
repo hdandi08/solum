@@ -1,6 +1,8 @@
+import { WIZARD_PATH } from '../src/lib/storefrontPath.js';
+
 // Static hosting serves the same HTML for every route. Preload only the current
 // landing page's chunk graph while the main app is downloading.
-export function routePreload({ productionGuide = false } = {}) {
+export function routePreload() {
   return {
     name: 'solum-route-preload',
     apply: 'build',
@@ -8,7 +10,8 @@ export function routePreload({ productionGuide = false } = {}) {
       order: 'post',
       handler(_html, { bundle }) {
         const chunks = Object.values(bundle).filter(item => item.type === 'chunk');
-        const find = suffix => chunks.find(chunk => chunk.facadeModuleId?.endsWith(suffix));
+        const find = suffix => chunks.find(chunk => chunk.facadeModuleId?.endsWith(suffix))
+          ?? chunks.find(chunk => chunk.moduleIds?.some(id => id.endsWith(suffix)));
         const collect = entry => {
           const seen = new Set();
           const assets = [];
@@ -29,15 +32,15 @@ export function routePreload({ productionGuide = false } = {}) {
         const welcome = find('/src/pages/WelcomePage.jsx');
         const buy = find('/src/pages/BuyPage.jsx');
         const stripe = find('/src/lib/stripe.js');
-        if (!home || !guided || !welcome || !buy || !stripe) throw new Error('Missing landing page preload chunks');
-        const routes = { '/': collect(home), '/full': collect(home), '/welcome': collect(welcome), '/buy': collect(buy), guided: collect(guided) };
-        const launch = productionGuide ? '||/^(www\\.)?bysolum\\.co\\.uk$/.test(location.hostname)' : '';
-        const route = `location.pathname==='/'&&!location.hash&&(location.hostname==='dev.d3pa095gzazg3c.amplifyapp.com'${launch})?'guided':location.pathname`;
+        const routesRequired = { FullSite: home, GuidedShowerPage: guided, WelcomePage: welcome, BuyPage: buy, stripe };
+        const missing = Object.keys(routesRequired).filter(name => !routesRequired[name]);
+        if (missing.length) throw new Error(`Missing landing page preload chunks: ${missing.join(', ')}`);
+        const routes = { '/': collect(home), '/full': collect(home), [WIZARD_PATH]: collect(guided), '/welcome': collect(welcome), '/buy': collect(buy) };
         return [{
           tag: 'script',
           attrs: { id: 'solum-route-preload' },
           injectTo: 'head',
-          children: `(()=>{const routes=${JSON.stringify(routes)};const route=${route};for(const asset of routes[route]||[]){const link=document.createElement('link');Object.assign(link,asset);link.crossOrigin='';document.head.appendChild(link);}if(location.pathname==='/buy')import(${JSON.stringify('/' + stripe.fileName)}).catch(()=>{});})();`,
+          children: `(()=>{const routes=${JSON.stringify(routes)};const route=location.pathname.replace(/\\/+$/,'')||'/';for(const asset of routes[route]||[]){const link=document.createElement('link');Object.assign(link,asset);link.crossOrigin='';document.head.appendChild(link);}if(route==='/buy')import(${JSON.stringify('/' + stripe.fileName)}).catch(()=>{});})();`,
         }];
       },
     },

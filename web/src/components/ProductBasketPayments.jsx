@@ -1,0 +1,195 @@
+import { useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Elements, ExpressCheckoutElement, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
+import { stripePromise } from '../lib/stripe.js';
+import { basketAttemptFingerprint, basketPaymentRequest, readBasketAttempt, saveBasketAttempt, verifyBasketQuote } from '../lib/productBasketPayment.js';
+import { expressCheckoutElementOptions, expressElementsOptions, expressWalletAvailability, notifyExpressPaymentFailed } from '../lib/expressCheckout.js';
+import { ExpressCheckoutConsent, ExpressCheckoutIntro } from './ExpressCheckoutInfo.jsx';
+import { formatBasketMoney } from './ProductBasketPreview.jsx';
+
+const appearance = { theme: 'night', variables: { colorPrimary: '#4A8FC7', colorBackground: '#181C24', colorText: '#F0ECE2' } };
+
+export function ProductBasketPayments(props) {
+  return (
+    <Elements stripe={stripePromise} options={expressElementsOptions({ amountPence: props.order.totalPence, appearance })}>
+      <BasketPaymentForm {...props} />
+    </Elements>
+  );
+}
+
+function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, children, renderSummary, renderPromo, offerUnresolved }) {
+  const stripe = useStripe();
+  const elements = useElements();
+  const navigate = useNavigate();
+  const [previousAttempt] = useState(readBasketAttempt);
+  const attempt = useRef(previousAttempt);
+  const submitting = useRef(false);
+  const formStart = useRef(null);
+  const cardPayment = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [card, setCard] = useState(false);
+  const [wallet, setWallet] = useState(null);
+  const [walletOpen, setWalletOpen] = useState(false);
+  const [error, setError] = useState('');
+
+  async function releaseAttempt() {
+    if (!attempt.current) return;
+    const result = await basketPaymentRequest({ action: 'release', request_id: attempt.current.id });
+    if (result.state === 'paid') {
+      navigate(`/buy?from=basket&payment=${attempt.current.id}`);
+      return false;
+    }
+    if (result.state === 'held') throw Error('Your previous payment is still being checked. Please try again shortly.');
+    attempt.current = null;
+    saveBasketAttempt(null);
+    return true;
+  }
+
+  async function pay(buyer, walletEvent) {
+    if (!stripe || !elements || submitting.current) return;
+    if (offerUnresolved) {
+      const message = 'Check or remove your offer before paying.';
+      notifyExpressPaymentFailed(walletEvent, message);
+      setError(message);
+      setWalletOpen(false);
+      return;
+    }
+    submitting.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const { error: submitError } = await elements.submit();
+      if (submitError) throw Error(submitError.message);
+      const body = {
+        items: order.items.map(({ id, quantity }) => ({ id, quantity })),
+        buyer,
+        ...(promo?.valid ? { promo_code: promo.code } : {}),
+      };
+      const key = await basketAttemptFingerprint(body);
+      if (attempt.current?.key !== key) {
+        if (await releaseAttempt() === false) return;
+        attempt.current = { id: crypto.randomUUID(), key };
+        saveBasketAttempt(attempt.current);
+      }
+      const id = attempt.current.id;
+      const intent = await basketPaymentRequest({ action: 'start', request_id: id, ...body });
+      verifyBasketQuote(order, intent.quote);
+      const resultPath = `/buy?from=basket&payment=${id}`;
+      if (intent.state === 'paid') { navigate(resultPath, { replace: true }); return; }
+      if (intent.livemode !== false || intent.state !== 'held' || !intent.client_secret) {
+        attempt.current = null;
+        saveBasketAttempt(null);
+        throw Error('The payment session has expired. Please try again.');
+      }
+      const { error: confirmError, paymentIntent } = await stripe.confirmPayment({
+        elements,
+        clientSecret: intent.client_secret,
+        confirmParams: { return_url: new URL(resultPath, window.location.origin).href },
+        redirect: 'if_required',
+      });
+      if (confirmError) throw Error(confirmError.message);
+      if (!['succeeded', 'processing'].includes(paymentIntent?.status)) throw Error('Payment could not be confirmed. Please try again.');
+      navigate(resultPath, { replace: true });
+    } catch (cause) {
+      if (['invalid_basket', 'basket_stock_unavailable', 'reservation_expired', 'basket_delivery_invalid', 'promo_unavailable'].includes(cause.code)) {
+        attempt.current = null;
+        saveBasketAttempt(null);
+      }
+      const message = cause.message || 'Payment could not be completed.';
+      notifyExpressPaymentFailed(walletEvent, message);
+      setError(message);
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+      setWalletOpen(false);
+    }
+  }
+
+  function confirmWallet(event) {
+    const address = event.shippingAddress?.address;
+    const [first_name, ...rest] = String(event.shippingAddress?.name || event.billingDetails?.name || '').trim().split(/\s+/);
+    void pay({
+      email: event.billingDetails?.email,
+      first_name, last_name: rest.join(' '), phone: event.billingDetails?.phone,
+      line1: address?.line1, line2: address?.line2, city: address?.city, county: address?.state,
+      postcode: address?.postal_code, country: address?.country || 'GB',
+    }, event);
+  }
+
+  async function editBasket(event) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    if (submitting.current || walletOpen) return;
+    try {
+      if (await releaseAttempt() !== false) navigate(basketHref);
+    } catch (cause) {
+      setError(cause.message);
+    }
+  }
+
+  const ship = {
+    id: 'uk-delivery',
+    displayName: order.deliveryPence ? 'UK postage and packing' : 'Free UK delivery',
+    amount: order.deliveryPence,
+  };
+
+  function focusCard() {
+    formStart.current?.scrollIntoView({ block: 'start' });
+    formStart.current?.querySelector('input')?.focus({ preventScroll: true });
+  }
+
+  const checkoutBusy = busy || walletOpen;
+  return (
+    <main className="co-page">
+      <div className="co-left">
+        <div className="co-mobile-header co-buy-inline-summary basket-mobile-summary">
+          <div className="co-mobile-header-body">
+            {renderSummary(true, checkoutBusy, editBasket)}
+          </div>
+        </div>
+        {renderPromo(checkoutBusy)}
+        {!card && <div className="by-express-wrap" data-testid="express-checkout">
+          <div className="by-card-choice">
+            <button type="button" onClick={focusCard}>Pay by card</button>
+          </div>
+          <ExpressCheckoutIntro />
+          <ExpressCheckoutElement
+            options={{ ...expressCheckoutElementOptions(), shippingRates: [ship] }}
+            onReady={({ availablePaymentMethods }) => setWallet(expressWalletAvailability(availablePaymentMethods).available)}
+            onLoadError={() => setWallet(false)}
+            onClick={event => {
+              setWalletOpen(true);
+              event.resolve({ lineItems: [{ name: 'SOLUM products', amount: order.subtotalPence - order.discountPence }] });
+            }}
+            onCancel={() => setWalletOpen(false)}
+            onConfirm={confirmWallet}
+          />
+          {wallet && <ExpressCheckoutConsent />}
+        </div>}
+        <form ref={formStart} className="by-card-form" aria-labelledby="card-contact-heading" data-testid="details-form" onSubmit={event => {
+          event.preventDefault();
+          if (card) {
+            void pay({ ...deliveryDetails, country: 'GB' });
+          } else {
+            setCard(true);
+            requestAnimationFrame(() => cardPayment.current?.scrollIntoView({ block: 'start' }));
+          }
+        }}>
+          {children}
+          {card && <div ref={cardPayment} className="basket-card-payment">
+            <h2 className="co-step-heading">Payment</h2>
+            <button type="button" className="co-back-btn" disabled={busy} onClick={() => setCard(false)}>← Back to express checkout</button>
+            <PaymentElement options={{ wallets: { applePay: 'never', googlePay: 'never' } }} />
+          </div>}
+          {error && <div className="co-error" role="alert" data-testid="form-error">{error}</div>}
+          <button type="submit" className="co-submit" disabled={checkoutBusy || offerUnresolved || (card && (!stripe || !elements))} data-testid="continue-btn">
+            {busy ? 'Preparing payment…' : card ? `Pay ${formatBasketMoney(order.totalPence)}` : 'Continue to payment'}
+          </button>
+        </form>
+      </div>
+      <aside className="co-right buy-order-summary" aria-label="Order summary">
+        {renderSummary(false, checkoutBusy, editBasket)}
+      </aside>
+    </main>
+  );
+}

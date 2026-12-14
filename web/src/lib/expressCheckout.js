@@ -39,8 +39,8 @@ export function startExpressLoadTracking({ capture, kit, source, now = () => per
 export function expressCheckoutElementOptions() {
   return {
     buttonHeight: 48,
-    layout: { maxColumns: 2, overflow: 'never' },
-    paymentMethodOrder: ['apple_pay', 'google_pay', 'link', 'paypal'],
+    layout: { maxColumns: 2, maxRows: 2, overflow: 'auto' },
+    paymentMethodOrder: ['apple_pay', 'google_pay', 'paypal', 'link'],
     emailRequired: true,
     shippingAddressRequired: true,
     phoneNumberRequired: false,

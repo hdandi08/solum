@@ -44,7 +44,7 @@ export default function WelcomePage() {
         <div className="guided-screen guided-screen-welcome">
           {state?.checkoutEntry === 'site'
             ? <button className="guided-text" type="button" onClick={() => navigate(-1)}>‹ Back to kits</button>
-            : <Link className="guided-text" to="/full#kits">‹ Back to kits</Link>}
+            : <Link className="guided-text" to={guidedDestination('/', search, { hash: '#kits' })}>‹ Back to kits</Link>}
           <GuidedWelcomeStep kit={kit} headingRef={headingRef} checkoutHref={buyHref} onCheckout={skipOffer} onClaimed={continueToCheckout} />
         </div>
       </main>

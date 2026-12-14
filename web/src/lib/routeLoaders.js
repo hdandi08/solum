@@ -1,7 +1,12 @@
-import { guidedLandingEnabled } from './guidedLanding.js';
+import { isDirectBuyShop } from './buyLanding.js';
+import { GUIDED_PREVIEW_HOST, WIZARD_PATH } from './storefrontPath.js';
 
 let initialLoad;
 let initialPage;
+export const productBasketPreviewEnabled = (import.meta.env.DEV && import.meta.env.VITE_PRODUCT_BASKET_PREVIEW_DISABLED !== 'true')
+  || (globalThis.window?.location.hostname === GUIDED_PREVIEW_HOST
+    && import.meta.env.VITE_SUPABASE_URL === 'https://rodvvmfzkyjsqbufkjbc.supabase.co'
+    && /^pk_test_/.test(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY ?? ''));
 
 // Share initial-page preloading and React.lazy's loader to keep useful static
 // HTML on screen while its interactive route chunk downloads.
@@ -26,19 +31,26 @@ export const routeLoaders = {
   emailPreview: () => import('../pages/EmailPreviewPage.jsx'),
   product: () => import('../pages/ProductPage.jsx'),
   products: () => import('../pages/ProductsPage.jsx'),
+  ...(productBasketPreviewEnabled && {
+    'buy/shop': () => import('../pages/BuyShopPage.jsx'),
+    basket: () => import('../pages/ProductBasketPage.jsx'),
+    'basket/checkout': () => import('../pages/ProductBasketCheckout.jsx'),
+    'basket/receipt': () => import('../pages/ProductBasketReceipt.jsx'),
+  }),
   notFound: () => import('../pages/NotFoundPage.jsx'),
 };
-export function initialRouteLoader(pathname, location = globalThis.window?.location) {
-  if (location && guidedLandingEnabled(location)) return routeLoaders.guided;
+export function initialRouteLoader(pathname, search = '') {
   pathname = pathname.replace(/\/+$/, '') || '/';
   if (pathname === '/' || pathname === '/full') return routeLoaders.home;
+  if (pathname === '/buy' && productBasketPreviewEnabled && isDirectBuyShop(new URLSearchParams(search))) return routeLoaders['buy/shop'];
+  if (pathname === WIZARD_PATH) return routeLoaders.guided;
   if (pathname.startsWith('/guide/')) return routeLoaders.guideArticle;
   if (pathname.startsWith('/product/')) return routeLoaders.product;
   return routeLoaders[pathname.replace(/^\//, '').replace(/\/$/, '')] || routeLoaders.notFound;
 }
 
-export async function loadInitialRoute(pathname) {
-  initialLoad = initialRouteLoader(pathname);
+export async function loadInitialRoute(pathname, search) {
+  initialLoad = initialRouteLoader(pathname, search);
   initialPage = (await initialLoad()).default;
 }
 

@@ -1,6 +1,8 @@
 import { Link, useLocation } from 'react-router-dom';
 import FooterSocialLink from './FooterSocialLink.jsx';
 import { storefrontSectionHref } from '../lib/guidedLanding.js';
+import { SHOP_BUNDLES_AND_KITS } from '../lib/productBasket.js';
+import { useProductBasketPreview } from './ProductBasketPreview.jsx';
 
 const CSS = `
 footer.solum-footer{background:var(--black);border-top:1px solid var(--line);padding:56px 48px 32px;}
@@ -21,6 +23,7 @@ footer.solum-footer{background:var(--black);border-top:1px solid var(--line);pad
 
 export default function SolumFooter() {
   const { pathname } = useLocation();
+  const basketPreview = useProductBasketPreview();
   const sectionHref = (id) => pathname === '/' || pathname === '/full' ? `#${id}` : storefrontSectionHref(`#${id}`);
   return (
     <>
@@ -36,7 +39,7 @@ export default function SolumFooter() {
           <div>
             <div className="footer-col-title">The System</div>
             <ul className="footer-links">
-              <li><a href={sectionHref('kits')}>Choose Your Kit</a></li>
+              <li><a href={sectionHref('kits')}>{basketPreview ? SHOP_BUNDLES_AND_KITS : 'Choose Your Kit'}</a></li>
               <li><a href="/products">The Products</a></li>
               <li><Link to="/ritual">The Ritual</Link></li>
               <li><a href={sectionHref('refill-updates')}>Get refill updates</a></li>

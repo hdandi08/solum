@@ -1,3 +1,4 @@
+import { BASKET_FLOW, basketPaymentsEnabled, settleBasketIntent } from '../_shared/productBasket.ts';
 import { verifyPromoPaidEmail, promoEmailFinancials } from '../_shared/metaPromo.ts';
 import { multiKitEnvironmentAllowed, multiKitPaymentModeAllowed, verifyMultiKitPayment, verifiedMultiKitShipping, multiKitSummary, multiKitEmailLines, type KitItem } from '../_shared/multiKitOrder.ts';
 import {ensureCheckoutSubscription} from '../_shared/checkoutSubscription.ts';
@@ -1196,6 +1197,11 @@ Deno.serve(async (req) => {
         // Fires for integrated checkout (non-redirect flow using PaymentElement)
         const pi = event.data.object as Stripe.PaymentIntent;
 
+        if (pi.metadata?.checkout_flow === BASKET_FLOW) {
+          if (!basketPaymentsEnabled() || pi.livemode) throw new Error('basket_payment_mode_mismatch');
+          await settleBasketIntent(supabase, await stripe.paymentIntents.retrieve(pi.id));
+          break;
+        }
         if (pi.metadata?.checkout_flow === 'hosted') break;
 
         if (pi.metadata?.checkout_flow === 'multi_kit_v1') {
@@ -1706,6 +1712,21 @@ Deno.serve(async (req) => {
         if (!charge.payment_intent) break;
         const isFullRefund = charge.amount_refunded === charge.amount;
         if(isFullRefund) {
+          if (basketPaymentsEnabled() && !charge.livemode) {
+            const {data:basket,error:basketError}=await supabase.from('product_basket_checkouts')
+              .select('id,state').eq('payment_id',charge.payment_intent as string).maybeSingle();
+            if (basketError) throw new Error('basket_refund_lookup_failed');
+            if (basket) {
+              const {error:refundError}=await supabase.from('checkout_full_refunds')
+                .upsert({payment_id:charge.payment_intent as string},{onConflict:'payment_id',ignoreDuplicates:true});
+              if (refundError) throw new Error('basket_refund_record_failed');
+              const {error:settleError}=await supabase.rpc('settle_product_basket',{
+                p_id:basket.id,p_payment_id:charge.payment_intent as string,p_outcome:'refunded',
+              });
+              if (settleError) throw new Error('basket_refund_restore_failed');
+              break;
+            }
+          }
           const {error}=await supabase.rpc('record_checkout_full_refund',{p_payment_id:charge.payment_intent as string});
           if(error) throw new Error('full_refund_record_failed');
         }

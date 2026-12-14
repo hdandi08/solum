@@ -1,3 +1,6 @@
+import { SHOP_BUNDLES_AND_KITS } from '../lib/productBasket.js';
+import { useProductBasketPreview } from './ProductBasketPreview.jsx';
+
 // The homepage story explains the choices behind SOLUM; gifting supplies its own pillars.
 const CSS = `
 .wsi-section{background:var(--char);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:72px 24px;}
@@ -53,6 +56,7 @@ const PILLARS = [
 
 export default function WhatSolumIs({ title = 'Built for men. From the ground up.', pillars = PILLARS } = {}) {
   const brandStory = pillars === PILLARS;
+  const basketPreview = useProductBasketPreview();
   return (
     <>
       <style>{CSS}</style>
@@ -88,7 +92,7 @@ export default function WhatSolumIs({ title = 'Built for men. From the ground up
           {brandStory && (
             <div className="wsi-origin reveal">
               <p>SOLUM takes its name from the Latin for ground or foundation. Our approach starts with the whole routine.</p>
-              <a href="#kits">Choose your kit</a>
+              <a href="#kits">{basketPreview ? SHOP_BUNDLES_AND_KITS : 'Choose your kit'}</a>
             </div>
           )}
         </div>

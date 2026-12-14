@@ -383,7 +383,7 @@ describe('premium homepage direction', () => {
   it('makes RITUAL feel like the editorial hero kit while GROUND remains a quiet alternative', () => {
     const kits = component('KitComparison');
 
-    expect(kits).toContain('grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr)');
+    expect(kits).toContain('grid-template-columns:minmax(0,1.14fr) minmax(0,.86fr)');
     expect(kits).toContain('kit-card.featured{transform:none;');
     expect(kits).toContain('kit-card:not(.featured){opacity:1;filter:none;}');
     expect(kits).toContain('background:radial-gradient(circle at 50% 36%');

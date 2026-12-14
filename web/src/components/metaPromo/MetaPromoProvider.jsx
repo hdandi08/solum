@@ -3,7 +3,7 @@ import {useLocation,useNavigate} from 'react-router-dom';
 import {assertReservationEditable} from '../../lib/reservation.js';
 import {captureAwinAttribution} from '../../lib/awinAttribution.js';
 import {resolveAwcAttribution} from '../../lib/awinCookieBridge.js';
-import {guidedLandingEnabled} from '../../lib/guidedLanding.js';
+import {isWizardPath} from '../../lib/guidedLanding.js';
 import {isOfferPercent} from '../../lib/kitOrder.js';
 import {normalizeSharedOfferCode,readSharedOfferCode,saveSharedOfferCode,sharedOfferCode} from '../../lib/sharedOffer.js';
 import {capture, fbLead} from '../../lib/analytics.js';
@@ -32,9 +32,7 @@ export default function MetaPromoProvider({children}){
  const guard=useRef(null);
  const routeSuppressed=['/checkout','/success','/confirm','/account'].includes(location.pathname);
  const forbiddenRoute=useRef(routeSuppressed);forbiddenRoute.current=routeSuppressed;
- const modalSuppressed=routeSuppressed||guidedLandingEnabled({
-  pathname:location.pathname,hash:location.hash,hostname:globalThis.window?.location?.hostname,
- });
+ const modalSuppressed=routeSuppressed||isWizardPath(location.pathname);
  const modalForbidden=useRef(modalSuppressed);modalForbidden.current=modalSuppressed;
  const [open,setOpen]=useState(false);
  const [busy,setBusy]=useState(false);
@@ -319,7 +317,7 @@ export default function MetaPromoProvider({children}){
        {error&&<p role="alert" className="meta-promo-error">{error}</p>}
        <button className="meta-promo-submit" disabled={busy}>{busy?'Checking your invitation…':useCode?'Apply my code':welcome?'Claim my welcome offer':'Unlock my 10%'}</button>
       </form>
-      <p className="meta-promo-fine">New and existing customers welcome. Free UK delivery included. <a href="/privacy">Privacy</a></p>
+      <p className="meta-promo-fine">New and existing customers welcome. {location.pathname==='/basket'?'Discounts apply to products.':'Free UK delivery included.'} <a href="/privacy">Privacy</a></p>
      </>}
     </div>
    </section>

@@ -234,7 +234,7 @@ export default function GuideArticle() {
             <div className="sidebar-block sidebar-brand">
               <span className="sidebar-brand-logo">SOLUM</span>
               <span className="sidebar-brand-tag">Men's Body Care System</span>
-              <a href="/full#kits" className="sidebar-brand-btn">Choose Your Kit</a>
+              <a href="/#kits" className="sidebar-brand-btn">Choose Your Kit</a>
             </div>
 
             <div className="sidebar-block">
