@@ -622,6 +622,7 @@ async function sendTikTokPurchaseEvent(opts: {
 }
 
 async function sendMetaPurchaseEvent(opts: {
+  customerId?: string | null;
   email?: string | null;
   phone?: string | null;
   kitId?: string | null;
@@ -640,6 +641,9 @@ async function sendMetaPurchaseEvent(opts: {
   if (opts.phone) userData['ph'] = [await sha256hex(opts.phone.replace(/\D/g, ''))];
   if (opts.fbp) userData['fbp'] = opts.fbp;
   if (opts.fbc) userData['fbc'] = opts.fbc;
+  if (opts.customerId && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(opts.customerId)) {
+    userData['external_id'] = [await sha256hex(`solum:customer:${opts.customerId}`)];
+  }
 
   try {
     const res = await fetch('https://graph.facebook.com/v21.0/690345887768095/events', {
@@ -666,8 +670,11 @@ async function sendMetaPurchaseEvent(opts: {
       }),
     });
     const result = await res.json();
-    if (result.error) console.error('meta_capi_error', res.status);
-    else console.log('meta_capi_ok', opts.eventId, result.events_received);
+    if (!res.ok || result.error || !(result.events_received > 0)) console.error('meta_capi_error', res.status);
+    else console.log('meta_capi_ok', opts.eventId, result.events_received, {
+      has_fbp: Boolean(userData.fbp),
+      has_external_id: Boolean(userData.external_id),
+    });
   } catch (err) {
     console.error('meta_capi_throw', (err instanceof Error ? err.message : String(err)));
   }
@@ -749,7 +756,7 @@ async function handleMultiKitOrderFromPI(
     await markPaymentIntentPurchaseSideEffectsAttempted(db,claim);
     const common={email,phone,items:order.items,kitName:multiKitSummary(order.items),amountPence:order.amount_pence,eventId:pi.id};
     await sendTikTokPurchaseEvent({...common,ttclid,ttp});
-    await sendMetaPurchaseEvent({...common,fbp,fbc});
+    await sendMetaPurchaseEvent({...common,customerId:customer.id,fbp,fbc});
     await sendPosthogPurchase({email,items:order.items,amountPence:order.amount_pence,source,piId:pi.id,host:site_host || undefined});
   }
 }
@@ -895,7 +902,7 @@ async function handleOneTimeOrderFromPI(
   })) {
     await markPaymentIntentPurchaseSideEffectsAttempted(supabase, claim);
     await sendTikTokPurchaseEvent({ email, phone, kitId: kit_id, kitName: KIT_NAMES[kit_id ?? ''] ?? 'SOLUM', amountPence: pi.amount, eventId: pi.id, ttclid, ttp });
-    await sendMetaPurchaseEvent({ email, phone, kitId: kit_id, kitName: KIT_NAMES[kit_id ?? ''] ?? 'SOLUM', amountPence: pi.amount, eventId: pi.id, fbp, fbc });
+    await sendMetaPurchaseEvent({ customerId, email, phone, kitId: kit_id, kitName: KIT_NAMES[kit_id ?? ''] ?? 'SOLUM', amountPence: pi.amount, eventId: pi.id, fbp, fbc });
     await sendPosthogPurchase({ email, kitId: kit_id, amountPence: pi.amount, source, piId: pi.id, host: site_host || undefined });
   }
 
@@ -982,7 +989,7 @@ async function handleOneTimeOrder(
   // Keep non-email external side effects restricted to live, customer-identified orders.
   if (email && order && !existingOrder && shouldSendExternalPurchaseSideEffects(session.livemode)) {
     await sendTikTokPurchaseEvent({ email, phone, kitId: kit_id, kitName: KIT_NAMES[kit_id ?? ''] ?? 'SOLUM', amountPence: session.amount_total ?? 0, eventId: paymentIntentId });
-    await sendMetaPurchaseEvent({ email, phone, kitId: kit_id, kitName: KIT_NAMES[kit_id ?? ''] ?? 'SOLUM', amountPence: session.amount_total ?? 0, eventId: paymentIntentId });
+    await sendMetaPurchaseEvent({ customerId: customer.id, email, phone, kitId: kit_id, kitName: KIT_NAMES[kit_id ?? ''] ?? 'SOLUM', amountPence: session.amount_total ?? 0, eventId: paymentIntentId, fbp: session.metadata?.fbp, fbc: session.metadata?.fbc });
     await sendPosthogPurchase({ email, kitId: kit_id, amountPence: session.amount_total ?? 0, source, piId: paymentIntentId, host: site_host || undefined });
   }
 
@@ -1185,7 +1192,7 @@ Deno.serve(async (req) => {
         // Keep non-email external side effects restricted to the first live processing.
         if (email && !existingOrder && shouldSendExternalPurchaseSideEffects(session.livemode)) {
           await sendTikTokPurchaseEvent({ email, phone, kitId: kit_id, kitName: KIT_NAMES[kit_id ?? ''] ?? 'SOLUM', amountPence: session.amount_total ?? 0, eventId: session.payment_intent as string ?? session.id });
-          await sendMetaPurchaseEvent({ email, phone, kitId: kit_id, kitName: KIT_NAMES[kit_id ?? ''] ?? 'SOLUM', amountPence: session.amount_total ?? 0, eventId: session.payment_intent as string ?? session.id });
+          await sendMetaPurchaseEvent({ customerId: customer.id, email, phone, kitId: kit_id, kitName: KIT_NAMES[kit_id ?? ''] ?? 'SOLUM', amountPence: session.amount_total ?? 0, eventId: session.payment_intent as string ?? session.id, fbp: session.metadata?.fbp, fbc: session.metadata?.fbc });
           await sendPosthogPurchase({ email, kitId: kit_id, amountPence: session.amount_total ?? 0, source: 'subscription', piId: session.payment_intent as string ?? session.id });
         }
 
@@ -1221,7 +1228,8 @@ Deno.serve(async (req) => {
         if (pi.metadata?.checkout_flow === BASKET_FLOW) {
           const mode = basketPaymentMode();
           if (!mode || pi.livemode !== (mode === 'live')) throw new Error('basket_payment_mode_mismatch');
-          const basket = await settleBasketIntent(supabase, await stripe.paymentIntents.retrieve(pi.id));
+          const verifiedIntent = await stripe.paymentIntents.retrieve(pi.id);
+          const basket = await settleBasketIntent(supabase, verifiedIntent);
           if (!pi.livemode || basket.state !== 'paid') break;
           const result = await claimPaymentIntent(supabase, event, pi);
           if (result.state === 'completed') break;
@@ -1229,7 +1237,7 @@ Deno.serve(async (req) => {
           const claim = result.claim;
           try {
             const { data: order, error: orderError } = await supabase.from('orders')
-              .select('id,status,shipping_address,amount_pence').eq('id', basket.order_id).single();
+              .select('id,customer_id,status,shipping_address,amount_pence').eq('id', basket.order_id).single();
             if (orderError || !order) throw new Error('basket_order_lookup_failed');
             if (order.status === 'paid') {
               const email = String(basket.buyer.email ?? '').trim().toLowerCase();
@@ -1246,7 +1254,7 @@ Deno.serve(async (req) => {
                 const discount = (basket.quote.subtotal_pence-basket.quote.discount_pence)/basket.quote.subtotal_pence;
                 const analyticsItems = items.map(item=>({...item,unit_amount_pence:Math.round(item.unit_amount_pence*discount)}));
                 const common = { items:analyticsItems, kitName:'SOLUM basket', amountPence:order.amount_pence, eventId:pi.id };
-                await sendMetaPurchaseEvent({ ...common, fbp:pi.metadata.fbp, fbc:pi.metadata.fbc });
+                await sendMetaPurchaseEvent({ ...common, customerId:order.customer_id, fbp:verifiedIntent.metadata.fbp, fbc:verifiedIntent.metadata.fbc });
                 await sendTikTokPurchaseEvent({ ...common, ttclid:pi.metadata.ttclid, ttp:pi.metadata.ttp });
                 const anonymousId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(pi.metadata.analytics_id ?? '')
                   ? pi.metadata.analytics_id : undefined;
@@ -1439,7 +1447,7 @@ Deno.serve(async (req) => {
 
         if (!existingOrder && shouldSendExternalPurchaseSideEffects(pi.livemode)) {
           await sendTikTokPurchaseEvent({ email: email?.trim().toLowerCase(), phone, kitId: kit_id, kitName: KIT_NAMES[kit_id ?? ''] ?? 'SOLUM', amountPence: pi.amount, eventId: pi.id });
-          await sendMetaPurchaseEvent({ email: email?.trim().toLowerCase(), phone, kitId: kit_id, kitName: KIT_NAMES[kit_id ?? ''] ?? 'SOLUM', amountPence: pi.amount, eventId: pi.id });
+          await sendMetaPurchaseEvent({ customerId: customer.id, email: email?.trim().toLowerCase(), phone, kitId: kit_id, kitName: KIT_NAMES[kit_id ?? ''] ?? 'SOLUM', amountPence: pi.amount, eventId: pi.id, fbp: pi.metadata?.fbp, fbc: pi.metadata?.fbc });
           await sendPosthogPurchase({ email: email?.trim().toLowerCase(), kitId: kit_id, amountPence: pi.amount, source: 'subscription', piId: pi.id });
         }
 
