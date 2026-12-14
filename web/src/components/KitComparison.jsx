@@ -254,7 +254,7 @@ export default function KitComparison({
             {showProductShop && (
               <p className="guided-kit-shop-options">
                 <ShopStartingPrice />
-                <Link className="guided-individual-link" to={guidedDestination('/products', search)}>Shop individual products</Link>
+                <Link className="guided-individual-link" to={guidedDestination('/products', search)} reloadDocument>Shop individual products</Link>
               </p>
             )}
             <p>{showKitBasket ? 'Start with daily essentials, try the weekly spa reset, or go scalp to toe with a complete kit.' : description}</p>
@@ -368,7 +368,7 @@ export default function KitComparison({
           {showKitBasket && <>
             <div className="kits-bundles"><ProductBundleCards heading="h3" /></div>
             <div className="kits-shop-products">
-              <Link className="product-basket-continue" to={guidedDestination('/products', search)}>Shop individual products</Link>
+              <Link className="product-basket-continue" to={guidedDestination('/products', search)} reloadDocument>Shop individual products</Link>
             </div>
           </>}
         </div>

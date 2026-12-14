@@ -37,7 +37,7 @@ export default function BuyShopPage() {
           <div className="buy-shop-links">
             <a href="#kits">Kits</a>
             <a href="#bundles">Bundles</a>
-            <Link to={guidedDestination('/products', search)}>Individual products</Link>
+            <Link to={guidedDestination('/products', search)} reloadDocument>Individual products</Link>
             {order.quantity > 0 && (
               <BasketCheckoutLink className="buy-shop-checkout" href={checkoutHref}>Checkout · {formatBasketMoney(order.totalPence)}</BasketCheckoutLink>
             )}
@@ -82,7 +82,7 @@ export default function BuyShopPage() {
           <h2 id="buy-shop-bundles">Bundles</h2>
           <ProductBundleCards heading="h3" />
         </section>
-        <Link className="product-basket-continue" to={guidedDestination('/products', search)}>Shop individual products</Link>
+        <Link className="product-basket-continue" to={guidedDestination('/products', search)} reloadDocument>Shop individual products</Link>
       </main>
     </>
   );

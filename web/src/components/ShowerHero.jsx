@@ -69,7 +69,7 @@ export default function ShowerHero({ headingRef, actionsRef, guided = false, pre
           <p className="guided-purchase-perks">
             {basketPreview ? <ShopStartingPrice /> : <strong>Kits from <PriceComparison {...startingPrice} /></strong>}
             <span><TruckIcon className="guided-detail-icon" />Free UK delivery{basketPreview && ` on ${formatBasketMoney(FREE_PRODUCT_DELIVERY_PENCE)}+`}</span>
-            {basketPreview && <Link className="guided-individual-link" to={guidedDestination('/products', search)}>Shop individual products</Link>}
+            {basketPreview && <Link className="guided-individual-link" to={guidedDestination('/products', search)} reloadDocument>Shop individual products</Link>}
           </p>
           <h1 ref={headingRef} tabIndex={-1}>
             {guided ? <>A deeper clean that lasts.<br />Confidence that shows.</> : 'Clean that lasts. Confidence that shows.'}

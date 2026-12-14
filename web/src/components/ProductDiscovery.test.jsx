@@ -14,7 +14,7 @@ describe('visible product discovery',()=>{
  it('offers four image-led previews with a real link to all nine products',()=>{
   const html=render(<ProductLineup/>);
   expect(html.match(/class="product-card"/g)).toHaveLength(4);
-  expect(html).toContain('href="/products"');expect(html).toContain('Explore all 9 products');
+  expect(html).toContain('href="/products"');expect(html).toContain('Shop all 9 products');
   expect(html).toContain('/products/03/use-2.webp');expect(html).toContain('/products/05/detail.webp');
  });
  it('renders every current product and original image without clicks or browser JavaScript',()=>{
