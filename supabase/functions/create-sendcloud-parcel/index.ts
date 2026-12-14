@@ -282,6 +282,7 @@ Deno.serve(async (req) => {
     }
 
     const basket = order.checkout_version === 'product_basket_v1'
+    const tracked24 = basket || (context.environment === 'production' && Deno.env.get('ROYAL_MAIL_TRACKED_24_ENABLED') === 'true')
     const { data: addressData, error: addressError } = order.shipping_address ? { data: order.shipping_address, error: null } : await db
       .from('addresses')
       .select('name, line1, line2, city, postcode, phone, country')
@@ -351,7 +352,7 @@ Deno.serve(async (req) => {
         let shippingOptionCode = Deno.env.get(
           'SENDCLOUD_SHIPPING_OPTION_CODE',
         )
-        if (basket || !shippingOptionCode) {
+        if (tracked24 || !shippingOptionCode) {
           let optionsResponse: Response
           try {
             optionsResponse = await fetch(
@@ -384,7 +385,7 @@ Deno.serve(async (req) => {
           const options = Array.isArray(optionsPayload.data)
             ? optionsPayload.data as Array<Record<string, unknown>>
             : []
-          shippingOptionCode = basket
+          shippingOptionCode = tracked24
             ? tracked24Option(options, shippingOptionCode)
             : typeof options[0]?.code === 'string' ? options[0].code : undefined
           if (!optionsResponse.ok || !shippingOptionCode) {
