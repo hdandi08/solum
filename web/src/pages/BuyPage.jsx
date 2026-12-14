@@ -652,7 +652,7 @@ export default function BuyPage({ basketKitItems }) {
   // React Router's history writes an idx into history.state; 0 means /buy is
   // the first entry in this tab (ad click / direct landing) — a "Back to kits"
   // link would point at a page the visitor has never seen.
-  const fromStorefront = entryState?.checkoutEntry === 'site';
+  const fromStorefront = fromBasket || entryState?.checkoutEntry === 'site';
   const isDirectLanding = !fromStorefront && (typeof window === 'undefined' || (window.history.state?.idx ?? 0) === 0);
 
   // Intro length is determined by explicit on-site navigation state, never

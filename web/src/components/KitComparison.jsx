@@ -60,6 +60,7 @@ const CSS = `
 .kit-badge.popular{background:rgba(74,143,199,.14);color:var(--blit);border:1px solid rgba(74,143,199,.36);}
 .kit-badge.soon{background:var(--char);color:var(--stone);border:1px solid var(--lineb);}
 .kit-award-label{display:block;color:var(--blit);font-size:14px;font-weight:600;margin:0 0 10px;}
+.kits-shop-products{max-width:1040px;margin:16px auto 0;display:flex;justify-content:center;}
 .kit-name-row{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;margin-bottom:10px;}
 .kit-name{font-family:'Bebas Neue',sans-serif;font-size:40px;letter-spacing:.065em;color:var(--bone);line-height:.96;}
 .kit-card-price{font-family:'Bebas Neue',sans-serif;font-size:32px;letter-spacing:.035em;color:var(--bone);line-height:1;white-space:nowrap;}
@@ -364,7 +365,12 @@ export default function KitComparison({
               );
             })}
           </div>
-          {showKitBasket && <div className="kits-bundles"><ProductBundleCards heading="h3" /></div>}
+          {showKitBasket && <>
+            <div className="kits-bundles"><ProductBundleCards heading="h3" /></div>
+            <div className="kits-shop-products">
+              <Link className="product-basket-continue" to={guidedDestination('/products', search)}>Shop individual products</Link>
+            </div>
+          </>}
         </div>
       </section>
     </>

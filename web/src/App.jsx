@@ -118,6 +118,33 @@ function LegacyFullRedirect() {
   return <Navigate to={legacyStorefrontHref(location)} state={location.state} replace />;
 }
 
+class CheckoutRouteBoundary extends Component {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (this.state.failed) {
+      return <main className="product-basket-page">
+        <h1>Checkout couldn’t load</h1>
+        <button className="product-basket-continue" type="button" onClick={() => window.location.reload()}>Try checkout again</button>
+      </main>;
+    }
+    return this.props.children;
+  }
+}
+
+function BuyEntry() {
+  const { search } = useLocation();
+  return <CheckoutRouteBoundary key={search}>
+    <Suspense fallback={<main className="product-basket-page"><p role="status">Loading checkout…</p></main>}>
+      <BuyLanding />
+    </Suspense>
+  </CheckoutRouteBoundary>;
+}
+
 function BuyLanding() {
   const preview = useProductBasketPreview();
   const { search } = useLocation();
@@ -191,7 +218,7 @@ export default function App() {
           <Route path={WIZARD_PATH} element={<GuidedLandingBoundary><GuidedShowerPage /></GuidedLandingBoundary>} />
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/welcome" element={<WelcomePage />} />
-          <Route path="/buy" element={<BuyLanding />} />
+          <Route path="/buy" element={<BuyEntry />} />
           <Route path="/gift" element={<GiftPage />} />
           <Route path="/awards" element={<AwardsPage />} />
           <Route path="/success" element={<SuccessPage />} />

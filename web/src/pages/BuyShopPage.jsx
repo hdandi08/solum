@@ -2,7 +2,7 @@ import KitSavings from '../components/KitSavings.jsx';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Nav from '../components/Nav.jsx';
 import PriceComparison from '../components/PriceComparison.jsx';
-import { AddProductToBasket, BundleContents, formatBasketMoney, ProductBundleCards, ShopStartingPrice, useProductBasketPreview } from '../components/ProductBasketPreview.jsx';
+import { AddProductToBasket, BasketCheckoutLink, BundleContents, formatBasketMoney, ProductBundleCards, ShopStartingPrice, useProductBasketPreview } from '../components/ProductBasketPreview.jsx';
 import { useMetaPromo } from '../components/metaPromo/metaPromoContext.js';
 import { KITS } from '../data/kits.js';
 import useStorefrontScroll from '../hooks/useStorefrontScroll.js';
@@ -39,7 +39,7 @@ export default function BuyShopPage() {
             <a href="#bundles">Bundles</a>
             <Link to={guidedDestination('/products', search)}>Individual products</Link>
             {order.quantity > 0 && (
-              <Link className="buy-shop-checkout" to={checkoutHref} state={BUY_FROM_SITE}>Checkout · {formatBasketMoney(order.totalPence)}</Link>
+              <BasketCheckoutLink className="buy-shop-checkout" href={checkoutHref}>Checkout · {formatBasketMoney(order.totalPence)}</BasketCheckoutLink>
             )}
           </div>
         </header>
@@ -82,6 +82,7 @@ export default function BuyShopPage() {
           <h2 id="buy-shop-bundles">Bundles</h2>
           <ProductBundleCards heading="h3" />
         </section>
+        <Link className="product-basket-continue" to={guidedDestination('/products', search)}>Shop individual products</Link>
       </main>
     </>
   );

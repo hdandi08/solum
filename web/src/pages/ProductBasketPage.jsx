@@ -2,11 +2,10 @@ import { useState } from 'react';
 import { normalizeSharedOfferCode } from '../lib/sharedOffer.js';
 import { Link, useLocation } from 'react-router-dom';
 import Nav from '../components/Nav.jsx';
-import { BundleContents, formatBasketMoney as money, ProductBasketTotals, ProductBundleCard, useProductBasketPreview } from '../components/ProductBasketPreview.jsx';
+import { BasketCheckoutLink, BundleContents, formatBasketMoney as money, ProductBasketTotals, ProductBundleCard, useProductBasketPreview } from '../components/ProductBasketPreview.jsx';
 import { useMetaPromo } from '../components/metaPromo/metaPromoContext.js';
 import { PRODUCT_BY_NUMBER, SHOWER_SIGNATURE_SCENT } from '../data/products.js';
 import useStorefrontScroll from '../hooks/useStorefrontScroll.js';
-import { BUY_FROM_SITE } from '../lib/buyLanding.js';
 import { guidedDestination } from '../lib/guidedLanding.js';
 import { basketBuyHref, bundlePackaging, canAddBasketItem, FREE_PRODUCT_DELIVERY_PENCE, PRODUCT_POSTAGE_PENCE } from '../lib/productBasket.js';
 
@@ -114,7 +113,7 @@ export default function ProductBasketPage() {
             </div>
             <ProductBasketTotals order={order} promo={promo} />
             <p>Free UK delivery on orders of {money(FREE_PRODUCT_DELIVERY_PENCE)} or more before discounts. Otherwise, postage and packing is {money(PRODUCT_POSTAGE_PENCE)}.</p>
-            <Link className="product-basket-continue product-basket-checkout" to={checkoutHref} state={BUY_FROM_SITE}>Continue to checkout</Link>
+            <BasketCheckoutLink className="product-basket-continue product-basket-checkout" href={checkoutHref}>Continue to checkout</BasketCheckoutLink>
           </>
         )}
         <Link className="product-basket-continue" to={guidedDestination('/buy', search)}>{empty ? 'Shop kits and bundles' : 'Continue shopping'}</Link>

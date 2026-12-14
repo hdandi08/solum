@@ -6,6 +6,21 @@ import { restoreBuyHandoff } from './lib/buyLanding.js'
 import { legacyStorefrontHref } from './lib/guidedLanding.js'
 import { initAnalytics } from './lib/analytics.js'
 
+// A tab left open across a deployment can retain URLs for retired page chunks.
+window.addEventListener('vite:preloadError', event => {
+  if (!/^\/(?:buy|basket)(?:\/|$)/.test(window.location.pathname)) return;
+  const key = 'solum_checkout_asset_recovery';
+  try {
+    const previous = Number(window.sessionStorage.getItem(key));
+    if (Date.now() - previous < 60_000) return;
+    window.sessionStorage.setItem(key, String(Date.now()));
+  } catch {
+    return;
+  }
+  event.preventDefault();
+  window.location.reload();
+});
+
 initAnalytics();
 
 const root = document.getElementById('root')

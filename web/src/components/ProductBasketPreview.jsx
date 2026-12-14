@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { PRODUCT_BY_NUMBER, SHOWER_SIGNATURE_SCENT } from '../data/products.js';
 import { productLeadPhoto } from '../data/productPhotography.js';
 import { BUNDLE_STARTING_PRICE_PENCE, basketBuyHref, bundlePackaging, canAddBasketItem, FREE_PRODUCT_DELIVERY_PENCE, normalizeProductBasket, productBasketTotals, PRODUCT_BUNDLES, PRODUCT_OFFERS } from '../lib/productBasket.js';
@@ -119,6 +119,21 @@ export function ProductBasketLink() {
       <span className="nav-product-basket-count" aria-hidden="true">{preview.order.quantity}</span>
     </Link>
   );
+}
+
+export function BasketCheckoutLink({ href, children, className }) {
+  const { basket } = useProductBasketPreview();
+  const navigate = useNavigate();
+  return <a className={className} href={href} onClick={event => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(basket));
+    } catch {
+      // Keep the in-memory basket usable when browser storage is blocked.
+      event.preventDefault();
+      navigate(href, { state: BUY_FROM_SITE });
+    }
+  }}>{children}</a>;
 }
 
 export function ProductBasketTotals({ order, promo }) {
