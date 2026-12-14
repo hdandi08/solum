@@ -72,9 +72,15 @@ export default function ShowerHero({ headingRef, actionsRef, guided = false, pre
             {basketPreview && <Link className="guided-individual-link" to={guidedDestination('/products', search)} reloadDocument>Shop individual products</Link>}
           </p>
           <h1 ref={headingRef} tabIndex={-1}>
-            {guided ? <>A deeper clean that lasts.<br />Confidence that shows.</> : 'Clean that lasts. Confidence that shows.'}
+            {guided
+              ? <>A deeper clean that lasts.<br />Confidence that shows.</>
+              : "Better hygiene is a habit. We'll build it with you."}
           </h1>
-          <p className="guided-proposition">The guided shower routine for men. Ten minutes, scalp to toe, every step laid out, so it becomes a habit you keep.</p>
+          <p className="guided-proposition">
+            {guided
+              ? 'The guided shower routine for men. Ten minutes, scalp to toe, every step laid out, so it becomes a habit you keep.'
+              : 'The guided body ritual for men. 10 minutes, scalp to toe, in the shower and after it, for a clean that lasts.'}
+          </p>
           <p className="guided-scent">
             <svg className="guided-detail-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true" focusable="false">
               <path d="M4 20 19 5M8 16l.5-5.5M8 16l5.5-.5M12 12l.5-5.5M12 12l5.5-.5M16 8l.5-4M16 8l4-.5" />

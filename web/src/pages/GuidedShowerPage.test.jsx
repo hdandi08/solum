@@ -111,8 +111,8 @@ it.each(['intent', 'problems', 'outcomes', 'benefits', 'age'])('opens older %s h
 it('uses the guided hero on the full storefront with a link to its kit cards', () => {
   const html = renderToStaticMarkup(<MemoryRouter initialEntries={['/full']}><FullSite /></MemoryRouter>);
   const hero = html.match(/<section id="home"[^>]*>.*?<\/section>/s)?.[0];
-  expect(hero).toContain('Clean that lasts. Confidence that shows.');
-  expect(hero).toContain('The guided shower routine for men. Ten minutes, scalp to toe, every step laid out, so it becomes a habit you keep.');
+  expect(hero).toContain('Better hygiene is a habit. We&#x27;ll build it with you.');
+  expect(hero).toContain('The guided body ritual for men. 10 minutes, scalp to toe, in the shower and after it, for a clean that lasts.');
   expect(hero).not.toContain('Watch the routine');
   expect(hero).toContain('src="/products/kit/still.webp"');
   expect(hero).toContain('<a class="guided-primary" href="#kits">Shop the kits</a>');
