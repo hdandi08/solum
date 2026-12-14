@@ -231,13 +231,14 @@ describe('premium homepage direction', () => {
     const home = page('FullSite');
 
     expect(home.indexOf('<ShowerHero>')).toBeLessThan(home.indexOf('<PressSection light showPublicationLogos />'));
-    expect(home.indexOf('<ProblemSection />')).toBeLessThan(home.indexOf('<PressSection light showPublicationLogos />'));
+    expect(home.indexOf('<PressSection light showPublicationLogos />')).toBeLessThan(home.indexOf('<Marquee />'));
     expect(home.indexOf('<PressSection light showPublicationLogos />')).toBeLessThan(home.indexOf('<KitComparison />'));
     expect(home.indexOf('<PressSection light showPublicationLogos />')).toBeLessThan(home.indexOf('<FAQ />'));
     expect(home.indexOf('<FAQ />')).toBeLessThan(home.indexOf('<CTASection />'));
     expect(home.indexOf('<Marquee />')).toBeLessThan(home.indexOf('<ProblemSection />'));
     expect(home.indexOf('<ProblemSection />')).toBeLessThan(home.indexOf('<KitComparison />'));
-    expect(home.indexOf('<KitComparison />')).toBeLessThan(home.indexOf('<RitualPreview id="ritual" />'));
+    expect(home.indexOf('<KitComparison />')).toBeLessThan(home.indexOf('<KitCreatorVideos placement="homepage" />'));
+    expect(home.indexOf('<KitCreatorVideos placement="homepage" />')).toBeLessThan(home.indexOf('<WhatsInside />'));
     expect(home.indexOf('<RitualPreview id="ritual" />')).toBeLessThan(home.indexOf('<ProductLineup />'));
     expect(home.indexOf('<RitualPreview id="ritual" />')).toBeLessThan(home.indexOf('<WhatSolumIs />'));
     expect(home.indexOf('<WhatSolumIs />')).toBeLessThan(home.indexOf('<SystemSection />'));

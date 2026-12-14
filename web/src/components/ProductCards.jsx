@@ -19,8 +19,8 @@ export default function ProductCards({ products }) {
               </div>
               <div className="prod-info">
                 <h3 className="prod-name">{product.name}</h3>
-                {product.signatureScent && <p className="prod-scent">{product.signatureScent} · {product.size}</p>}
                 <p className="prod-description">{summary}</p>
+                {product.signatureScent && <p className="prod-scent">{product.signatureScent} · {product.size}</p>}
               </div>
             </Link>
             <AddProductToBasket id={product.num} productName={product.name} />

@@ -681,6 +681,40 @@ html:has(.guided-survey-actions), body:has(.guided-survey-actions) { overflow-x:
   font-weight: 600;
 }
 .guided-creators-error { margin-top: 8px; }
+
+.guided-creators-home {
+  --guided-edge: var(--line);
+  max-width: 1304px;
+  margin: 0 auto;
+  padding: clamp(28px, 4.5vw, 58px) 48px;
+  background: var(--black);
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.guided-creators-home .guided-creators-header {
+  align-items: end;
+  margin-bottom: 20px;
+}
+.guided-creators-home h2 {
+  font: 400 clamp(32px, 4vw, 50px)/1 'Bebas Neue', sans-serif;
+  color: var(--bone);
+  margin: 0;
+  text-wrap: balance;
+}
+.guided-creators-home .guided-creators-header p {
+  color: var(--mist);
+  font-size: 17px;
+  margin: 8px 0 0;
+}
+.guided-creators-home .guided-creators-rail {
+  grid-auto-columns: clamp(174px, 57vw, 246px);
+  gap: 16px;
+}
+@media (max-width: 760px) {
+  .guided-creators-home { padding-inline: 24px; }
+  .guided-creators-home .guided-creators-header { flex-wrap: wrap; }
+  .guided-creators-home .guided-creators-arrows { margin-inline-start: auto; }
+}
 @media (prefers-reduced-motion: reduce) {
   .guided-creators-rail { scroll-behavior: auto; }
 }

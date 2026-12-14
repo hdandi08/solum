@@ -1,20 +1,26 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { capture } from '../lib/analytics.js';
 import { markCreatorVideoEngaged } from '../lib/qualifiedVisitTracker.js';
 import { videoWatchProgress } from '../lib/ritualPreviewEngagement.js';
 
 const CLIPS = [
   { id: 'carl-thompson', title: 'A daily reset', creator: 'Carl Thompson', duration: '1:00' },
-  { id: 'creator-first-look', title: 'First impressions', duration: '0:51' },
   { id: 'fabullier-unboxing', title: 'Unboxing and first shower', creator: 'Fabullier', duration: '1:02' },
   { id: 'fabullier-routine', title: 'The routine step by step', creator: 'Fabullier', duration: '1:02' },
+  { id: 'creator-first-look', title: 'First impressions', duration: '0:51' },
   { id: 'fabullier-after-shower', title: 'After the routine', creator: 'Fabullier', duration: '1:05' },
 ];
 
 const clipLabel = ({ title, creator }) => creator ? `${creator} · ${title}` : title;
 const assetBase = '/video/creators/';
 
-export default function KitCreatorVideos() {
+export default function KitCreatorVideos({ placement = 'kit_selection' }) {
+  const isHomepage = placement === 'homepage';
+  const headingId = useId();
+  const railId = useId();
+  const [showPosters, setShowPosters] = useState(() => (
+    !isHomepage || (typeof window !== 'undefined' && !('IntersectionObserver' in window))
+  ));
   const [activeId, setActiveId] = useState(null);
   const [readyId, setReadyId] = useState(null);
   const [failedId, setFailedId] = useState(null);
@@ -40,6 +46,15 @@ export default function KitCreatorVideos() {
       window.removeEventListener('resize', updateBounds);
     };
   }, []);
+
+  useEffect(() => {
+    if (!isHomepage || showPosters || !rail.current) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setShowPosters(true);
+    }, { rootMargin: '400px 0px' });
+    observer.observe(rail.current);
+    return () => observer.disconnect();
+  }, [isHomepage, showPosters]);
 
   function scrollClips(direction) {
     const list = rail.current;
@@ -84,23 +99,27 @@ export default function KitCreatorVideos() {
     const current = playback.current;
     if (current?.id !== id || current.reached.has(percentage)) return;
     current.reached.add(percentage);
-    capture('creator_video_progress', { clip: id, percent: percentage, placement: 'kit_selection' });
+    capture('creator_video_progress', { clip: id, percent: percentage, placement });
     if (percentage === 50) markCreatorVideoEngaged();
   }
 
   return (
-    <section className="guided-creators" aria-labelledby="guided-creators-heading">
+    <section
+      className={isHomepage ? 'guided-creators guided-creators-home' : 'guided-creators'}
+      aria-labelledby={headingId}
+      data-track={isHomepage ? 'creator_videos' : undefined}
+    >
       <div className="guided-creators-header">
         <div>
-          <h2 id="guided-creators-heading">Creators try the SOLUM routine</h2>
-          <p>From unboxing to the first shower.</p>
+          <h2 id={headingId}>{isHomepage ? 'See the SOLUM routine in real showers' : 'Creators try the SOLUM routine'}</h2>
+          <p>{isHomepage ? 'Watch creators unbox the kit and take it through its first shower.' : 'From unboxing to the first shower.'}</p>
         </div>
         <div className="guided-creators-arrows" role="group" aria-label="Scroll creator videos">
-          <button type="button" aria-controls="guided-creator-videos" aria-label="Previous creator videos" disabled={!scrollBounds.back} onClick={() => scrollClips(-1)}><span aria-hidden="true">‹</span></button>
-          <button type="button" aria-controls="guided-creator-videos" aria-label="Next creator videos" disabled={!scrollBounds.forward} onClick={() => scrollClips(1)}><span aria-hidden="true">›</span></button>
+          <button type="button" aria-controls={railId} aria-label="Previous creator videos" disabled={!scrollBounds.back} onClick={() => scrollClips(-1)}><span aria-hidden="true">‹</span></button>
+          <button type="button" aria-controls={railId} aria-label="Next creator videos" disabled={!scrollBounds.forward} onClick={() => scrollClips(1)}><span aria-hidden="true">›</span></button>
         </div>
       </div>
-      <ul ref={rail} id="guided-creator-videos" className="guided-creators-rail" role="list" aria-label="Creator videos" tabIndex={0}>
+      <ul ref={rail} id={railId} className="guided-creators-rail" role="list" aria-label="Creator videos" tabIndex={0}>
         {CLIPS.map((clip, index) => (
           <li key={clip.id}>
             <figure className="guided-creators-player">
@@ -120,12 +139,13 @@ export default function KitCreatorVideos() {
                 />
                 <img
                   className="guided-creators-poster"
-                  src={`${assetBase}${clip.id}.webp`}
+                  src={showPosters ? `${assetBase}${clip.id}.webp` : undefined}
                   width="360"
                   height="640"
                   alt=""
                   decoding="async"
-                  fetchPriority={index === 0 ? 'high' : undefined}
+                  loading={isHomepage ? 'lazy' : undefined}
+                  fetchPriority={isHomepage ? 'low' : index === 0 ? 'high' : undefined}
                   hidden={readyId === clip.id}
                 />
                 {activeId === clip.id && readyId !== clip.id && failedId !== clip.id && (

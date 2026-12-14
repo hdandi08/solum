@@ -111,7 +111,7 @@ export default function PressSection({ light = false, showPublicationLogos = fal
           </a>
           <a className="press-feature" href={lead.url} target="_blank" rel="noreferrer">
             <div className="press-logo" aria-label={lead.name}>
-              {lead.logo ? <img className="press-lead-logo" src={lead.logo} alt={lead.name} width="160" height="160" /> : <div className="press-logo-main">{lead.name}</div>}
+              {lead.logo ? <img className="press-lead-logo" src={lead.logo} alt={lead.name} width="160" height="160" loading="lazy" decoding="async" /> : <div className="press-logo-main">{lead.name}</div>}
             </div>
             <div className="press-quote-wrap">
               <blockquote className="press-quote">“{lead.quote}”</blockquote>

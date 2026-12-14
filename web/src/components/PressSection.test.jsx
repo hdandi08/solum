@@ -34,7 +34,7 @@ describe('homepage press proof', () => {
     expect(press).toContain('https://www.luxurylifestylemag.co.uk/style-and-beauty/solum-pioneering-a-new-era-of-mens-body-care/');
     expect(press).toContain('https://www.mensfashionmagazine.com/solum-daily-ritual/');
     expect(home.indexOf('<ShowerHero>')).toBeLessThan(home.indexOf('<PressSection light showPublicationLogos />'));
-    expect(home.indexOf('<ProblemSection />')).toBeLessThan(home.indexOf('<PressSection light showPublicationLogos />'));
+    expect(home.indexOf('<PressSection light showPublicationLogos />')).toBeLessThan(home.indexOf('<Marquee />'));
     expect(home.indexOf('<PressSection light showPublicationLogos />')).toBeLessThan(home.indexOf('<KitComparison />'));
     expect(home.indexOf('<Marquee />')).toBeLessThan(home.indexOf('<ProblemSection />'));
     expect(home.indexOf('<ProblemSection />')).toBeLessThan(home.indexOf('<KitComparison />'));

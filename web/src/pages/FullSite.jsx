@@ -8,6 +8,7 @@ import Marquee from '../components/Marquee.jsx';
 import RitualPreview from '../components/RitualPreview.jsx';
 import HomeCTABand from '../components/HomeCTABand.jsx';
 import KitComparison from '../components/KitComparison.jsx';
+import KitCreatorVideos from '../components/KitCreatorVideos.jsx';
 import WhatsInside from '../components/WhatsInside.jsx';
 import SystemSection from '../components/SystemSection.jsx';
 import ProductLineup from '../components/ProductLineup.jsx';
@@ -102,10 +103,11 @@ export default function FullSite() {
           </ShowerHero>
         </div>
       </section>
+      <PressSection light showPublicationLogos />
       <Marquee />
       <ProblemSection />
-      <PressSection light showPublicationLogos />
       <KitComparison />
+      <KitCreatorVideos placement="homepage" />
       <WhatsInside />
       <RitualPreview id="ritual" />
       <ProductLineup />

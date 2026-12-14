@@ -1,4 +1,5 @@
 export const SHOWER_SIGNATURE_SCENT = 'Cedarwood + Vetiver';
+export const INTIMATE_CLOTH_BLEND = '70% bamboo and 30% cotton';
 
 export const PRODUCTS = [
   {
@@ -88,16 +89,16 @@ export const PRODUCTS = [
     tag: 'Back · Daily',
     tagline: 'Confident clean. Head to toe. Back included.',
     lifespan: '2 to 3 months · rinse after use, wash weekly',
-    highlights: ['Silver ion finish', 'Dual-sided', '90cm', 'Back reach'],
+    highlights: ['Antibacterial silver-ion finish', 'Dual-sided', '90cm', 'Back reach'],
     benefits: [
       'The back has more oil glands than most zones and is the place most men never properly reach',
-      'Silver ion finish helps the cloth stay fresher between washes',
+      'The antibacterial silver-ion finish helps the cloth stay fresher between washes',
       'Dual-sided: one side for gentle daily cleansing, one side for firmer scrubbing',
       'The only essential that reaches your whole back · 90cm, handles at both ends',
       'Milder than the mitt · made for daily back and body reach',
       'Lasts 2 to 3 months · rinse after use · wash weekly',
     ],
-    desc: 'Properly clean from head to toe, including the back most men have never actually cleaned properly. The back is an oily, hard-to-reach zone and nothing standard reaches it with control. The 90cm length with handles at each end changes that: drape it over your shoulder, saw back and forth, every inch done in 60 seconds. Silver ion finish helps the cloth stay fresher between washes. Dual-sided so you choose the intensity. Rinse after each use, wash weekly. Lasts 2 to 3 months.',
+    desc: 'Properly clean from head to toe, including the back most men have never actually cleaned properly. The back is an oily, hard-to-reach zone and nothing standard reaches it with control. The 90cm length with handles at each end changes that: drape it over your shoulder, saw back and forth, every inch done in 60 seconds. The antibacterial silver-ion finish helps the cloth stay fresher between washes. Dual-sided so you choose the intensity. Rinse after each use, wash weekly. Lasts 2 to 3 months.',
     outcome: {
       headline: 'Your whole back. Actually clean.',
       headlineAccent: '60 seconds a day.',
@@ -274,15 +275,15 @@ export const PRODUCTS = [
     tag: 'Intimate Areas · Daily',
     tagline: 'A dedicated clean. Real confidence. Every day.',
     lifespan: '~1 month · wash weekly, replace monthly',
-    highlights: ['Bamboo + cotton', 'Ultra-soft', 'Wash weekly · replace monthly', 'Biodegradable'],
+    highlights: ['Antibacterial fabric', 'Ultra-soft', 'Wash weekly · replace monthly', 'Biodegradable'],
     benefits: [
       'A dedicated cloth gives sensitive zones their own clean step',
-      'Soft bamboo + cotton fibres for a gentler daily pass',
+      `Soft fabric made from ${INTIMATE_CLOTH_BLEND} for gentle daily cleansing`,
       'Made for sensitive areas, not exfoliation',
       'Hands are not a method · this makes the clean consistent',
-      '25×25cm · wash weekly · replace monthly · Bamboo + cotton · Biodegradable',
+      '25×25cm · wash weekly · replace monthly · Biodegradable',
     ],
-    desc: 'The confidence of a dedicated clean, not just hands and hope. Most men use their hands for sensitive areas, which gives no consistent cleansing action. This cloth is built for that specific job: ultra-soft bamboo and cotton for a gentler daily pass. Wash weekly, replace monthly.',
+    desc: `A dedicated antibacterial cloth for gentle daily cleansing of intimate areas. Made from ${INTIMATE_CLOTH_BLEND} for an ultra-soft feel. Wash weekly, replace monthly.`,
     outcome: {
       headline: 'A dedicated clean.',
       headlineAccent: 'All day, every day.',
