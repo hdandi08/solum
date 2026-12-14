@@ -1,6 +1,7 @@
 import { isCanonicalStorefrontHost } from './guidedLanding.js';
 import {isOfferPercent, multiKitCheckoutEnabled, multiKitEnvironmentAllowed} from './kitOrder.js';
 
+export const WELCOME_PROMO_CODE = 'WELCOME10';
 export const META_PROMO_STORAGE_KEY = 'solum_meta_black_friday_2026';
 export const WELCOME_PROMO_STORAGE_KEY = 'solum_first_order_welcome';
 export const META_PROMO_CONSENT = 'Send me SOLUM news and offers';

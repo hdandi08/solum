@@ -51,6 +51,7 @@ export default function ProductBasketCheckout() {
         renderPromo={busy => (canEnterCode || sharedOffer || order.discountPence > 0) && <div className="meta-promo-inline">
           {order.discountPence > 0 && <strong>{promo.discount_percent}% saving applied</strong>}
           {sharedOffer?.pending && <p role="status">Checking your offer…</p>}
+          {sharedOffer && !sharedOffer.pending && !promo?.valid && <p role="status">{sharedOffer.retryable ? 'We couldn’t verify your offer right now.' : 'This offer is unavailable.'}</p>}
           <div className="meta-promo-inline-actions">
             {canEnterCode && <button type="button" disabled={busy} onClick={() => reopen({ useCode: true })}>Add discount code</button>}
             {sharedOffer?.retryable && <button type="button" disabled={busy} onClick={retryOffer}>Try offer again</button>}

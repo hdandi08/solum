@@ -96,7 +96,7 @@ export default function ShowerHero({ headingRef, actionsRef, guided = false, pre
           </div>
           <div className="guided-actions" ref={actionsRef}>{children}</div>
           <ChristmasDeliveryNotice giftHref={guidedDestination('/gift', search)} />
-          <WelcomeOffer />
+          {guided && <WelcomeOffer />}
         </div>
         {guided && <RitualPreview id="ritual-preview" showAward />}
         {guided ? (

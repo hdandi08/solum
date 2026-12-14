@@ -463,3 +463,31 @@ test('a confirmed landing offer stays applied when the checkout recheck is tempo
   await recheck;
   await expect(page.getByTestId('meta-promo-applied')).toContainText('Order total £76.50');
 });
+
+test('the top strip lets a shopper replace an unavailable link with WELCOME10', async ({ page }) => {
+  const { claims } = await mockWelcome(page, { unavailableOffer: 'WELCOME15' });
+  await page.goto('/?offer=WELCOME15&utm_source=meta');
+  const strip = page.getByRole('region', { name: 'Storefront offers' });
+  await expect(strip).toContainText('Offer unavailable');
+  const button = strip.getByRole('button', { name: 'Apply WELCOME10' });
+  await expect(button).toBeEnabled();
+  const bounds = await strip.boundingBox();
+  const nav = await page.locator('nav').first().boundingBox();
+  expect(bounds?.y).toBe(0);
+  expect(nav?.y).toBeGreaterThanOrEqual(bounds?.height ?? 0);
+  await button.click();
+  await expect(strip).toContainText('10% product discount applied');
+  await expect(page).toHaveURL(/utm_source=meta/);
+  expect(new URL(page.url()).searchParams.has('offer')).toBe(false);
+  expect(claims).toHaveLength(0);
+  await page.goto(checkout);
+  await expect(page.getByTestId('meta-promo-applied')).toContainText('Order total £76.50');
+});
+
+test('the top strip keeps a valid linked offer in place', async ({ page }) => {
+  await mockWelcome(page);
+  await page.goto('/?offer=WELCOME15');
+  const strip = page.getByRole('region', { name: 'Storefront offers' });
+  await expect(strip).toContainText('15% product discount applied');
+  await expect(strip.getByRole('button', { name: 'Apply WELCOME10' })).toHaveCount(0);
+});

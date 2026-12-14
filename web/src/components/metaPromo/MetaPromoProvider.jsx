@@ -7,7 +7,7 @@ import {isWizardPath} from '../../lib/guidedLanding.js';
 import {isOfferPercent} from '../../lib/kitOrder.js';
 import {normalizeSharedOfferCode,readSharedOfferCode,saveSharedOfferCode,sharedOfferCode} from '../../lib/sharedOffer.js';
 import {capture, fbLead} from '../../lib/analytics.js';
-import {META_PROMO_STORAGE_KEY, WELCOME_PROMO_STORAGE_KEY, metaPromoEnabled, welcomePromoEnabled, promoIsEligible, shouldAutoShowPromo, META_PROMO_CONSENT} from '../../lib/metaPromo.js';
+import {META_PROMO_STORAGE_KEY, WELCOME_PROMO_CODE, WELCOME_PROMO_STORAGE_KEY, metaPromoEnabled, welcomePromoEnabled, promoIsEligible, shouldAutoShowPromo, META_PROMO_CONSENT} from '../../lib/metaPromo.js';
 import './metaPromo.css';
 import PromoCode from './PromoCode.jsx';
 import {MetaPromoContext as Context,EMPTY_META_PROMO as EMPTY} from './metaPromoContext.js';
@@ -24,6 +24,7 @@ export default function MetaPromoProvider({children}){
  const [savedOffer,setSavedOffer]=useState(()=>welcome?readSharedOfferCode():null);
  const activeOffer=linkOffer??savedOffer;
  const [sharedCheck,setSharedCheck]=useState(null);
+ const [welcomeQuote,setWelcomeQuote]=useState(null);
  const sharedCheckRef=useRef(null);
  const checkedSharedOffer=useCallback(next=>{sharedCheckRef.current=next;setSharedCheck(next);},[]);
  const [state,setState]=useState(()=>enabled?{...read(),eligible:false}:{});
@@ -80,10 +81,18 @@ export default function MetaPromoProvider({children}){
   }
   const data=await response.json();if(!response.ok)throw Error(data.message ?? data.error ?? 'We could not check your invitation. Please try again.');return data;
  },[]);
+ useEffect(()=>{
+  if(!welcome)return;
+  let current=true;
+  request('quote',{offer:WELCOME_PROMO_CODE}).then(({shared_offer:offer})=>{
+   if(current&&offer?.code===WELCOME_PROMO_CODE&&offer.discount_percent===10)setWelcomeQuote(offer);
+  }).catch(()=>{/* Manual code entry is available if the offer check is down. */});
+  return()=>{current=false;};
+ },[request]);
  const refreshVisit=useCallback(requestedOffer=>{
   const version=++revision.current;
   const landingUrl=window.location.href;
-  const checkedOffer=requestedOffer??activeOffer??(welcome?'WELCOME10':null);
+  const checkedOffer=requestedOffer??activeOffer??(welcome?WELCOME_PROMO_CODE:null);
   const publicCode=requestedOffer??activeOffer;
   const attribution=publicCode?{}:captureAwinAttribution();
   if(!publicCode)commit({...stateRef.current,eligible:false});
@@ -156,7 +165,9 @@ export default function MetaPromoProvider({children}){
   ?{...quote,email:state.offerEmail,valid:true,shared:true}:null;
  const personalPromo=enabled&&state.claimed?{...state.claimed,visitor_token:state.visitor_token,ends_at:state.claimed.ends_at??state.ends_at,valid:eligible&&Date.parse(state.claimed.ends_at??state.ends_at)>now}:null;
  const promo=sharedOffer?sharedPromo:personalPromo;
- const canEnterCode=welcome&&!promo&&!sharedOffer?.pending;
+ const canEnterCode=welcome&&!promo?.valid&&!sharedOffer?.pending;
+ const publicWelcomeAvailable=Date.parse(welcomeQuote?.ends_at)>now;
+ const offerControlsBlocked=suppressed||modalSuppressed||pendingWithoutGuard||busy;
  useEffect(()=>{if(open&&!busy&&(suppressed||modalSuppressed||pendingWithoutGuard||(!welcome&&!eligible)))setOpen(false);},[open,busy,suppressed,modalSuppressed,pendingWithoutGuard,eligible]);
  function close(){setOpen(false);setError('');commit({...stateRef.current,dismissedUntil:Math.min(Date.now()+7*86400000,Date.parse(stateRef.current.ends_at))});}
  useEffect(()=>{
@@ -188,7 +199,7 @@ export default function MetaPromoProvider({children}){
    }
    // Shared offers use the same server-checked quote as offer links.
    if(welcome&&(code===undefined||enteredOffer)){
-    const offerCode=enteredOffer??'WELCOME10';
+    const offerCode=enteredOffer??WELCOME_PROMO_CODE;
     if(guard.current?.suppressed||forbiddenRoute.current)throw Error('Finish your current checkout step before applying your invitation.');
     await visits.current;
     if(!enteredOffer&&!stateRef.current.blocked&&(!promoIsEligible(stateRef.current)||sharedCheckRef.current?.code!==offerCode))await refreshVisit();
@@ -291,7 +302,7 @@ export default function MetaPromoProvider({children}){
   checkedSharedOffer(null);
   void refreshVisit();
  }
- const value={promo,eligible,welcome,welcomeAvailable,canEnterCode,sharedOffer,retryOffer,submitClaim,setCheckoutGuard,reopen,remove,error};
+ const value={promo,eligible,welcome,welcomeAvailable,publicWelcomeAvailable,canEnterCode,offerControlsBlocked,sharedOffer,retryOffer,submitClaim,setCheckoutGuard,reopen,remove,error};
  return <Context.Provider value={enabled?value:EMPTY}>{children}
   {!welcome&&enabled&&eligible&&!suppressed&&!modalSuppressed&&!pendingWithoutGuard&&!open&&!state.claimed&&Boolean(state.dismissedUntil)&&<button type="button" className="meta-promo-reopen" onClick={value.reopen}>Your 10% invitation</button>}
   {open&&(welcome||eligible)&&(!suppressed||busy)&&!modalSuppressed&&!pendingWithoutGuard&&<div className="meta-promo-overlay" onClick={e=>{if(e.target===e.currentTarget&&!busy)close();}}>
@@ -317,7 +328,7 @@ export default function MetaPromoProvider({children}){
        {error&&<p role="alert" className="meta-promo-error">{error}</p>}
        <button className="meta-promo-submit" disabled={busy}>{busy?'Checking your invitation…':useCode?'Apply my code':welcome?'Claim my welcome offer':'Unlock my 10%'}</button>
       </form>
-      <p className="meta-promo-fine">New and existing customers welcome. {location.pathname==='/basket'?'Discounts apply to products.':'Free UK delivery included.'} <a href="/privacy">Privacy</a></p>
+      <p className="meta-promo-fine">New and existing customers welcome. {welcome?'Discounts apply to products.':'Free UK delivery included.'} <a href="/privacy">Privacy</a></p>
      </>}
     </div>
    </section>

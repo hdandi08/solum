@@ -21,6 +21,27 @@ function readBasket() {
   }
 }
 
+function trackBasketChange(id, change, promo) {
+  const offer = PRODUCT_OFFERS[id];
+  const name = offer.name ?? PRODUCT_BY_NUMBER[id].name;
+  const discount = promo?.valid && isOfferPercent(promo.discount_percent) ? promo.discount_percent : 0;
+  const quantity = Math.abs(change);
+  const value = Math.round(offer.unitAmountPence * (100 - discount) / 100) * quantity / 100;
+  capture(change > 0 ? 'add_to_cart' : 'remove_from_cart', {
+    checkout_flow: 'product_basket',
+    item_id: id,
+    item_name: name,
+    ...(offer.isKit && { kit_id: id, kit_name: name }),
+    quantity,
+    value,
+    currency: 'GBP',
+  });
+  if (change > 0) {
+    fbAddToCart(id, name, value, quantity);
+    ttqAddToCart(id, name, value);
+  }
+}
+
 export function ProductBasketProvider({ children }) {
   const [basket, setBasket] = useState(readBasket);
   const currentBasket = useRef(basket);
@@ -44,29 +65,26 @@ export function ProductBasketProvider({ children }) {
   function changeQuantity(id, delta) {
     const current = currentBasket.current;
     if (!Object.hasOwn(PRODUCT_OFFERS, id) || (delta > 0 && !canAddBasketItem(current, id))) return;
-    const offer = PRODUCT_OFFERS[id];
     const next = normalizeProductBasket({ ...current, [id]: (current[id] ?? 0) + delta });
     const change = (next[id] ?? 0) - (current[id] ?? 0);
     if (!change) return;
     updateBasket(next);
 
-    const name = offer.name ?? PRODUCT_BY_NUMBER[id].name;
-    const discount = promo?.valid && isOfferPercent(promo.discount_percent) ? promo.discount_percent : 0;
-    const quantity = Math.abs(change);
-    const value = Math.round(offer.unitAmountPence * (100 - discount) / 100) * quantity / 100;
-    capture(change > 0 ? 'add_to_cart' : 'remove_from_cart', {
-      checkout_flow: 'product_basket',
-      item_id: id,
-      item_name: name,
-      ...(offer.isKit && { kit_id: id, kit_name: name }),
-      quantity,
-      value,
-      currency: 'GBP',
-    });
-    if (change > 0) {
-      fbAddToCart(id, name, value, quantity);
-      ttqAddToCart(id, name, value);
-    }
+    trackBasketChange(id, change, promo);
+  }
+
+  function applyBasketRecommendation(expectedBasket, nextBasket) {
+    const current = currentBasket.current;
+    if (expectedBasket !== current) return false;
+    const next = normalizeProductBasket(nextBasket);
+    const changes = [...new Set([...Object.keys(current), ...Object.keys(next)])]
+      .map(id => [id, (next[id] ?? 0) - (current[id] ?? 0)])
+      .filter(([, change]) => change !== 0);
+    if (!changes.length) return false;
+
+    updateBasket(next);
+    changes.forEach(([id, change]) => trackBasketChange(id, change, promo));
+    return true;
   }
 
   function replaceKitItems(items) {
@@ -82,7 +100,7 @@ export function ProductBasketProvider({ children }) {
     setDeliveryDetails({});
   }
 
-  return <BasketContext.Provider value={{ basket, order, changeQuantity, replaceKitItems, clearPurchasedBasket, deliveryDetails, setDeliveryDetails }}>{children}</BasketContext.Provider>;
+  return <BasketContext.Provider value={{ basket, order, changeQuantity, applyBasketRecommendation, replaceKitItems, clearPurchasedBasket, deliveryDetails, setDeliveryDetails }}>{children}</BasketContext.Provider>;
 }
 
 export function useProductBasketPreview() {

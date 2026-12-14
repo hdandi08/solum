@@ -1,7 +1,7 @@
 import { capture, fbInitiateCheckout, getMetaIds, getPostHogDistinctId, getTikTokIds, ttqAddPaymentInfo, ttqInitiateCheckout } from '../lib/analytics.js';
 import { liveBasketCheckout } from '../lib/routeLoaders.js';
 import { checkoutPaymentReference } from '../lib/purchaseConfirmation.js';
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Elements, ExpressCheckoutElement, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import { stripePromise } from '../lib/stripe.js';
@@ -9,6 +9,7 @@ import { basketAttemptFingerprint, basketPaymentRequest, readBasketAttempt, save
 import { expressCheckoutElementOptions, expressElementsOptions, expressWalletAvailability, notifyExpressPaymentFailed } from '../lib/expressCheckout.js';
 import { ExpressCheckoutConsent, ExpressCheckoutIntro } from './ExpressCheckoutInfo.jsx';
 import { formatBasketMoney } from './ProductBasketPreview.jsx';
+import { useMetaPromo } from './metaPromo/metaPromoContext.js';
 
 const appearance = { theme: 'night', variables: { colorPrimary: '#4A8FC7', colorBackground: '#181C24', colorText: '#F0ECE2' } };
 
@@ -24,6 +25,7 @@ function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, shopHref
   const stripe = useStripe();
   const elements = useElements();
   const navigate = useNavigate();
+  const { setCheckoutGuard } = useMetaPromo();
   const [previousAttempt] = useState(readBasketAttempt);
   const attempt = useRef(previousAttempt);
   const submitting = useRef(false);
@@ -37,7 +39,7 @@ function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, shopHref
   const [walletOpen, setWalletOpen] = useState(false);
   const [error, setError] = useState('');
 
-  async function releaseAttempt() {
+  const releaseAttempt = useCallback(async () => {
     if (!attempt.current) return;
     const result = await basketPaymentRequest({ action: 'release', request_id: attempt.current.id });
     if (result.state === 'paid') {
@@ -48,7 +50,22 @@ function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, shopHref
     attempt.current = null;
     saveBasketAttempt(null);
     return true;
-  }
+  }, [navigate]);
+
+  const checkoutBusy = busy || walletOpen;
+  useEffect(() => setCheckoutGuard({
+    suppressed: checkoutBusy,
+    beforeApply: async () => {
+      if (submitting.current || walletOpen) throw Error('Finish your current checkout step before changing your offer.');
+      if (!attempt.current) return;
+      submitting.current = true;
+      try {
+        if (await releaseAttempt() === false) throw Error('Your previous payment is already confirmed.');
+      } finally {
+        submitting.current = false;
+      }
+    },
+  }), [checkoutBusy, releaseAttempt, setCheckoutGuard, walletOpen]);
 
   async function pay(buyer, walletEvent) {
     if (!stripe || !elements || submitting.current) return;
@@ -171,7 +188,6 @@ function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, shopHref
     formStart.current?.querySelector('input')?.focus({ preventScroll: true });
   }
 
-  const checkoutBusy = busy || walletOpen;
   return (
     <main className="co-page">
       <div className="co-left">

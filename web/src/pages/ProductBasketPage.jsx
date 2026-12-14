@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { normalizeSharedOfferCode } from '../lib/sharedOffer.js';
 import { Link, useLocation } from 'react-router-dom';
 import Nav from '../components/Nav.jsx';
+import BasketRecommendation from '../components/BasketRecommendation.jsx';
 import { BasketCheckoutLink, BundleContents, formatBasketMoney as money, ProductBasketTotals, ProductBundleCard, useProductBasketPreview } from '../components/ProductBasketPreview.jsx';
 import { useMetaPromo } from '../components/metaPromo/metaPromoContext.js';
 import { PRODUCT_BY_NUMBER, SHOWER_SIGNATURE_SCENT } from '../data/products.js';
@@ -108,6 +109,7 @@ export default function ProductBasketPage() {
               {(order.discountPence > 0 || (sharedOffer && !sharedOffer.pending)) && <button type="button" disabled={checkingCode} onClick={remove}>Remove discount</button>}
               {codeError && <p role="alert">{codeError}</p>}
               {sharedOffer?.pending && <p role="status">Checking your discount code…</p>}
+              {sharedOffer && !sharedOffer.pending && !promo?.valid && <p role="status">{sharedOffer.retryable ? 'We couldn’t verify your offer right now.' : 'This offer is unavailable.'}</p>}
               {sharedOffer?.retryable && <button type="button" onClick={retryOffer}>Check discount code again</button>}
               {error && <p role="alert">{error}</p>}
             </div>
@@ -117,6 +119,7 @@ export default function ProductBasketPage() {
           </>
         )}
         <Link className="product-basket-continue" to={guidedDestination('/buy', search)}>{empty ? 'Shop kits and bundles' : 'Continue shopping'}</Link>
+        {!empty && <BasketRecommendation />}
       </main>
     </>
   );

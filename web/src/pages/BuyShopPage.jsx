@@ -46,6 +46,7 @@ export default function BuyShopPage() {
         {(sharedOffer || canEnterCode || promo?.valid) && <div className="product-basket-offer buy-shop-offer">
           {promo?.valid && <strong>{promo.discount_percent}% offer applied</strong>}
           {sharedOffer?.pending && <p role="status">Checking your offer…</p>}
+          {sharedOffer && !sharedOffer.pending && !promo?.valid && <p role="status">{sharedOffer.retryable ? 'We couldn’t verify your offer right now.' : 'This offer is unavailable.'}</p>}
           {canEnterCode && <button type="button" onClick={() => reopen({ useCode: true })}>Add discount code</button>}
           {sharedOffer?.retryable && <button type="button" onClick={retryOffer}>Try offer again</button>}
           {(promo?.valid || (sharedOffer && !sharedOffer.pending)) && <button type="button" onClick={remove}>Remove offer</button>}

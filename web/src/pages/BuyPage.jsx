@@ -1484,7 +1484,10 @@ export default function BuyPage({ basketKitItems }) {
                 {(promo.valid || heldExpressOrder) && <p className="meta-promo-confirmed-total">Order total <strong>£{price.toFixed(2)}</strong></p>}
                 <PromoAvailability />
                 {!promo.valid && <p role="alert">{heldExpressOrder ? 'Your reserved payment keeps its original price. To change it, remove the offer and review your order first.' : 'Your offer is unavailable or could not be verified. Remove it to review the full price before continuing.'}</p>}
-                <button type="button" disabled={checkoutBusy} onClick={metaPromo.remove}>Remove offer</button>
+                <div className="meta-promo-inline-actions">
+                  <button type="button" disabled={checkoutBusy} onClick={metaPromo.remove}>Remove offer</button>
+                  {canAddCode && <button type="button" disabled={checkoutBusy} onClick={() => metaPromo.reopen({ email: form.email, useCode: true })}>Add discount code</button>}
+                </div>
                 {metaPromo.error && <p role="alert">{metaPromo.error}</p>}
               </div>}
 

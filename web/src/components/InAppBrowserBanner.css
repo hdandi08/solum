@@ -1,6 +1,6 @@
 .iab-banner {
   position: fixed;
-  top: 0;
+  top: var(--offerbar-h, 0px);
   left: 0;
   right: 0;
   z-index: 250; /* above the fixed checkout nav (z-index 200) */
