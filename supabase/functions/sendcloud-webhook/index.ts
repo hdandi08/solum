@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2?target=deno';
 import { sendDeliveredEmail, sendFailedDeliveryEmail } from '../_shared/emails.ts';
+import { recordReviewInvitation, reserveReviewInvitation } from '../_shared/reviewInvitations.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
 const trustpilotAfsBcc = supabaseUrl === 'https://gvfptmjluxpngfjendbi.supabase.co'
@@ -155,12 +156,24 @@ Deno.serve(async (req) => {
         const customer = Array.isArray(relation) ? relation[0] : relation;
         if (customer?.email) {
           const statusMessage = (parcel.status as Record<string, unknown>)?.message as string | null ?? null;
+          let inviteReserved = false;
+          if (newDispatchStatus === 'delivered' && trustpilotAfsBcc && existingOrder.status === 'paid' && !existingOrder.delivered_at) {
+            inviteReserved = await reserveReviewInvitation(supabase, orderNumber, 'delivery_confirmation').catch(() => {
+              console.error('SENDCLOUD_REVIEW_RESERVATION_FAILED', { orderNumber });
+              return false;
+            });
+          }
           const emailResult = newDispatchStatus === 'delivered'
             ? await sendDeliveredEmail(resendKey, customer.email, customer.first_name ?? null, {
                 orderId: orderNumber,
-                trustpilotBcc: existingOrder.status === 'paid' && !existingOrder.delivered_at ? trustpilotAfsBcc : undefined,
+                trustpilotBcc: inviteReserved ? trustpilotAfsBcc : undefined,
               })
             : await sendFailedDeliveryEmail(resendKey, customer.email, customer.first_name ?? null, statusMessage);
+          if (emailResult.ok && inviteReserved) {
+            await recordReviewInvitation(supabase, orderNumber, 'delivery_confirmation').catch(() => {
+              console.error('SENDCLOUD_REVIEW_RECORD_FAILED', { orderNumber });
+            });
+          }
           if (!emailResult.ok) console.error('SENDCLOUD_EMAIL_ERROR', emailResult.error, { orderNumber, newDispatchStatus });
           else console.log('SENDCLOUD_EMAIL_SENT', { orderNumber, newDispatchStatus, to: customer.email });
         }
