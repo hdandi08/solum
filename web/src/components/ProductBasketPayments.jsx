@@ -10,6 +10,8 @@ import { expressCheckoutElementOptions, expressElementsOptions, expressWalletAva
 import { ExpressCheckoutConsent, ExpressCheckoutIntro } from './ExpressCheckoutInfo.jsx';
 import { formatBasketMoney } from './ProductBasketPreview.jsx';
 import { useMetaPromo } from './metaPromo/metaPromoContext.js';
+import { checkoutContactError, checkoutDeliveryError } from '../lib/checkoutContactValidation.js';
+import { RETRY_PAYMENT_MESSAGE, RETRY_WALLET_MESSAGE, stripeDeclineCode, stripePaymentErrorMessage } from '../lib/stripePaymentError.js';
 
 const appearance = { theme: 'night', variables: { colorPrimary: '#4A8FC7', colorBackground: '#181C24', colorText: '#F0ECE2' } };
 
@@ -21,7 +23,7 @@ export function ProductBasketPayments(props) {
   );
 }
 
-function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, shopHref, children, renderSummary, renderPromo, offerUnresolved }) {
+function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, shopHref, renderDetails, renderSummary, renderPromo, offerUnresolved }) {
   const stripe = useStripe();
   const elements = useElements();
   const navigate = useNavigate();
@@ -38,6 +40,7 @@ function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, shopHref
   const [wallet, setWallet] = useState(null);
   const [walletOpen, setWalletOpen] = useState(false);
   const [error, setError] = useState('');
+  const [fieldError, setFieldError] = useState(null);
 
   const releaseAttempt = useCallback(async () => {
     if (!attempt.current) return;
@@ -46,7 +49,7 @@ function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, shopHref
       navigate(`/buy?from=basket&payment=${attempt.current.id}`);
       return false;
     }
-    if (result.state === 'held') throw Error('Your previous payment is still being checked. Please try again shortly.');
+    if (result.state === 'held') throw Object.assign(Error('Your previous payment is still being checked. Please try again shortly.'), { code: 'payment_processing' });
     attempt.current = null;
     saveBasketAttempt(null);
     return true;
@@ -67,6 +70,24 @@ function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, shopHref
     },
   }), [checkoutBusy, releaseAttempt, setCheckoutGuard, walletOpen]);
 
+  function validateBuyer(buyer, walletEvent) {
+    const invalid = checkoutContactError(buyer) || checkoutDeliveryError(buyer);
+    if (!invalid) return true;
+    capture('checkout_validation_failed', {
+      checkout_flow: 'product_basket', source: 'basket',
+      method: walletEvent ? 'express' : 'standard', reason: invalid.reason,
+    });
+    if (walletEvent) {
+      const message = `${invalid.message} Check your wallet details or pay by card.`;
+      notifyExpressPaymentFailed(walletEvent, message);
+      setError(message);
+      setWalletOpen(false);
+    } else {
+      setFieldError(invalid);
+    }
+    return false;
+  }
+
   async function pay(buyer, walletEvent) {
     if (!stripe || !elements || submitting.current) return;
     if (offerUnresolved) {
@@ -77,13 +98,25 @@ function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, shopHref
       return;
     }
     const method = walletEvent ? 'express' : 'standard';
+    const fallbackMessage = walletEvent ? RETRY_WALLET_MESSAGE : RETRY_PAYMENT_MESSAGE;
     const context = { checkout_flow: 'product_basket', source: 'basket', method };
+    setError('');
+    setFieldError(null);
+    if (!validateBuyer(buyer, walletEvent)) return;
     submitting.current = true;
     setBusy(true);
-    setError('');
+    let stage = 'payment_validation';
+    let ref;
+    function showStripeError(stripeError) {
+      const message = stripePaymentErrorMessage(elements, stripeError, { focusCard: !walletEvent, fallbackMessage });
+      setError(message);
+      notifyExpressPaymentFailed(walletEvent, message);
+      capture('checkout_error', { ...context, ref, stage, code: stripeError.code, type: stripeError.type, decline_code: stripeDeclineCode(stripeError) });
+    }
     try {
       const { error: submitError } = await elements.submit();
-      if (submitError) throw Error(submitError.message);
+      if (submitError) { showStripeError(submitError); return; }
+      stage = 'basket_payment';
       const body = {
         items: order.items.map(({ id, quantity }) => ({ id, quantity })),
         buyer,
@@ -107,9 +140,9 @@ function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, shopHref
       if (intent.livemode !== liveBasketCheckout || intent.state !== 'held' || !intent.client_secret) {
         attempt.current = null;
         saveBasketAttempt(null);
-        throw Error('The payment session has expired. Please try again.');
+        throw Object.assign(Error('The payment session has expired. Please try again.'), { code: 'reservation_expired' });
       }
-      const ref = checkoutPaymentReference(intent.client_secret);
+      ref = checkoutPaymentReference(intent.client_secret);
       if (ref && trackedPayment.current !== ref) {
         trackedPayment.current = ref;
         const quote = intent.quote;
@@ -130,13 +163,14 @@ function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, shopHref
         ttqInitiateCheckout(null, 'SOLUM basket', value, items);
         ttqAddPaymentInfo(null, 'SOLUM basket', value, items);
       }
+      stage = 'confirm';
       const { error: confirmError, paymentIntent } = await stripe.confirmPayment({
         elements,
         clientSecret: intent.client_secret,
         confirmParams: { return_url: new URL(resultPath, window.location.origin).href },
         redirect: 'if_required',
       });
-      if (confirmError) throw Error(confirmError.message);
+      if (confirmError) { showStripeError(confirmError); return; }
       if (!['succeeded', 'processing'].includes(paymentIntent?.status)) throw Error('Payment could not be confirmed. Please try again.');
       navigate(resultPath, { replace: true });
     } catch (cause) {
@@ -144,8 +178,8 @@ function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, shopHref
         attempt.current = null;
         saveBasketAttempt(null);
       }
-      capture('checkout_error', { ...context, stage: 'basket_payment', code: cause.code ?? 'payment_error' });
-      const message = cause.message || 'Payment could not be completed.';
+      capture('checkout_error', { ...context, ref, stage, code: cause.code ?? 'payment_exception' });
+      const message = stage === 'basket_payment' && cause.code ? cause.message : fallbackMessage;
       notifyExpressPaymentFailed(walletEvent, message);
       setError(message);
     } finally {
@@ -216,7 +250,7 @@ function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, shopHref
           />
           {wallet && <ExpressCheckoutConsent />}
         </div>}
-        <form ref={formStart} onFocus={event => {
+        <form ref={formStart} noValidate onFocus={event => {
           if (firstContact.current || !event.target.matches('input')) return;
           firstContact.current = true;
           capture('checkout_form_started', { checkout_flow: 'product_basket', source: 'basket', method: 'standard' });
@@ -225,12 +259,15 @@ function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, shopHref
           if (card) {
             void pay({ ...deliveryDetails, country: 'GB' });
           } else {
+            setFieldError(null);
+            setError('');
+            if (!validateBuyer(deliveryDetails)) return;
             capture('checkout_details_submitted', { checkout_flow: 'product_basket', source: 'basket', total_quantity: order.quantity });
             setCard(true);
             requestAnimationFrame(() => cardPayment.current?.scrollIntoView({ block: 'start' }));
           }
         }}>
-          {children}
+          {renderDetails(fieldError, () => setFieldError(null))}
           {card && <div ref={cardPayment} className="basket-card-payment">
             <h2 className="co-step-heading">Payment</h2>
             <button type="button" className="co-back-btn" disabled={busy} onClick={() => setCard(false)}>← Back to express checkout</button>
@@ -245,6 +282,7 @@ function BasketPaymentForm({ order, promo, deliveryDetails, basketHref, shopHref
                   address: { country: 'GB', postal_code: deliveryDetails.postcode },
                 } },
               }}
+              onChange={({ complete }) => { if (complete) setError(''); }}
               onLoadError={() => setError('Could not load the payment form. Refresh the page and try again.')}
             />
           </div>}

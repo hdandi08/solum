@@ -15,6 +15,7 @@ import {
   ttqInitiateCheckout,
 } from '../lib/analytics.js';
 import { captureAwinAttribution } from '../lib/awinAttribution.js';
+import { RETRY_WALLET_MESSAGE, stripeDeclineCode, stripePaymentErrorMessage } from '../lib/stripePaymentError.js';
 import {
   buildExpressPaymentIntentBody,
   reusablePromoWalletAttempt,
@@ -63,14 +64,20 @@ export default function ExpressCheckout({
     submitting.current = true;
     onBusyChange?.(true);
     onError('');
+    let ref;
+    function showStripeError(stripeError, stage) {
+      const message = stripePaymentErrorMessage(elements, stripeError, { focusCard: false, fallbackMessage: RETRY_WALLET_MESSAGE });
+      capture(EXPRESS_CHECKOUT_EVENTS.error, {
+        kit: kitId, source, stage, ref, code: stripeError.code, type: stripeError.type,
+        decline_code: stripeDeclineCode(stripeError), message: errText(message),
+      });
+      notifyExpressPaymentFailed(event, message);
+      onError(message);
+    }
+
     try {
       const { error: submitError } = await elements.submit();
-      if (submitError) {
-        capture(EXPRESS_CHECKOUT_EVENTS.error, { kit: kitId, source, stage: 'submit', message: errText(submitError.message) });
-        notifyExpressPaymentFailed(event, submitError.message ?? 'Could not start payment.');
-        onError(submitError.message ?? 'Could not start payment.');
-        return;
-      }
+      if (submitError) { showStripeError(submitError, 'submit'); return; }
       const reusePromo = canConfirmReservation(activeAttempt.current?.reservation_expires_at)
         && reusablePromoWalletAttempt(activeAttempt.current,{event,kitId,items,promo});
       const { buyer, body } = reusePromo ? {
@@ -119,7 +126,7 @@ export default function ExpressCheckout({
       const analyticsItems = order.totalQuantity > 1 ? order.items : undefined;
       const value = order.amountPence / 100;
       identify(buyer.email, { first_name: buyer.firstName, kit: analyticsKit, source });
-      const ref = checkoutPaymentReference(data.client_secret);
+      ref = checkoutPaymentReference(data.client_secret);
       capture('checkout_payment_ready', { ...guidedAttribution, ref, kit: analyticsKit, source, method: 'express', wallet: event.expressPaymentType });
       capture(EXPRESS_CHECKOUT_EVENTS.initiated, { ...guidedAttribution, ref, kit: analyticsKit, source, price: value, items: order.items, total_quantity: order.totalQuantity, method: 'express', wallet: event.expressPaymentType });
       fbInitiateCheckout(analyticsKit, value, { email: buyer.email }, analyticsItems, ref);
@@ -132,11 +139,7 @@ export default function ExpressCheckout({
         elements, clientSecret: data.client_secret,
         confirmParams: { return_url: `${window.location.origin}/success?${successParams.toString()}` }, redirect: 'if_required',
       });
-      if (confirmError) {
-        capture(EXPRESS_CHECKOUT_EVENTS.error, { kit: kitId, source, stage: 'confirm', message: errText(confirmError.message) });
-        notifyExpressPaymentFailed(event, confirmError.message ?? 'Payment failed.');
-        onError(confirmError.message ?? 'Payment failed. Please try again.'); return;
-      }
+      if (confirmError) { showStripeError(confirmError, 'confirm'); return; }
       if (paymentIntent?.status === 'succeeded' || paymentIntent?.status === 'processing') {
         const paymentResult = rememberPaymentResult(paymentIntent, kitId, undefined, order.promo ? order : order.items);
         activeAttempt.current = null;
@@ -144,8 +147,8 @@ export default function ExpressCheckout({
         navigate(`/success?${successParams.toString()}`, { state: { paymentResult } }); return;
       }
       capture(EXPRESS_CHECKOUT_EVENTS.error, { kit: kitId, source, stage: 'confirm', message: `unexpected status ${paymentIntent?.status ?? 'unknown'}` });
-      notifyExpressPaymentFailed(event, 'Payment could not be completed. Please try again or pay by card.');
-      onError('Something went wrong. Please try again or pay by card.');
+      notifyExpressPaymentFailed(event, RETRY_WALLET_MESSAGE);
+      onError(RETRY_WALLET_MESSAGE);
     } catch (cause) {
       capture(EXPRESS_CHECKOUT_EVENTS.error, { kit: kitId, source, stage: 'network', message: '' });
       notifyExpressPaymentFailed(event, 'Payment could not be completed. Please try again or pay by card.');

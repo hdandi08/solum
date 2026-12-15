@@ -4,6 +4,7 @@ import ReservationTimer, {useReservationDeadline} from '../../components/Reserva
 import {canConfirmReservation,clearReservationAttempt} from '../../lib/reservation.js';
 import { useState, useRef } from 'react';
 import { PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
+import { RETRY_PAYMENT_MESSAGE, stripePaymentErrorMessage } from '../../lib/stripePaymentError.js';
 
 export default function StepPayment({ activeKit, payInfo, form, onBack, onEditDetails, onRestart }) {
   const navigate = useNavigate();
@@ -12,7 +13,6 @@ export default function StepPayment({ activeKit, payInfo, form, onBack, onEditDe
   const submitting = useRef(false);
   const [loading, setLoading]         = useState(false);
   const [error, setError]             = useState('');
-  const [paymentType, setPaymentType] = useState('card');
   const [termsAccepted, setTermsAccepted] = useState(false);
 
   const remaining = useReservationDeadline(payInfo.reservation_expires_at);
@@ -38,6 +38,13 @@ export default function StepPayment({ activeKit, payInfo, form, onBack, onEditDe
     });
 
     try {
+      const { error: validationError } = await elements.submit();
+      if (validationError) {
+        setError(stripePaymentErrorMessage(elements, validationError));
+        return;
+      }
+      if (!canConfirmReservation(payInfo.reservation_expires_at)) return;
+
       const result = await stripe.confirmPayment({
         elements,
         confirmParams: {
@@ -64,7 +71,7 @@ export default function StepPayment({ activeKit, payInfo, form, onBack, onEditDe
       const { error: confirmError, paymentIntent } = result;
 
       if (confirmError) {
-        setError(confirmError.message ?? 'Payment failed. Please try again.');
+        setError(stripePaymentErrorMessage(elements, confirmError));
       } else if (paymentIntent?.status === 'succeeded' || paymentIntent?.status === 'processing') {
         const paymentResult = rememberPaymentResult(paymentIntent, activeKit.id);
         clearReservationAttempt('subscription');
@@ -72,10 +79,10 @@ export default function StepPayment({ activeKit, payInfo, form, onBack, onEditDe
         navigate(`/success?${successParams.toString()}`, { state: { paymentResult } });
         return;
       } else {
-        setError('Something went wrong. Please try again or contact contact@bysolum.com.');
+        setError(RETRY_PAYMENT_MESSAGE);
       }
-    } catch (err) {
-      setError('Something went wrong. Please try again or contact contact@bysolum.com.');
+    } catch {
+      setError(RETRY_PAYMENT_MESSAGE);
     } finally {
       submitting.current = false;
       setLoading(false);
@@ -125,7 +132,7 @@ export default function StepPayment({ activeKit, payInfo, form, onBack, onEditDe
       <ReservationTimer remaining={remaining} busy={loading} onRestart={() => editPayment(onRestart)} />
       <div className="co-payment-element-wrap">
         <PaymentElement
-          onChange={(e) => setPaymentType(e.value?.type ?? 'card')}
+          onChange={({ complete }) => { if (complete) setError(''); }}
           options={{
             layout: 'tabs',
             fields: { billingDetails: 'never' },
@@ -133,7 +140,7 @@ export default function StepPayment({ activeKit, payInfo, form, onBack, onEditDe
         />
       </div>
 
-      {error && <div className="co-error">{error}</div>}
+      {error && <div className="co-error" role="alert">{error}</div>}
 
       <label className="co-terms-check">
         <input

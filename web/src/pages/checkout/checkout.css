@@ -420,6 +420,17 @@
   border-color: var(--blue);
 }
 
+.co-input[aria-invalid="true"] {
+  border-color: #e05c5c;
+}
+
+.co-field-error {
+  margin: 6px 0 0;
+  color: #f18b8b;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
 select.co-input {
   appearance: none;
   -webkit-appearance: none;

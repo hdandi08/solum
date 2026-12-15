@@ -10,9 +10,13 @@ export async function setup(page: Page, counts = { ritual: 5, ground: 5 }) {
       if (url.pathname.includes('@stripe_react-stripe-js.js')) return route.fulfill({ contentType: 'application/javascript', body: `import React from '/node_modules/.vite/deps/react.js';
 const ElementsAmount=React.createContext(null);
 export const Elements=({children,options})=>React.createElement(ElementsAmount.Provider,{value:options?.amount},children);
-export const PaymentElement=()=>null;
-export const useElements=()=>({submit:async()=>({})});
-export const useStripe=()=>({confirmPayment:async()=>{if(window.__declinePayment) return {error:{message:'Try another card.'}};if(window.__confirmBlocked) await new Promise(resolve=>window.__finishConfirm=resolve); return {paymentIntent:{id:'pi_mock123',status:'succeeded',amount:window.__paymentAmount,currency:'gbp',livemode:${production}}};}});
+export const PaymentElement=()=>React.createElement('input',{ 'aria-label':'Card number', id:'test-card-number' });
+export const useElements=()=>({
+  getElement:()=>document.getElementById('test-card-number'),
+  submit:async()=>window.__requireMockCard && !document.getElementById('test-card-number')?.value
+    ? {error:{type:'validation_error',code:'incomplete_number',message:'Your card number is incomplete.'}} : {},
+});
+export const useStripe=()=>({confirmPayment:async()=>{if(window.__throwOnConfirm){window.__throwOnConfirm=false;throw new TypeError('Failed to fetch');}if(window.__paymentDecline){const error=window.__paymentDecline;window.__paymentDecline=null;return {error};}if(window.__declinePayment) return {error:{message:'Try another card.'}};if(window.__confirmBlocked) await new Promise(resolve=>window.__finishConfirm=resolve); return {paymentIntent:{id:'pi_mock123',status:'succeeded',amount:window.__paymentAmount,currency:'gbp',livemode:${production}}};}});
 export const ExpressCheckoutElement=(props)=>{React.useEffect(()=>props.onReady({availablePaymentMethods:{applePay:true}}),[]);return React.createElement('button',{type:'button','data-testid':'mock-wallet','data-amount':React.useContext(ElementsAmount),onClick:()=>{props.onClick({expressPaymentType:'apple_pay',resolve:()=>{}}); props.onConfirm({expressPaymentType:'apple_pay',paymentFailed:()=>{},billingDetails:{email:'buyer@example.test',name:'Test Buyer'},shippingAddress:{name:'Test Buyer',address:{line1:'10 Test Street',city:'London',postal_code:'SW1A 1AA'}}});}},'Mock wallet');};` });
       return route.continue();
     }

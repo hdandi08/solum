@@ -85,16 +85,17 @@ export default function ProductBasketCheckout() {
           {order.items.some(item => item.isKit) && <KitPresentationBox />}
           <ProductBasketTotals order={order} promo={promo} />
         </div>}
-      >
-        <CheckoutContactFields form={deliveryDetails} onChange={updateField} required />
-        <div className="co-ship-strip">
-          <span className="co-ship-strip-icon" aria-hidden="true">📦</span>
-          <div className="co-ship-strip-text">
-            <span className="co-ship-strip-main">UK delivery</span>
-            <span className="co-ship-strip-sub">{deliveryService} · {delivery}</span>
+        renderDetails={(fieldError, clearFieldError) => <>
+          <CheckoutContactFields form={deliveryDetails} onChange={updateField} error={fieldError} onClearError={clearFieldError} />
+          <div className="co-ship-strip">
+            <span className="co-ship-strip-icon" aria-hidden="true">📦</span>
+            <div className="co-ship-strip-text">
+              <span className="co-ship-strip-main">UK delivery</span>
+              <span className="co-ship-strip-sub">{deliveryService} · {delivery}</span>
+            </div>
           </div>
-        </div>
-      </ProductBasketPayments>
+        </>}
+      />
     </>
   );
 }

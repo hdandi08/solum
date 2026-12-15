@@ -34,6 +34,8 @@ import { buildFirstBoxPaymentIntentBody } from '../lib/firstBoxPaymentIntent.js'
 import { expressElementsOptions } from '../lib/expressCheckout.js';
 import { shouldShowIabGate } from '../lib/inAppBrowser.js';
 import CheckoutContactFields from '../components/CheckoutContactFields.jsx';
+import { checkoutContactError, checkoutDeliveryError } from '../lib/checkoutContactValidation.js';
+import { RETRY_PAYMENT_MESSAGE, stripeDeclineCode, stripePaymentErrorMessage } from '../lib/stripePaymentError.js';
 import CheckoutNav from '../components/CheckoutNav.jsx';
 import ChristmasDeliveryNotice from '../components/ChristmasDeliveryNotice.jsx';
 import FounderChat from '../components/FounderChat.jsx';
@@ -97,15 +99,6 @@ const stripeAppearance = {
     '.TabLabel--selected': { color: '#F0ECE2' },
   },
 };
-
-function isValidUKPhone(raw) {
-  const cleaned = raw.replace(/[\s\-().]/g, '');
-  const digits  = cleaned.replace(/^\+/, '');
-  if (!/^\d+$/.test(digits)) return false;
-  if (digits.startsWith('44')) return digits.length === 12;
-  if (digits.startsWith('0'))  return digits.length === 11;
-  return false;
-}
 
 // ── Inline CSS — kit selector only (everything else reuses checkout.css) ──────
 
@@ -426,7 +419,6 @@ function StepPayment({ activeKit, order, price, payInfo, form, source, onBack, o
   const submitting = useRef(false);
   const [loading, setLoading]             = useState(false);
   const [error, setError]                 = useState('');
-  const [, setPaymentType] = useState('card');
   const [termsAccepted, setTermsAccepted] = useState(false);
   const remaining = useReservationDeadline(payInfo.reservation_expires_at);
 
@@ -445,7 +437,25 @@ function StepPayment({ activeKit, order, price, payInfo, form, source, onBack, o
     setLoading(true);
     setError('');
 
+    const ref = checkoutPaymentReference(payInfo.client_secret);
+    const errorContext = { kit: activeKit.id, source, ref };
+    let stage = 'payment_validation';
+
+    function showStripeError(stripeError) {
+      const { code, type } = stripeError;
+      const message = stripePaymentErrorMessage(elements, stripeError);
+      setError(message);
+      capture('checkout_error', { ...errorContext, stage, code, type, decline_code: stripeDeclineCode(stripeError), message: errText(message) });
+    }
+
     try {
+      const { error: validationError } = await elements.submit();
+      if (validationError) {
+        showStripeError(validationError);
+        return;
+      }
+      if (!canConfirmReservation(payInfo.reservation_expires_at)) return;
+
       const successParams = new URLSearchParams({
         kit:      activeKit.id,
         source,
@@ -454,9 +464,13 @@ function StepPayment({ activeKit, order, price, payInfo, form, source, onBack, o
         amount:   String(payInfo.amount_pence),
       });
 
-      const piId = payInfo.client_secret?.split('_secret_')[0];
-      ttqPlaceAnOrder(order.totalQuantity > 1 ? null : activeKit.id, order.label, payInfo.amount_pence / 100, piId, order.totalQuantity > 1 ? order.items : undefined);
+      try {
+        ttqPlaceAnOrder(order.totalQuantity > 1 ? null : activeKit.id, order.label, payInfo.amount_pence / 100, ref, order.totalQuantity > 1 ? order.items : undefined);
+      } catch {
+        // An analytics provider error must never prevent a customer from paying.
+      }
 
+      stage = 'confirm';
       const { error: confirmError, paymentIntent } = await stripe.confirmPayment({
         elements,
         confirmParams: {
@@ -481,21 +495,23 @@ function StepPayment({ activeKit, order, price, payInfo, form, source, onBack, o
       });
 
       if (confirmError) {
-        capture('checkout_error', { kit: activeKit.id, source, stage: 'confirm', message: errText(confirmError.message) });
-        setError(confirmError.message ?? 'Payment failed. Please try again.');
+        showStripeError(confirmError);
       } else if (paymentIntent?.status === 'succeeded' || paymentIntent?.status === 'processing') {
+        stage = 'payment_result';
         const paymentResult = rememberPaymentResult(paymentIntent, activeKit.id, undefined, order.promo ? order : order.items);
         clearReservationAttempt('buy');
         successParams.set('ref', paymentIntent.id);
         navigate(`/success?${successParams.toString()}`, { state: { paymentResult } });
         return;
       } else {
-        capture('checkout_error', { kit: activeKit.id, source, stage: 'confirm', message: `unexpected status ${paymentIntent?.status}` });
-        setError('Something went wrong. Please try again or contact contact@bysolum.co.uk.');
+        setError(RETRY_PAYMENT_MESSAGE);
+        capture('checkout_error', { ...errorContext, stage, message: `unexpected status ${paymentIntent?.status}` });
       }
-    } catch {
-      capture('checkout_error', { kit: activeKit.id, source, stage: 'network', message: '' });
-      setError('Something went wrong. Please try again or contact contact@bysolum.co.uk.');
+    } catch (cause) {
+      setError(RETRY_PAYMENT_MESSAGE);
+      const errorName = ['TypeError', 'AbortError', 'NetworkError', 'IntegrationError', 'StripeError'].includes(cause?.name)
+        ? cause.name : 'Error';
+      capture('checkout_error', { ...errorContext, stage, code: 'payment_exception', error_name: errorName });
     } finally {
       submitting.current = false;
       setLoading(false);
@@ -530,7 +546,7 @@ function StepPayment({ activeKit, order, price, payInfo, form, source, onBack, o
       <ReservationTimer remaining={remaining} busy={loading} onRestart={() => editPayment(onRestart)} />
       <div className="co-payment-element-wrap">
         <PaymentElement
-          onChange={(e) => setPaymentType(e.value?.type ?? 'card')}
+          onChange={({ complete }) => { if (complete) setError(''); }}
           onReady={() => capture('checkout_payment_ready', { ref: checkoutPaymentReference(payInfo.client_secret), kit: activeKit.id, source, method: 'standard' })}
           onLoadError={() => capture('checkout_error', { kit: activeKit.id, source, stage: 'payment_element', message: '' })}
           options={{
@@ -540,7 +556,7 @@ function StepPayment({ activeKit, order, price, payInfo, form, source, onBack, o
         />
       </div>
 
-      {error && <div className="co-error" data-testid="pay-error">{error}</div>}
+      {error && <div className="co-error" role="alert" data-testid="pay-error">{error}</div>}
 
       <label className="co-terms-check">
         <input
@@ -677,6 +693,7 @@ export default function BuyPage({ basketKitItems }) {
   const [form, setForm]                 = useState({ first_name: '', last_name: '', email: '', phone: '', line1: '', line2: '', city: '', county: '', postcode: '' });
   const [loading, setLoading]           = useState(false);
   const [error, setError]               = useState('');
+  const [fieldError, setFieldError]     = useState(null);
   const [clientSecret, setClientSecret] = useState(null);
   const [payInfo, setPayInfo]           = useState(null);
   const [soldoutSaved, setSoldoutSaved] = useState(false);
@@ -908,9 +925,11 @@ export default function BuyPage({ basketKitItems }) {
     e.preventDefault();
     if (checkoutBusy || quantityEditorOpen || offerUnresolved) return;
     setError('');
-    function rejectDetails(reason, message) {
+    setFieldError(null);
+    function rejectDetails(reason, message, field) {
       capture('checkout_validation_failed', { ...guidedAttribution, source, kit: selectedKit, method: 'standard', reason });
-      setError(message);
+      if (field) setFieldError({ field, message });
+      else setError(message);
     }
 
     try {
@@ -920,10 +939,9 @@ export default function BuyPage({ basketKitItems }) {
       rejectDetails('offer_or_reservation', cause.message);
       return;
     }
+    const contactError = checkoutContactError(form, { checkUKPhone: true });
+    if (contactError) return rejectDetails(contactError.reason, contactError.message, contactError.field);
     const emailVal = form.email.trim();
-    if (!form.first_name.trim()) return rejectDetails('first_name_required', 'First name is required.');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) return rejectDetails('email_invalid', 'Please enter a valid email address.');
-    if (form.phone.trim() && !isValidUKPhone(form.phone)) return rejectDetails('phone_invalid', 'Please enter a valid UK phone number (e.g. 07700 900000 or +44 7700 900000).');
 
     setLoading(true);
     try {
@@ -931,7 +949,7 @@ export default function BuyPage({ basketKitItems }) {
       const domain = emailVal.split('@')[1];
       if (await checkEmailDomain(domain) === 'invalid') {
         capture('email_mx_blocked', { domain, kit: selectedKit, source });
-        rejectDetails('email_domain_invalid', `We couldn't find a mail server for ${domain}. Please double-check your email.`);
+        rejectDetails('email_domain_invalid', `We couldn't find a mail server for ${domain}. Please double-check your email.`, 'email');
         return;
       }
       try {
@@ -955,9 +973,8 @@ export default function BuyPage({ basketKitItems }) {
         return;
       }
 
-      if (!form.line1.trim()) return rejectDetails('address_required', 'Address line 1 is required.');
-      if (!form.city.trim()) return rejectDetails('city_required', 'City is required.');
-      if (!form.postcode.trim()) return rejectDetails('postcode_required', 'Postcode is required.');
+      const deliveryError = checkoutDeliveryError(form);
+      if (deliveryError) return rejectDetails(deliveryError.reason, deliveryError.message, deliveryError.field);
 
       capture('checkout_details_submitted', { kit: order.totalQuantity > 1 ? null : selectedKit, items: order.items, total_quantity: order.totalQuantity, source });
       const requestBody = await buildFirstBoxPaymentIntentBody({
@@ -1530,7 +1547,7 @@ export default function BuyPage({ basketKitItems }) {
 
               {step === 'details' && !quantityEditorOpen && (
                 <form ref={cardFormRef} className="by-card-form" tabIndex={-1} aria-labelledby="card-contact-heading" onFocus={trackCardFormStart} onSubmit={handleCardDetails} noValidate data-testid="details-form">
-                  <CheckoutContactFields form={form} onChange={onChange} />
+                  <CheckoutContactFields form={form} onChange={onChange} error={fieldError} onClearError={() => setFieldError(null)} />
 
                   <div className="co-ship-strip">
                     <span className="co-ship-strip-icon">📦</span>

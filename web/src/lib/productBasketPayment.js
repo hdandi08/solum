@@ -33,7 +33,7 @@ export function verifyBasketQuote(order, quote) {
       && local.quantity === item.quantity && local.unitAmountPence === item.unit_amount_pence));
   if (!matches || quote.amount_pence !== order.totalPence || quote.postage_pence !== order.deliveryPence
     || quote.subtotal_pence !== order.subtotalPence || quote.discount_pence !== order.discountPence) {
-    throw Error('Your basket price changed. Review your basket and try again.');
+    throw Object.assign(Error('Your basket price changed. Review your basket and try again.'), { code: 'basket_price_changed' });
   }
 }
 

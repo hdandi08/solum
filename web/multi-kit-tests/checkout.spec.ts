@@ -67,6 +67,72 @@ test('mixed card checkout shares quantities across summaries, refresh, payment a
   await expect(page.getByTestId('success-order')).toContainText('£235');
   await expect(page.getByTestId('success-order')).toContainText('2 × £85');
 });
+test('contact validation focuses the field and keeps the other checkout details', async ({ page }) => {
+  const requests = await setup(page);
+  await page.goto('/buy?kit=ritual');
+  const firstName = page.getByTestId('first-name');
+  const email = page.getByTestId('email');
+  await email.fill('buyer@example.test');
+  await page.getByTestId('continue-btn').click();
+  await expect(firstName).toBeFocused();
+  await expect(firstName).toHaveAttribute('aria-invalid', 'true');
+  await expect(firstName).toHaveAccessibleDescription('First name is required.');
+  await expect(email).toHaveValue('buyer@example.test');
+  await firstName.fill('Test');
+  await expect(firstName).not.toHaveAttribute('aria-invalid', 'true');
+  expect(requests).toHaveLength(0);
+});
+
+test('an incomplete card highlights the field and can be corrected before payment', async ({ page }) => {
+  const requests = await setup(page);
+  await page.goto('/buy?kit=ritual');
+  await delivery(page);
+  await page.getByRole('checkbox').check();
+  await page.evaluate(() => { window.__requireMockCard = true; });
+  await page.getByTestId('pay-btn').click();
+
+  await expect(page.getByRole('alert')).toHaveText('Your card number is incomplete.');
+  const card = page.getByRole('textbox', { name: 'Card number' });
+  await expect(card).toBeFocused();
+  await expect(page.getByTestId('pay-btn')).toBeEnabled();
+
+  await card.fill('4242424242424242');
+  await page.getByTestId('pay-btn').click();
+  await expect(page.getByText('Order confirmed', { exact: true })).toBeVisible();
+  expect(requests).toHaveLength(1);
+});
+
+test('an unexpected confirmation failure leaves the same payment available to retry', async ({ page }) => {
+  const requests = await setup(page);
+  await page.goto('/buy?kit=ritual');
+  await delivery(page);
+  await page.getByRole('checkbox').check();
+  await page.evaluate(() => { window.__throwOnConfirm = true; });
+  await page.getByTestId('pay-btn').click();
+
+  await expect(page.getByRole('alert')).toHaveText('We couldn’t confirm your payment. Please try again below.');
+  await expect(page.getByTestId('pay-btn')).toBeEnabled();
+  await page.getByTestId('pay-btn').click();
+  await expect(page.getByText('Order confirmed', { exact: true })).toBeVisible();
+  expect(requests).toHaveLength(1);
+});
+
+for (const method of ['card', 'wallet']) {
+  test(`an insufficient-funds ${method} payment gives the customer a recovery action`, async ({ page }) => {
+    await setup(page);
+    await page.goto('/buy?kit=ritual');
+    if (method === 'card') {
+      await delivery(page);
+      await page.getByRole('checkbox').check();
+    }
+    await page.evaluate(() => {
+      window.__paymentDecline = { type: 'card_error', code: 'card_declined', decline_code: 'insufficient_funds', message: 'Something went wrong.' };
+    });
+    await page.getByTestId(method === 'card' ? 'pay-btn' : 'mock-wallet').click();
+    await expect(page.getByRole('alert')).toHaveText('This card has insufficient funds. Try another card or payment method.');
+  });
+}
+
 test('mixed wallet freezes editing and confirms the complete order',async({page})=>{
   const requests=await setup(page); await page.goto(mixedPath);
   await page.evaluate(()=>{window.__confirmBlocked=true;});
